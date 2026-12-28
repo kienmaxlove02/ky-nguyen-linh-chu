@@ -157,9 +157,11 @@ func _rebuild_player_slots(preset: String) -> void:
 
 func _create_player_slot_btn(slot_idx: int, is_front: bool) -> Button:
 	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(168, 86)
+	btn.custom_minimum_size = Vector2(158, 72)
 	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.clip_text = true
+	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	btn.add_theme_font_size_override("font_size", 13)
 
 	var hid: String = GameState.formation[slot_idx]
 	var selected: bool = slot_idx == _selected_slot
@@ -224,7 +226,7 @@ func _rebuild_enemy_preview() -> void:
 
 func _create_enemy_slot_card(unit: BattleUnit, slot_idx: int) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(156, 84)
+	panel.custom_minimum_size = Vector2(148, 72)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var lbl: Label = Label.new()
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -275,7 +277,9 @@ func _rebuild_roster_tray() -> void:
 		var in_slot: int = GameState.formation.find(def.id)
 
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(174, 102)
+		btn.custom_minimum_size = Vector2(174, 96)
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.icon = GameState.get_hero_portrait_texture(def.id)
 		btn.expand_icon = true
 		btn.add_theme_font_size_override("font_size", 12)

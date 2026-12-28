@@ -34,6 +34,8 @@ func _process(delta: float) -> void:
 	if not _active:
 		set_process(false)
 		return
+	if not is_visible_in_tree():
+		return
 	_angle = fmod(_angle + delta * 3.6, TAU)
 	queue_redraw()
 

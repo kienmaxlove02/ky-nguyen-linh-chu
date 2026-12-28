@@ -9,7 +9,7 @@ static func ensure_daily_reset() -> void:
 		GameState.daily_quest_progress.clear()
 		GameState.daily_quest_claimed.clear()
 		GameState.daily_milestone_claimed.clear()
-		GameState.quests_changed.emit()
+		GameState.call_deferred("emit_signal", "quests_changed")
 
 
 static func record_event(quest_id: String, amount: int = 1) -> void:
@@ -61,7 +61,7 @@ static func has_claimable_anything() -> bool:
 	return false
 
 
-static func claim_quest(quest_id: String) -> Dictionary:
+static func claim_quest(quest_id: String, save_now: bool = true) -> Dictionary:
 	ensure_daily_reset()
 	var found: Dictionary = {}
 	for q: Dictionary in GameState.daily_quests:
@@ -84,7 +84,8 @@ static func claim_quest(quest_id: String) -> Dictionary:
 	var tk: int = int(found.get("tickets", 0))
 	GameState.add_resources(g, e, gm, tk)
 	GameState.quests_changed.emit()
-	SaveManager.save_game()
+	if save_now:
+		SaveManager.save_game()
 	return {
 		"ok": true,
 		"message": "Nhận thưởng [%s]: +%d Vàng, +%d EXP, +%d Ngọc (+%d điểm)!" % [
@@ -93,7 +94,7 @@ static func claim_quest(quest_id: String) -> Dictionary:
 	}
 
 
-static func claim_milestone(points_req: int) -> Dictionary:
+static func claim_milestone(points_req: int, save_now: bool = true) -> Dictionary:
 	ensure_daily_reset()
 	var found: Dictionary = {}
 	for m: Dictionary in GameState.daily_milestones:
@@ -122,7 +123,8 @@ static func claim_milestone(points_req: int) -> Dictionary:
 			eq_txt = " | +1 %s" % created.name
 
 	GameState.quests_changed.emit()
-	SaveManager.save_game()
+	if save_now:
+		SaveManager.save_game()
 	return {
 		"ok": true,
 		"message": "Mở %s: +%d Vàng | +%d EXP | +%d Ngọc%s%s!" % [
@@ -141,16 +143,17 @@ static func claim_all_available() -> Dictionary:
 		var qid: String = str(q.get("id", ""))
 		var target: int = maxi(1, int(q.get("target", 1)))
 		if not is_quest_claimed(qid) and get_progress(qid) >= target:
-			var r: Dictionary = claim_quest(qid)
+			var r: Dictionary = claim_quest(qid, false)
 			if bool(r["ok"]):
 				count += 1
 	var pts: int = get_activity_points()
 	for m: Dictionary in GameState.daily_milestones:
 		var req: int = int(m.get("points", 999))
 		if pts >= req and not is_milestone_claimed(req):
-			var rm: Dictionary = claim_milestone(req)
+			var rm: Dictionary = claim_milestone(req, false)
 			if bool(rm["ok"]):
 				count += 1
 	if count > 0:
+		SaveManager.save_game()
 		return {"ok": true, "count": count, "message": "Đã nhận nhanh %d phần thưởng nhiệm vụ & rương!" % count}
 	return {"ok": false, "count": 0, "message": "Chưa có nhiệm vụ hoặc rương nào đủ điều kiện nhận."}

@@ -84,7 +84,7 @@ static func get_red_dot_texture() -> Texture2D:
 		return ext
 	if _red_dot_fallback != null:
 		return _red_dot_fallback
-	var img: Image = Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y: int in range(32):
 		for x: int in range(32):
@@ -116,7 +116,7 @@ static func _generate_vfx_fallback(vfx_name: String) -> ImageTexture:
 	# Vẽ texture 128x128 trắng/xám trên NỀN ĐEN THUẦN khớp 100% hợp đồng additive VFX
 	var sz: int = 128
 	var half: float = float(sz) * 0.5
-	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.0, 0.0, 0.0, 1.0))
 
 	for y: int in range(sz):

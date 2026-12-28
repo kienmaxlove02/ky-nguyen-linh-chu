@@ -25,6 +25,9 @@ var _death_tween: Tween = null
 var _spotlight_tween: Tween = null
 var _float_tweens: Array[Tween] = []
 var _float_seq: int = 0
+var _spotlight_active: bool = false
+var _last_status_tags: Array[String] = []
+var _last_shield: int = 0
 
 @onready var overhead_box: VBoxContainer = $VBox/Overhead
 @onready var lv_label: Label = $VBox/Overhead/TopLine/LvLabel
@@ -163,9 +166,11 @@ func reset_action_state() -> void:
 			child.queue_free()
 
 	z_index = 0
+	_spotlight_active = false
 	if silhouette != null:
 		silhouette.z_index = 0
 		silhouette.set_hit_flash(0.0)
+		silhouette.set_skill_glow(0.0, GameEnums.element_color(element))
 		if not _is_dead:
 			silhouette.position = Vector2.ZERO
 			silhouette.rotation = 0.0
@@ -175,12 +180,17 @@ func reset_action_state() -> void:
 func set_cast_spotlight(active: bool, speed_mult: float = 1.0) -> void:
 	if _is_dead or silhouette == null:
 		return
+	if not active and not _spotlight_active:
+		if z_index == 40:
+			z_index = 0
+		return
+	_spotlight_active = active
 	if _spotlight_tween != null and _spotlight_tween.is_valid():
 		_spotlight_tween.kill()
 	silhouette.pivot_offset = silhouette.size * 0.5
 	var spd: float = maxf(1.0, speed_mult)
 	if active:
-		z_index = 45
+		z_index = 40
 		silhouette.set_skill_glow(1.0, GameEnums.element_color(element))
 		silhouette.play_cast_pose(0.55 / spd)
 		if is_inside_tree():
@@ -198,13 +208,24 @@ func set_cast_spotlight(active: bool, speed_mult: float = 1.0) -> void:
 					silhouette.set_skill_glow(v, GameEnums.element_color(element))
 			, 1.0, 0.0, 0.16 / spd)
 			_spotlight_tween.chain().tween_callback(func() -> void:
-				if z_index == 45:
+				if z_index == 40:
 					z_index = 0
 			)
 		else:
 			silhouette.scale = Vector2.ONE
 			silhouette.set_skill_glow(0.0, GameEnums.element_color(element))
 			z_index = 0
+
+
+func clear_stun_visual() -> void:
+	if stun_halo != null:
+		stun_halo.set_stunned(false)
+	if _last_status_tags.has("Choáng"):
+		var filtered: Array[String] = []
+		for t: String in _last_status_tags:
+			if t != "Choáng":
+				filtered.append(t)
+		_rebuild_status_icons(filtered, _last_shield)
 
 
 func update_vitals(
@@ -281,6 +302,8 @@ func _apply_rage_visual(rage: int) -> void:
 
 
 func _rebuild_status_icons(status_tags: Array[String], shield: int) -> void:
+	_last_status_tags = status_tags.duplicate()
+	_last_shield = shield
 	for child: Node in status_icon_row.get_children():
 		child.queue_free()
 	if _is_dead:
@@ -388,12 +411,13 @@ func play_melee_dash_to(
 	if _spotlight_tween != null and _spotlight_tween.is_valid():
 		_spotlight_tween.kill()
 
+	_spotlight_active = false
 	silhouette.position = Vector2.ZERO
 	silhouette.rotation = 0.0
 	silhouette.scale = Vector2.ONE
 	silhouette.pivot_offset = silhouette.size * 0.5
-	z_index = 45
-	silhouette.z_index = 20
+	z_index = 40
+	silhouette.z_index = 0
 
 	var dir_x: float = 1.0 if team == 0 else -1.0
 	var origin_global: Vector2 = get_vfx_center_global()
@@ -455,10 +479,11 @@ func play_ranged_cast(is_skill: bool, speed_mult: float) -> void:
 	if _spotlight_tween != null and _spotlight_tween.is_valid():
 		_spotlight_tween.kill()
 
+	_spotlight_active = false
 	silhouette.position = Vector2.ZERO
 	silhouette.rotation = 0.0
 	silhouette.pivot_offset = silhouette.size * 0.5
-	z_index = 45 if is_skill else 25
+	z_index = 40 if is_skill else 20
 
 	var dir_x: float = 1.0 if team == 0 else -1.0
 	var spd: float = maxf(1.0, speed_mult)
@@ -536,9 +561,17 @@ func play_hit_flash(is_crit: bool, speed_mult: float) -> void:
 
 func mark_dead(animated: bool = true, speed_mult: float = 1.0) -> void:
 	_is_dead = true
-	for tw: Tween in [_action_tween, _hit_tween, _death_tween, _spotlight_tween]:
+	_spotlight_active = false
+	for tw: Tween in [_action_tween, _hit_tween, _death_tween, _spotlight_tween, _hp_tween, _hp_delay_tween, _rage_tween]:
 		if tw != null and tw.is_valid():
 			tw.kill()
+	_action_tween = null
+	_hit_tween = null
+	_death_tween = null
+	_spotlight_tween = null
+	_hp_tween = null
+	_hp_delay_tween = null
+	_rage_tween = null
 
 	z_index = 0
 	silhouette.z_index = 0
@@ -592,7 +625,16 @@ func spawn_floating_text(text_val: String, col: Color, is_big: bool, speed_mult:
 	var spd: float = maxf(1.0, speed_mult)
 	var dur: float = maxf(0.34, 0.64 / spd)
 	var pop_dur: float = maxf(0.08, 0.13 / spd)
+	var kept_ftw: Array[Tween] = []
+	for ftw: Tween in _float_tweens:
+		if ftw != null and ftw.is_valid():
+			kept_ftw.append(ftw)
+	_float_tweens = kept_ftw
+
 	var tw: Tween = create_tween()
+	if tw == null:
+		lbl.queue_free()
+		return
 	_float_tweens.append(tw)
 	tw.set_parallel(true)
 	tw.tween_property(lbl, "scale", Vector2(1.26, 1.26) if is_big else Vector2(1.12, 1.12), pop_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

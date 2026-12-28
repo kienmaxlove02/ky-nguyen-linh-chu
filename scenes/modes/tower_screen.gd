@@ -31,6 +31,8 @@ func _ready() -> void:
 	back_btn.pressed.connect(func() -> void: tower_closed.emit())
 	battle_btn.pressed.connect(_on_battle_pressed)
 	GameState.modes_progress_changed.connect(refresh_ui)
+	GameState.formation_changed.connect(refresh_ui)
+	GameState.heroes_changed.connect(refresh_ui)
 	GameState.state_loaded.connect(refresh_ui)
 
 	refresh_ui()
@@ -79,11 +81,11 @@ func refresh_ui() -> void:
 		var eq_def: EquipmentDefinition = GameState.get_equipment_definition(eq_id)
 		if eq_def != null:
 			rw_parts.append("+1 %s (%s)" % [eq_def.name, GameEnums.rarity_to_string(eq_def.rarity)])
-	reward_label.text = "PHẦN THƯỞNG VƯỢT TẦNG:\n" + "  |  ".join(rw_parts)
-
 	if all_done:
+		reward_label.text = "ĐÃ NHẬN HẾT PHẦN THƯỞNG 30 TẦNG THÁP!\n(Có thể khiêu chiến lại Tầng %d để thử nghiệm đội hình)" % cur_f
 		battle_btn.text = "ĐÃ CHINH PHỤC ĐỈNH THÁP (Đánh lại Tầng %d)" % cur_f
 	else:
+		reward_label.text = "PHẦN THƯỞNG VƯỢT TẦNG:\n" + "  |  ".join(rw_parts)
 		battle_btn.text = "KHIÊU CHIẾN TẦNG %d (Xếp Đội Hình)" % cur_f
 	battle_btn.disabled = GameState.get_formation_power() <= 0
 

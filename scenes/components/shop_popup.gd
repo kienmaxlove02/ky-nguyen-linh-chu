@@ -161,10 +161,10 @@ func _get_exchange_catalog() -> Array[Dictionary]:
 		{
 			"id": "EX_TICKET_1",
 			"once": false,
-			"title": "1 VÉ TRIỆU HỒI",
-			"desc": "Dùng triệu hồi Linh Tướng\ntại Đài Triệu Hồi",
-			"gem_cost": 280,
-			"price_label": "Đổi 280 Ngọc",
+			"title": "1 VÉ TRIỆU HỒI (-10%)",
+			"desc": "Ưu đãi hơn quay trực tiếp\n(Quay trực tiếp tốn 200 Ngọc)",
+			"gem_cost": 180,
+			"price_label": "Đổi 180 Ngọc",
 			"icon_type": "ui",
 			"icon_key": "currency_ticket",
 			"accent": Color(0.96, 0.74, 0.36, 1.0),
@@ -173,10 +173,10 @@ func _get_exchange_catalog() -> Array[Dictionary]:
 		{
 			"id": "EX_TICKET_10",
 			"once": false,
-			"title": "10 VÉ TRIỆU HỒI (-15%)",
-			"desc": "Tiết kiệm 400 Ngọc Linh\nĐủ quay x10 đảm bảo SR+",
-			"gem_cost": 2400,
-			"price_label": "Đổi 2.400 Ngọc",
+			"title": "10 VÉ TRIỆU HỒI (-20%)",
+			"desc": "Tiết kiệm 200 Ngọc so với quay x10\nĐủ quay x10 đảm bảo SR+",
+			"gem_cost": 1600,
+			"price_label": "Đổi 1.600 Ngọc",
 			"icon_type": "ui",
 			"icon_key": "currency_ticket",
 			"accent": Color(0.98, 0.78, 0.24, 1.0),
@@ -299,6 +299,9 @@ func _purchase_offer(entry: Dictionary) -> void:
 			return
 		GameState.add_resources(0, 0, -gem_cost, 0)
 
+	if is_once:
+		GameState.redeemed_codes.append(oid)
+
 	var granted_parts: Array[String] = []
 	if entry.has("hero_id"):
 		var hid: String = str(entry["hero_id"])
@@ -331,9 +334,6 @@ func _purchase_offer(entry: Dictionary) -> void:
 		if not eq_name.is_empty():
 			granted_parts.append(eq_name)
 
-	if is_once:
-		GameState.redeemed_codes.append(oid)
-
 	SaveManager.save_game()
 	AudioManager.play_sfx("sfx_victory" if is_once else "sfx_summon", 0.03, 0.5)
 	_set_feedback("Nhận thành công: %s!" % ", ".join(granted_parts), true)
@@ -342,8 +342,8 @@ func _purchase_offer(entry: Dictionary) -> void:
 
 func _grant_random_equipment_by_rarity(rar: GameEnums.Rarity) -> String:
 	var pool: Array[String] = []
-	for key: Variant in GameState.equipment_defs.keys():
-		var edef: EquipmentDefinition = GameState.equipment_defs[key] as EquipmentDefinition
+	for key: Variant in GameState.equip_defs.keys():
+		var edef: EquipmentDefinition = GameState.equip_defs[key] as EquipmentDefinition
 		if edef != null and edef.rarity == rar:
 			pool.append(edef.id)
 	if pool.is_empty():

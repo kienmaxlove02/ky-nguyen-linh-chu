@@ -36,10 +36,15 @@ func _refresh_lists() -> void:
 	available.sort()
 	hint_label.text = "Danh sách mã quà tặng offline (từ data/gift_codes.json):\n" + "  •  ".join(available)
 
-	if GameState.redeemed_codes.is_empty():
+	var visible_codes: Array[String] = []
+	for rc: String in GameState.redeemed_codes:
+		if not rc.begins_with("SHOP_ONCE_"):
+			visible_codes.append(rc)
+
+	if visible_codes.is_empty():
 		history_label.text = "Mã đã nhận: Chưa có."
 	else:
-		history_label.text = "Mã đã nhận (%d): %s" % [GameState.redeemed_codes.size(), ", ".join(GameState.redeemed_codes)]
+		history_label.text = "Mã đã nhận (%d): %s" % [visible_codes.size(), ", ".join(visible_codes)]
 
 
 func _on_redeem_pressed() -> void:

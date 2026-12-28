@@ -579,6 +579,7 @@ func set_formation_slot(slot_index: int, hero_id: String) -> void:
 			formation[existing_index] = formation[slot_index]
 	formation[slot_index] = hero_id
 	formation_changed.emit()
+	SaveManager.save_game()
 
 
 func to_save_dict() -> Dictionary:
@@ -635,20 +636,27 @@ func load_from_save_dict(data: Dictionary) -> void:
 					owned_heroes[inst.hero_id] = inst
 
 	equipments.clear()
+	var max_eq_seq: int = 0
 	var saved_eq: Variant = data.get("equipments", [])
 	if saved_eq is Array:
 		for raw_eq: Variant in saved_eq:
 			if raw_eq is Dictionary:
 				var eq: EquipmentInstance = EquipmentInstance.from_dict(raw_eq)
 				if not eq.uid.is_empty():
+					if not eq.equipped_hero_id.is_empty() and not owned_heroes.has(eq.equipped_hero_id):
+						eq.equipped_hero_id = ""
 					equipments[eq.uid] = eq
+					if eq.uid.begins_with("eq_"):
+						var num_part: String = eq.uid.substr(3)
+						if num_part.is_valid_int():
+							max_eq_seq = maxi(max_eq_seq, int(num_part))
 
 	formation = ["", "", "", "", ""]
 	var saved_form: Variant = data.get("formation", [])
 	if saved_form is Array:
 		for i: int in range(mini(FORMATION_SIZE, saved_form.size())):
 			var hid: String = str(saved_form[i])
-			if owned_heroes.has(hid):
+			if owned_heroes.has(hid) and not formation.has(hid):
 				formation[i] = hid
 	var saved_preset: String = str(data.get("formation_preset", "2-3"))
 	formation_preset = "3-2" if saved_preset == "3-2" else "2-3"
@@ -656,10 +664,11 @@ func load_from_save_dict(data: Dictionary) -> void:
 	highest_stage_id = maxi(0, int(data.get("highest_stage_id", 0)))
 	tower_floor = maxi(1, int(data.get("tower_floor", 1)))
 	arena_points = maxi(0, int(data.get("arena_points", 1000)))
-	pity_counter = clampi(int(data.get("pity_counter", 0)), 0, 60)
-	last_idle_claim_unix = int(data.get("last_idle_claim_unix", int(Time.get_unix_time_from_system())))
-	if last_idle_claim_unix <= 0:
-		last_idle_claim_unix = int(Time.get_unix_time_from_system())
+	pity_counter = clampi(int(data.get("pity_counter", 0)), 0, GachaSystem.get_pity_limit())
+	var real_now: int = int(Time.get_unix_time_from_system())
+	last_idle_claim_unix = int(data.get("last_idle_claim_unix", real_now))
+	if last_idle_claim_unix <= 0 or last_idle_claim_unix > real_now:
+		last_idle_claim_unix = real_now
 
 	daily_quest_date = str(data.get("daily_quest_date", Time.get_date_string_from_system()))
 	var q_prog: Variant = data.get("daily_quest_progress", {})
@@ -679,7 +688,7 @@ func load_from_save_dict(data: Dictionary) -> void:
 		for c: Variant in r_codes:
 			redeemed_codes.append(str(c).strip_edges().to_upper())
 
-	next_equipment_seq = maxi(1, int(data.get("next_equipment_seq", 1)))
+	next_equipment_seq = maxi(maxi(1, max_eq_seq + 1), int(data.get("next_equipment_seq", 1)))
 
 	# Phòng trường hợp save rỗng tướng
 	if owned_heroes.is_empty():

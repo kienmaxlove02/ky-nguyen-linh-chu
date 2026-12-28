@@ -24,6 +24,8 @@ func _ready() -> void:
 	back_btn.pressed.connect(func() -> void: arena_closed.emit())
 	refresh_btn.pressed.connect(_roll_opponents)
 	GameState.modes_progress_changed.connect(refresh_ui)
+	GameState.formation_changed.connect(refresh_ui)
+	GameState.heroes_changed.connect(refresh_ui)
 	GameState.state_loaded.connect(refresh_ui)
 
 	_roll_opponents()

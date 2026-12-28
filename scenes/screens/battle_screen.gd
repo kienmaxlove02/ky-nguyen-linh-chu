@@ -13,7 +13,10 @@ var _flash_tween: Tween = null
 var _dimmer_tween: Tween = null
 var _cutin_tween: Tween = null
 var _hero_cutin_tween: Tween = null
+var _banner_tween: Tween = null
 var _skill_tweens: Array[Tween] = []
+var _result_tweens: Array[Tween] = []
+var _result_shown: bool = false
 var _arena_origin_x: float = 0.0
 var _arena_origin_captured: bool = false
 var _battle_result: Dictionary = {}
@@ -86,8 +89,10 @@ func _ready() -> void:
 	hero_cast_cut_in.visible = false
 	skill_dimmer.visible = false
 
-	# Phân tầng z_index: thường (0) < SkillDimmer (25) < tướng tung chiêu/lao tới (45) < VFX (60) < Flash/Banner (65) < CutIn (70+) < Result (90)
+	# Phân tầng z_index: thường (0) < SkillDimmer (25) < tướng tung chiêu/lao tới (40) < HUD (55) < VFX (60) < Số sát thương (62) < Flash/Banner (64-66) < CutIn (70+) < Result (90)
 	skill_dimmer.z_index = 25
+	header_panel.z_index = 55
+	bottom_bar.z_index = 55
 	vfx_layer.z_index = 60
 	impact_flash.z_index = 64
 	center_banner.z_index = 66
@@ -214,6 +219,13 @@ func _clear_overlays_and_vfx() -> void:
 		if tw != null and tw.is_valid():
 			tw.kill()
 	_skill_tweens.clear()
+	for rtw: Tween in _result_tweens:
+		if rtw != null and rtw.is_valid():
+			rtw.kill()
+	_result_tweens.clear()
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+		_banner_tween = null
 	if _shake_tween != null and _shake_tween.is_valid():
 		_shake_tween.kill()
 		_shake_tween = null
@@ -270,15 +282,24 @@ func _set_skill_dimmer(active: bool, speed_mult: float) -> void:
 func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_units: Array[BattleUnit]) -> void:
 	_playback_token += 1
 	var my_token: int = _playback_token
+	_result_shown = false
 
 	_clear_overlays_and_vfx()
 	result_overlay.visible = false
 	elem_help_popup.visible = false
 	skip_btn.disabled = false
+	next_btn.disabled = false
+	retry_btn.disabled = false
+	home_btn.disabled = false
+	go_heroes_btn.disabled = false
+	go_formation_btn.disabled = false
 	_log_lines.clear()
 	log_label.text = "Đang vào trận..."
 	title_label.text = header_text
 	round_label.text = "Hiệp 1 / %d" % BattleEngine.MAX_ROUNDS
+	center_banner.visible = true
+	center_banner.modulate.a = 1.0
+	center_banner.scale = Vector2.ONE
 	skill_banner_label.text = "⚔ GIAO CHIẾN ⚔"
 	summoner_bar.max_value = 100.0
 	summoner_bar.value = 0.0
@@ -297,6 +318,7 @@ func _build_board(initial_snapshots: Array) -> void:
 	_unit_meta.clear()
 	for col: VBoxContainer in [player_back_col, player_front_col, enemy_front_col, enemy_back_col]:
 		for child: Node in col.get_children():
+			col.remove_child(child)
 			child.queue_free()
 
 	var snap_by_key: Dictionary = {}
@@ -408,9 +430,14 @@ func _is_melee_class(hc: GameEnums.HeroClass) -> bool:
 
 
 func _wait_scaled(sec_at_x1: float, token: int) -> bool:
+	if token != _playback_token or not is_inside_tree():
+		return false
 	if sec_at_x1 <= 0.0:
-		return token == _playback_token and is_inside_tree()
-	await get_tree().create_timer(sec_at_x1 / maxf(1.0, _speed_mult)).timeout
+		return true
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return false
+	await tree.create_timer(sec_at_x1 / maxf(1.0, _speed_mult)).timeout
 	return token == _playback_token and is_inside_tree()
 
 
@@ -458,14 +485,15 @@ func _play_unit_turn_group(group: BattleDirector.ActionGroup, token: int) -> boo
 	if lead == null:
 		return true
 
-	summoner_bar.value = float(lead.summoner_rage)
-	summoner_label.text = "Linh Chủ Nộ: %d/100" % lead.summoner_rage
+	if not group.is_stun_skip():
+		summoner_bar.value = float(lead.summoner_rage)
+		summoner_label.text = "Linh Chủ Nộ: %d/100" % lead.summoner_rage
 
 	var actor_view: Control = _unit_views.get(lead.actor_id, null) as Control
 	var actor_el: GameEnums.Element = _get_unit_element(lead.actor_id)
 	var actor_hc: GameEnums.HeroClass = _get_unit_class(lead.actor_id)
 
-	if actor_view != null:
+	if actor_view != null and is_instance_valid(actor_view):
 		actor_view.call("update_rage", lead.actor_rage)
 		actor_view.call("set_active_turn", true)
 	if not lead.log_text.is_empty():
@@ -473,12 +501,13 @@ func _play_unit_turn_group(group: BattleDirector.ActionGroup, token: int) -> boo
 
 	# Trường hợp bị Choáng mất lượt
 	if group.is_stun_skip():
-		if actor_view != null:
+		if actor_view != null and is_instance_valid(actor_view):
 			actor_view.call("play_stunned_shake", _speed_mult)
 			actor_view.call("spawn_floating_text", "Choáng!", Color(1.0, 0.86, 0.30, 1.0), false, _speed_mult)
 		var ok_s: bool = await _wait_scaled(0.26, token)
 		if actor_view != null and is_instance_valid(actor_view):
 			actor_view.call("set_active_turn", false)
+			actor_view.call("clear_stun_visual")
 		if not ok_s:
 			return false
 		return await _resolve_burn_ticks(group, token)
@@ -595,10 +624,11 @@ func _play_active_skill_group(
 		target_vfx_positions.append(_get_unit_vfx_pos(tid))
 
 	# 2. Thực thi theo 4 mẫu SkillTarget
+	var actor_valid: bool = actor_view != null and is_instance_valid(actor_view)
 	match pattern:
 		"ALL":
 			# Mẫu 1: Mưa / sóng toàn sân
-			if actor_view != null:
+			if actor_valid:
 				actor_view.call("play_ranged_cast", true, spd)
 			var travel_x1: float = 0.24
 			vfx_layer.play_skill_rain_wave(actor_vfx_pos, target_vfx_positions, actor_el, is_heal_only, travel_x1 / spd, spd)
@@ -619,7 +649,7 @@ func _play_active_skill_group(
 					vfx_layer.play_skill_row_sweep(actor_vfx_pos, target_vfx_positions, actor_el, 0.20 / spd, spd)
 					_resolve_group_impacts(group, actor_el)
 					_set_skill_dimmer(false, spd)
-				if actor_view != null:
+				if actor_valid:
 					var p_tex_r: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
 					var is_en_r: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
 					vfx_layer.play_dash_afterimages(actor_vfx_pos, row_centroid_global - vfx_layer.global_position, p_tex_r, is_en_r, actor_el, 0.18 / spd)
@@ -629,7 +659,7 @@ func _play_active_skill_group(
 				if not await _wait_scaled(0.54, token):
 					return false
 			else:
-				if actor_view != null:
+				if actor_valid:
 					actor_view.call("play_ranged_cast", true, spd)
 				var row_travel: float = 0.22
 				vfx_layer.play_skill_row_sweep(actor_vfx_pos, target_vfx_positions, actor_el, row_travel / spd, spd)
@@ -642,7 +672,7 @@ func _play_active_skill_group(
 
 		"RANDOM":
 			# Mẫu 3: Nhiều tia liên tiếp cách nhau 0.08s
-			if actor_view != null:
+			if actor_valid:
 				actor_view.call("play_ranged_cast", true, spd)
 			if not await _play_random_staggered_skill(group, actor_vfx_pos, actor_hc, actor_el, token):
 				return false
@@ -651,37 +681,49 @@ func _play_active_skill_group(
 				return false
 
 		_:
-			# Mẫu 4 (SINGLE): Tụ lực + tia/đòn lớn vào 1 mục tiêu
-			var primary_tid: String = group.get_primary_target_id()
-			var primary_vfx: Vector2 = _get_unit_vfx_pos(primary_tid)
-			if _is_melee_class(actor_hc) and not group.damage_events.is_empty():
-				var strike_global: Vector2 = _get_unit_global_center(primary_tid)
-				var impact_cb_s: Callable = func() -> void:
-					if token != _playback_token or not is_inside_tree():
-						return
-					vfx_layer.play_skill_single_focus(actor_vfx_pos, primary_vfx, actor_hc, actor_el, 0.22 / spd, spd)
-					_resolve_group_impacts(group, actor_el)
-					_set_skill_dimmer(false, spd)
-				if actor_view != null:
-					var p_tex_s: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
-					var is_en_s: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
-					vfx_layer.play_dash_afterimages(actor_vfx_pos, primary_vfx, p_tex_s, is_en_s, actor_el, 0.18 / spd)
-					actor_view.call("play_melee_dash_to", strike_global, true, spd, impact_cb_s)
-				else:
-					impact_cb_s.call()
-				if not await _wait_scaled(0.54, token):
-					return false
-			else:
-				if actor_view != null:
+			# Mẫu 4 (SINGLE / LOWEST_HP_ALLIES): Hồi máu dùng sóng hồi sinh; tấn công dùng tụ lực + tia/đòn lớn
+			if is_heal_only:
+				if actor_valid:
 					actor_view.call("play_ranged_cast", true, spd)
-				var focus_travel: float = 0.24
-				vfx_layer.play_skill_single_focus(actor_vfx_pos, primary_vfx, actor_hc, actor_el, focus_travel / spd, spd)
-				if not await _wait_scaled(focus_travel, token):
+				var heal_travel: float = 0.22
+				vfx_layer.play_skill_rain_wave(actor_vfx_pos, target_vfx_positions, actor_el, true, heal_travel / spd, spd)
+				if not await _wait_scaled(heal_travel, token):
 					return false
 				_resolve_group_impacts(group, actor_el)
 				_set_skill_dimmer(false, spd)
-				if not await _wait_scaled(0.24, token):
+				if not await _wait_scaled(0.22, token):
 					return false
+			else:
+				var primary_tid: String = group.get_primary_target_id()
+				var primary_vfx: Vector2 = _get_unit_vfx_pos(primary_tid)
+				if _is_melee_class(actor_hc) and not group.damage_events.is_empty():
+					var strike_global: Vector2 = _get_unit_global_center(primary_tid)
+					var impact_cb_s: Callable = func() -> void:
+						if token != _playback_token or not is_inside_tree():
+							return
+						vfx_layer.play_skill_single_focus(actor_vfx_pos, primary_vfx, actor_hc, actor_el, 0.22 / spd, spd)
+						_resolve_group_impacts(group, actor_el)
+						_set_skill_dimmer(false, spd)
+					if actor_valid:
+						var p_tex_s: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
+						var is_en_s: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
+						vfx_layer.play_dash_afterimages(actor_vfx_pos, primary_vfx, p_tex_s, is_en_s, actor_el, 0.18 / spd)
+						actor_view.call("play_melee_dash_to", strike_global, true, spd, impact_cb_s)
+					else:
+						impact_cb_s.call()
+					if not await _wait_scaled(0.54, token):
+						return false
+				else:
+					if actor_valid:
+						actor_view.call("play_ranged_cast", true, spd)
+					var focus_travel: float = 0.24
+					vfx_layer.play_skill_single_focus(actor_vfx_pos, primary_vfx, actor_hc, actor_el, focus_travel / spd, spd)
+					if not await _wait_scaled(focus_travel, token):
+						return false
+					_resolve_group_impacts(group, actor_el)
+					_set_skill_dimmer(false, spd)
+					if not await _wait_scaled(0.24, token):
+						return false
 
 	if actor_view != null and is_instance_valid(actor_view):
 		actor_view.call("set_cast_spotlight", false, spd)
@@ -695,10 +737,16 @@ func _play_random_staggered_skill(
 	actor_el: GameEnums.Element,
 	token: int
 ) -> bool:
-	var spd: float = maxf(1.0, _speed_mult)
 	var stagger_x1: float = 0.08
 	var bolt_travel_x1: float = 0.14
-	var bolt_travel_dur: float = bolt_travel_x1 / spd
+	var last_bolt_dur: float = bolt_travel_x1 / maxf(1.0, _speed_mult)
+
+	# Dọn tween đã chạy xong để tránh tích tụ trong trận dài
+	var alive_tws: Array[Tween] = []
+	for tw: Tween in _skill_tweens:
+		if tw != null and tw.is_valid():
+			alive_tws.append(tw)
+	_skill_tweens = alive_tws
 
 	# Bản đồ UNIT_DIE theo target_id để tướng ngã đúng lúc tia của nó chạm tới
 	var die_by_tid: Dictionary = {}
@@ -713,6 +761,9 @@ func _play_random_staggered_skill(
 	for idx: int in range(fired_count):
 		if token != _playback_token or not is_inside_tree():
 			return false
+		var cur_spd: float = maxf(1.0, _speed_mult)
+		var bolt_travel_dur: float = bolt_travel_x1 / cur_spd
+		last_bolt_dur = bolt_travel_dur
 		var d_ev: BattleEvent = group.damage_events[idx]
 		var dst_pos: Vector2 = _get_unit_vfx_pos(d_ev.target_id)
 		_play_class_attack_sfx(actor_hc)
@@ -721,25 +772,30 @@ func _play_random_staggered_skill(
 		var captured_ev: BattleEvent = d_ev
 		var captured_die: BattleEvent = die_by_tid.get(d_ev.target_id, null) as BattleEvent
 		var hit_tw: Tween = create_tween()
-		_skill_tweens.append(hit_tw)
-		hit_tw.tween_interval(bolt_travel_dur)
-		hit_tw.tween_callback(func() -> void:
-			if token != _playback_token or not is_inside_tree():
-				return
-			_apply_single_damage_event(captured_ev, actor_el)
-			AudioManager.play_sfx("sfx_hit", 0.06, 2.5 if captured_ev.is_crit else 0.0)
-			if captured_ev.is_crit:
-				_shake_arena(5.5)
-			if captured_die != null:
-				_apply_single_die_event(captured_die)
-		)
+		if hit_tw != null:
+			_skill_tweens.append(hit_tw)
+			hit_tw.tween_interval(bolt_travel_dur)
+			hit_tw.tween_callback(func() -> void:
+				if token != _playback_token or not is_inside_tree():
+					return
+				_apply_single_damage_event(captured_ev, actor_el)
+				AudioManager.play_sfx("sfx_hit", 0.06, 2.5 if captured_ev.is_crit else 0.0)
+				if captured_ev.is_crit:
+					_shake_arena(5.5)
+				if captured_die != null:
+					_apply_single_die_event(captured_die)
+			)
 
 		if idx < fired_count - 1:
 			if not await _wait_scaled(stagger_x1, token):
 				return false
 
-	# Chờ tia cuối cùng chạm đích
-	if not await _wait_scaled(bolt_travel_x1 + 0.02, token):
+	# Chờ đúng thời lượng tia cuối cùng chạm đích (không bị lệch nếu người chơi đổi x1/x2/x3 giữa chừng)
+	var tree: SceneTree = get_tree()
+	if tree == null or not is_inside_tree() or token != _playback_token:
+		return false
+	await tree.create_timer(last_bolt_dur + 0.02).timeout
+	if token != _playback_token or not is_inside_tree():
 		return false
 
 	# Áp dụng các hồi máu / hiệu ứng phụ kèm theo kỹ năng
@@ -898,11 +954,21 @@ func _append_log(line: String) -> void:
 
 
 func _show_battle_result() -> void:
+	if _result_shown:
+		return
+	_result_shown = true
 	skip_btn.disabled = true
+	for rtw: Tween in _result_tweens:
+		if rtw != null and rtw.is_valid():
+			rtw.kill()
+	_result_tweens.clear()
+	result_title.scale = Vector2.ONE
+	result_title.modulate.a = 1.0
 	var won: bool = int(_battle_result.get("winner_team", 1)) == 0
 	var rounds: int = int(_battle_result.get("rounds", 0))
 
 	for child: Node in reward_cards_row.get_children():
+		reward_cards_row.remove_child(child)
 		child.queue_free()
 	reward_cards_row.visible = false
 	defeat_shortcut_row.visible = not won
@@ -950,14 +1016,19 @@ func _show_battle_result() -> void:
 
 	if won and is_inside_tree():
 		# Tiêu đề CHIẾN THẮNG đập vào mạnh mẽ
-		result_title.pivot_offset = result_title.size * 0.5
+		var title_sz: Vector2 = result_title.size
+		if title_sz.x <= 1.0 or title_sz.y <= 1.0:
+			title_sz = result_title.get_combined_minimum_size()
+		result_title.pivot_offset = title_sz * 0.5
 		result_title.scale = Vector2(2.05, 2.05)
 		result_title.modulate.a = 0.0
 		var slam_tw: Tween = create_tween()
-		slam_tw.set_parallel(true)
-		slam_tw.tween_property(result_title, "modulate:a", 1.0, 0.14)
-		slam_tw.tween_property(result_title, "scale", Vector2(0.94, 0.94), 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-		slam_tw.chain().tween_property(result_title, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if slam_tw != null:
+			_result_tweens.append(slam_tw)
+			slam_tw.set_parallel(true)
+			slam_tw.tween_property(result_title, "modulate:a", 1.0, 0.14)
+			slam_tw.tween_property(result_title, "scale", Vector2(0.94, 0.94), 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+			slam_tw.chain().tween_property(result_title, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	if not reward_items.is_empty():
 		reward_cards_row.visible = true
@@ -970,10 +1041,12 @@ func _show_battle_result() -> void:
 				tile.scale = Vector2(0.6, 0.6)
 				tile.pivot_offset = Vector2(60.0, 44.0)
 				var t_tw: Tween = create_tween()
-				t_tw.tween_interval(0.18 + float(idx) * 0.09)
-				t_tw.set_parallel(true)
-				t_tw.tween_property(tile, "modulate:a", 1.0, 0.16)
-				t_tw.tween_property(tile, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				if t_tw != null:
+					_result_tweens.append(t_tw)
+					t_tw.tween_interval(0.18 + float(idx) * 0.09)
+					t_tw.set_parallel(true)
+					t_tw.tween_property(tile, "modulate:a", 1.0, 0.16)
+					t_tw.tween_property(tile, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _make_reward_tile(item: Dictionary) -> PanelContainer:
@@ -1026,6 +1099,8 @@ func _update_speed_button() -> void:
 
 
 func _on_skip_pressed() -> void:
+	if _result_shown:
+		return
 	_playback_token += 1
 	_clear_overlays_and_vfx()
 	var events_list: Array = _battle_result.get("events", [])
@@ -1035,18 +1110,40 @@ func _on_skip_pressed() -> void:
 			continue
 		if ev.type == BattleEvent.Type.ROUND_START:
 			round_label.text = "Hiệp %d / %d" % [ev.round_num, BattleEngine.MAX_ROUNDS]
+		elif ev.type == BattleEvent.Type.UNIT_ACTION:
+			if ev.status_type != GameEnums.StatusType.STUN:
+				summoner_bar.value = float(ev.summoner_rage)
+				summoner_label.text = "Linh Chủ Nộ: %d/100" % ev.summoner_rage
+			var av: Control = _unit_views.get(ev.actor_id, null) as Control
+			if av != null and is_instance_valid(av):
+				av.call("update_rage", ev.actor_rage)
+		elif ev.type == BattleEvent.Type.SUMMONER_SKILL:
+			summoner_bar.value = 0.0
+			summoner_label.text = "Linh Chủ Nộ: 0/100"
 		elif ev.type == BattleEvent.Type.DAMAGE or ev.type == BattleEvent.Type.HEAL or ev.type == BattleEvent.Type.STATUS_APPLY or ev.type == BattleEvent.Type.BURN_TICK:
 			var v: Control = _unit_views.get(ev.target_id, null) as Control
-			if v != null:
+			if v != null and is_instance_valid(v):
 				v.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, false)
 		elif ev.type == BattleEvent.Type.UNIT_DIE:
 			var dv: Control = _unit_views.get(ev.target_id, null) as Control
-			if dv != null:
+			if dv != null and is_instance_valid(dv):
 				dv.call("mark_dead", false, 1.0)
 	_show_battle_result()
 
 
+func _lock_result_buttons() -> void:
+	result_overlay.visible = false
+	next_btn.disabled = true
+	retry_btn.disabled = true
+	home_btn.disabled = true
+	go_heroes_btn.disabled = true
+	go_formation_btn.disabled = true
+
+
 func _on_next_pressed() -> void:
+	_playback_token += 1
+	_lock_result_buttons()
+	_clear_overlays_and_vfx()
 	if _is_campaign:
 		start_campaign_stage(mini(GameState.get_total_stages(), _current_stage_id + 1))
 	elif _custom_config.has("on_next"):
@@ -1054,6 +1151,9 @@ func _on_next_pressed() -> void:
 
 
 func _on_retry_pressed() -> void:
+	_playback_token += 1
+	_lock_result_buttons()
+	_clear_overlays_and_vfx()
 	if _is_campaign:
 		start_campaign_stage(_current_stage_id)
 	elif _custom_config.has("on_retry"):
@@ -1062,6 +1162,7 @@ func _on_retry_pressed() -> void:
 
 func _on_home_pressed() -> void:
 	_playback_token += 1
+	_lock_result_buttons()
 	_clear_overlays_and_vfx()
 	battle_closed.emit()
 
@@ -1069,17 +1170,22 @@ func _on_home_pressed() -> void:
 func _pulse_banner(col: Color) -> void:
 	if not is_inside_tree():
 		return
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
 	center_banner.visible = true
 	center_banner.modulate.a = 1.0
+	center_banner.scale = Vector2.ONE
 	center_banner.pivot_offset = center_banner.size * 0.5
 	skill_banner_label.add_theme_color_override("font_color", col)
 	var spd: float = maxf(1.0, _speed_mult)
 	var dur: float = 0.12 / spd
-	var tw: Tween = create_tween()
-	tw.tween_property(center_banner, "scale", Vector2(1.08, 1.12), dur)
-	tw.tween_property(center_banner, "scale", Vector2.ONE, dur)
-	tw.tween_interval(0.55 / spd)
-	tw.tween_property(center_banner, "modulate:a", 0.0, 0.18 / spd)
+	_banner_tween = create_tween()
+	if _banner_tween == null:
+		return
+	_banner_tween.tween_property(center_banner, "scale", Vector2(1.08, 1.12), dur)
+	_banner_tween.tween_property(center_banner, "scale", Vector2.ONE, dur)
+	_banner_tween.tween_interval(0.55 / spd)
+	_banner_tween.tween_property(center_banner, "modulate:a", 0.0, 0.18 / spd)
 
 
 func _shake_arena(intensity: float) -> void:

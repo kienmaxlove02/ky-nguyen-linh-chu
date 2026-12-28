@@ -31,6 +31,7 @@ const VFX_ADD_SHADER: Shader = preload("res://shaders/vfx_additive.gdshader")
 
 var _last_pull_count: int = 1
 var _summon_token: int = 0
+var _is_summoning: bool = false
 var _pending_result: Dictionary = {}
 var _anim_tweens: Array[Tween] = []
 var _card_entries: Array[Dictionary] = [] # [{card, front, back, rarity}]
@@ -186,12 +187,25 @@ func _populate_ssr_preview() -> void:
 	pool_scroll_vbox.add_child(lbl)
 
 
+func _set_pull_buttons_locked(locked: bool) -> void:
+	_is_summoning = locked
+	pull1_btn.disabled = locked
+	pull10_btn.disabled = locked
+	again_btn.disabled = locked
+
+
 func _do_summon(count: int) -> void:
+	if _is_summoning:
+		return
 	_last_pull_count = count
 	var res: Dictionary = GachaSystem.perform_summon(count, true)
 	if not bool(res["ok"]):
-		feedback_label.text = str(res["message"])
+		var err_msg: String = str(res["message"])
+		feedback_label.text = err_msg
 		feedback_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.45, 1.0))
+		if result_overlay.visible:
+			result_header.text = err_msg
+			result_header.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
 		return
 
 	feedback_label.text = str(res["message"])
@@ -211,9 +225,16 @@ func _highest_rarity_in_results(results: Array) -> GameEnums.Rarity:
 
 
 func _play_summon_sequence(res: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+
 	_summon_token += 1
 	var my_token: int = _summon_token
 	_kill_anim_tweens()
+	_set_pull_buttons_locked(true)
 	_pending_result = res
 	result_overlay.visible = false
 
@@ -226,6 +247,14 @@ func _play_summon_sequence(res: Dictionary) -> void:
 	rarity_flash.color = Color(rar_col.r, rar_col.g, rar_col.b, 0.0)
 	reveal_label.text = "✦ KÍCH HOẠT TRẬN PHÁP TRIỆU HỒI ✦"
 	reveal_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68, 1.0))
+
+	# Đợi 1 frame để kích thước layout được cập nhật trước khi tính pivot ở lần triệu hồi đầu tiên
+	await tree.process_frame
+	if my_token != _summon_token or not is_inside_tree():
+		return
+	tree = get_tree()
+	if tree == null:
+		return
 
 	magic_ring.pivot_offset = magic_ring.size * 0.5
 	magic_orb.pivot_offset = magic_orb.size * 0.5
@@ -243,15 +272,19 @@ func _play_summon_sequence(res: Dictionary) -> void:
 	# Giai đoạn 1 (0.50s): Trận pháp sáng & xoay tụ lực
 	AudioManager.play_sfx("sfx_summon", 0.02, 1.0)
 	var tw1: Tween = create_tween()
-	_anim_tweens.append(tw1)
-	tw1.set_parallel(true)
-	tw1.tween_property(summon_anim_overlay, "modulate:a", 1.0, 0.14)
-	tw1.tween_property(magic_ring, "scale", Vector2(1.12, 1.12), 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw1.tween_property(magic_ring, "rotation", 2.4, 0.50)
-	tw1.tween_property(magic_orb, "scale", Vector2(1.05, 1.05), 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if tw1 != null:
+		_anim_tweens.append(tw1)
+		tw1.set_parallel(true)
+		tw1.tween_property(summon_anim_overlay, "modulate:a", 1.0, 0.14)
+		tw1.tween_property(magic_ring, "scale", Vector2(1.12, 1.12), 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw1.tween_property(magic_ring, "rotation", 2.4, 0.50)
+		tw1.tween_property(magic_orb, "scale", Vector2(1.05, 1.05), 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	await get_tree().create_timer(0.50).timeout
+	await tree.create_timer(0.50).timeout
 	if my_token != _summon_token or not is_inside_tree():
+		return
+	tree = get_tree()
+	if tree == null:
 		return
 
 	# Giai đoạn 2 (0.45s): Đổi màu báo độ hiếm cao nhất + cột sáng bùng nổ
@@ -268,16 +301,20 @@ func _play_summon_sequence(res: Dictionary) -> void:
 			reveal_label.text = "★ LINH HỒN HƯỞNG ỨNG ★"
 
 	var tw2: Tween = create_tween()
-	_anim_tweens.append(tw2)
-	tw2.set_parallel(true)
-	tw2.tween_property(magic_ring, "rotation", 5.2, 0.44)
-	tw2.tween_property(magic_orb, "scale", Vector2(1.65, 1.65), 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw2.tween_property(light_pillar, "modulate:a", 1.0, 0.14)
-	tw2.tween_property(light_pillar, "scale", Vector2(1.4, 1.8), 0.32).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw2.tween_property(rarity_flash, "color", Color(rar_col.r, rar_col.g, rar_col.b, 0.72 if best_rarity == GameEnums.Rarity.SSR else 0.46), 0.18)
-	tw2.chain().tween_property(rarity_flash, "color", Color(rar_col.r, rar_col.g, rar_col.b, 0.0), 0.24)
+	if tw2 != null:
+		_anim_tweens.append(tw2)
+		tw2.set_parallel(true)
+		tw2.tween_property(magic_ring, "rotation", 5.2, 0.44)
+		tw2.tween_property(magic_orb, "scale", Vector2(1.65, 1.65), 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw2.tween_property(light_pillar, "modulate:a", 1.0, 0.14)
+		tw2.tween_property(light_pillar, "scale", Vector2(1.4, 1.8), 0.32).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	var flash_tw: Tween = create_tween()
+	if flash_tw != null:
+		_anim_tweens.append(flash_tw)
+		flash_tw.tween_property(rarity_flash, "color", Color(rar_col.r, rar_col.g, rar_col.b, 0.72 if best_rarity == GameEnums.Rarity.SSR else 0.46), 0.16)
+		flash_tw.tween_property(rarity_flash, "color", Color(rar_col.r, rar_col.g, rar_col.b, 0.0), 0.24)
 
-	await get_tree().create_timer(0.46).timeout
+	await tree.create_timer(0.46).timeout
 	if my_token != _summon_token or not is_inside_tree():
 		return
 
@@ -292,17 +329,21 @@ func _on_skip_summon_anim() -> void:
 	summon_anim_overlay.visible = false
 	if not _pending_result.is_empty():
 		_show_results(_pending_result, false, _summon_token)
+	else:
+		_set_pull_buttons_locked(false)
 
 
 func _on_skip_card_flips() -> void:
 	_summon_token += 1
 	_kill_anim_tweens()
 	_reveal_all_cards_immediately()
+	_set_pull_buttons_locked(false)
 
 
 func _on_close_result() -> void:
 	_summon_token += 1
 	_kill_anim_tweens()
+	_set_pull_buttons_locked(false)
 	result_overlay.visible = false
 	summon_anim_overlay.visible = false
 
@@ -323,15 +364,18 @@ func _reveal_all_cards_immediately() -> void:
 
 func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 	var results: Array = res.get("results", [])
+	result_header.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	result_header.text = "KẾT QUẢ TRIỆU HỒI %dx  (Bảo hiểm SSR: %d/%d)" % [
 		results.size(),
 		int(res["pity_counter"]),
 		int(res["pity_limit"]),
 	]
 	again_btn.text = "Quay Tiếp %dx" % _last_pull_count
-	result_grid.columns = 5 if results.size() > 1 else 1
+	var is_single: bool = results.size() <= 1
+	result_grid.columns = 1 if is_single else 5
 
 	for child: Node in result_grid.get_children():
+		result_grid.remove_child(child)
 		child.queue_free()
 	_card_entries.clear()
 
@@ -345,8 +389,12 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 		var rar_col: Color = GameEnums.rarity_color(r)
 
 		var card: PanelContainer = PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(180.0, 198.0)
+		if is_single:
+			card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			card.custom_minimum_size = Vector2(236.0, 224.0)
+		else:
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.custom_minimum_size = Vector2(180.0, 198.0)
 		var bg_c: Color = Color(0.26, 0.20, 0.08, 1.0) if r == GameEnums.Rarity.SSR else (
 			Color(0.20, 0.14, 0.28, 1.0) if r == GameEnums.Rarity.SR else Color(0.15, 0.19, 0.26, 1.0)
 		)
@@ -369,6 +417,8 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 		top_lbl.add_theme_color_override("font_color", rar_col)
 		top_lbl.add_theme_font_size_override("font_size", 14)
 		top_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		top_lbl.clip_text = true
+		top_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		vb.add_child(top_lbl)
 
 		var p_tex: TextureRect = TextureRect.new()
@@ -383,6 +433,8 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92, 1.0))
 		name_lbl.add_theme_font_size_override("font_size", 16)
 		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		vb.add_child(name_lbl)
 
 		var sub_lbl: Label = Label.new()
@@ -391,6 +443,8 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 		sub_lbl.add_theme_color_override("font_color", Color(0.48, 0.96, 0.64, 1.0) if bool(entry["is_new"]) else Color(0.95, 0.84, 0.56, 1.0))
 		sub_lbl.add_theme_font_size_override("font_size", 13)
 		sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub_lbl.clip_text = true
+		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		vb.add_child(sub_lbl)
 
 		# Khung hiếm theo hợp đồng asset
@@ -422,10 +476,19 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 
 	if animate_flip:
 		_flip_cards_async(token)
+	else:
+		_set_pull_buttons_locked(false)
 
 
 func _flip_cards_async(token: int) -> void:
-	await get_tree().process_frame
+	if not is_inside_tree():
+		_set_pull_buttons_locked(false)
+		return
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		_set_pull_buttons_locked(false)
+		return
+	await tree.process_frame
 	if token != _summon_token or not is_inside_tree():
 		return
 
@@ -441,19 +504,27 @@ func _flip_cards_async(token: int) -> void:
 		card.pivot_offset = card.size * 0.5
 
 		var tw: Tween = create_tween()
-		_anim_tweens.append(tw)
-		tw.tween_property(card, "scale:x", 0.04, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(back):
-				back.visible = false
-			if is_instance_valid(front):
-				front.visible = true
-		)
-		tw.tween_property(card, "scale:x", 1.0, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if tw != null:
+			_anim_tweens.append(tw)
+			tw.tween_property(card, "scale:x", 0.04, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(func() -> void:
+				if is_instance_valid(back):
+					back.visible = false
+				if is_instance_valid(front):
+					front.visible = true
+			)
+			tw.tween_property(card, "scale:x", 1.0, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 		if idx < _card_entries.size() - 1:
-			await get_tree().create_timer(0.09).timeout
+			tree = get_tree()
+			if tree == null or not is_inside_tree():
+				return
+			await tree.create_timer(0.09).timeout
 
-	await get_tree().create_timer(0.22).timeout
+	tree = get_tree()
+	if tree == null or not is_inside_tree():
+		return
+	await tree.create_timer(0.22).timeout
 	if token == _summon_token and is_inside_tree():
 		skip_flip_btn.visible = false
+		_set_pull_buttons_locked(false)

@@ -38,6 +38,7 @@ func _ready() -> void:
 	filter_water_btn.pressed.connect(func() -> void: _set_element_filter(GameEnums.Element.WATER))
 
 	GameState.heroes_changed.connect(refresh_list)
+	GameState.resources_changed.connect(refresh_list)
 	GameState.state_loaded.connect(refresh_list)
 	detail_popup.z_index = 50
 	detail_popup.visibility_changed.connect(_on_detail_visibility_changed)

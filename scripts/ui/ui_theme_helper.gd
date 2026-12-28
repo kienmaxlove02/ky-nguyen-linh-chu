@@ -64,22 +64,34 @@ static func apply_press_bounce(btn: BaseButton) -> void:
 			var am: Node = tree.root.get_node_or_null("AudioManager")
 			if am != null and am.has_method("play_click"):
 				am.call("play_click")
+		btn.set_meta("_press_active", true)
 		btn.pivot_offset = btn.size * 0.5
-		var prev: Tween = btn.get_meta("_press_tw", null) as Tween
-		if prev != null and prev.is_valid():
-			prev.kill()
+		if btn.has_meta("_press_tw"):
+			var prev: Tween = btn.get_meta("_press_tw") as Tween
+			if prev != null and prev.is_valid():
+				prev.kill()
 		var tw: Tween = btn.create_tween()
+		if tw == null:
+			return
 		btn.set_meta("_press_tw", tw)
 		tw.tween_property(btn, "scale", Vector2(0.94, 0.94), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	)
 	var release_fn: Callable = func() -> void:
 		if not is_instance_valid(btn) or not btn.is_inside_tree():
 			return
+		var was_pressed: bool = btn.has_meta("_press_active") and bool(btn.get_meta("_press_active"))
+		if not was_pressed and btn.scale.is_equal_approx(Vector2.ONE):
+			return
+		btn.set_meta("_press_active", false)
 		btn.pivot_offset = btn.size * 0.5
-		var prev: Tween = btn.get_meta("_press_tw", null) as Tween
-		if prev != null and prev.is_valid():
-			prev.kill()
+		if btn.has_meta("_press_tw"):
+			var prev: Tween = btn.get_meta("_press_tw") as Tween
+			if prev != null and prev.is_valid():
+				prev.kill()
 		var tw: Tween = btn.create_tween()
+		if tw == null:
+			btn.scale = Vector2.ONE
+			return
 		btn.set_meta("_press_tw", tw)
 		tw.tween_property(btn, "scale", Vector2.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	btn.button_up.connect(release_fn)
@@ -91,13 +103,29 @@ static func pop_in_popup(overlay: Control, content_panel: Control = null) -> voi
 		return
 	overlay.visible = true
 	if not overlay.is_inside_tree():
+		overlay.modulate.a = 1.0
+		if content_panel != null:
+			content_panel.scale = Vector2.ONE
 		return
+	if overlay.has_meta("_pop_tw"):
+		var prev_tw: Tween = overlay.get_meta("_pop_tw") as Tween
+		if prev_tw != null and prev_tw.is_valid():
+			prev_tw.kill()
 	overlay.modulate.a = 0.0
 	var tw: Tween = overlay.create_tween()
+	if tw == null:
+		overlay.modulate.a = 1.0
+		if content_panel != null:
+			content_panel.scale = Vector2.ONE
+		return
+	overlay.set_meta("_pop_tw", tw)
 	tw.set_parallel(true)
 	tw.tween_property(overlay, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if content_panel != null:
-		content_panel.pivot_offset = content_panel.size * 0.5
+		var ref_sz: Vector2 = content_panel.size
+		if ref_sz.x <= 1.0 or ref_sz.y <= 1.0:
+			ref_sz = content_panel.get_combined_minimum_size()
+		content_panel.pivot_offset = ref_sz * 0.5
 		content_panel.scale = Vector2(0.88, 0.88)
 		tw.tween_property(content_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

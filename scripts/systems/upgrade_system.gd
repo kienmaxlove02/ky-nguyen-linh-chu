@@ -113,7 +113,7 @@ static func star_up_hero(hero_id: String) -> Dictionary:
 	}
 
 
-static func equip_item(hero_id: String, item_uid: String) -> Dictionary:
+static func equip_item(hero_id: String, item_uid: String, save_now: bool = true) -> Dictionary:
 	var inst: HeroInstance = GameState.get_hero_instance(hero_id)
 	if inst == null:
 		return {"ok": false, "message": "Chưa sở hữu tướng."}
@@ -142,7 +142,8 @@ static func equip_item(hero_id: String, item_uid: String) -> Dictionary:
 
 	GameState.heroes_changed.emit()
 	GameState.inventory_changed.emit()
-	SaveManager.save_game()
+	if save_now:
+		SaveManager.save_game()
 	return {"ok": true, "message": "Đã lắp %s!" % item.name}
 
 
@@ -195,10 +196,11 @@ static func auto_equip_best(hero_id: String) -> Dictionary:
 				best_item = eq
 
 		if best_item != null:
-			equip_item(hero_id, best_item.uid)
+			equip_item(hero_id, best_item.uid, false)
 			changed += 1
 
 	if changed > 0:
+		SaveManager.save_game()
 		return {"ok": true, "changed": changed, "message": "Đã lắp nhanh %d trang bị tốt hơn!" % changed}
 	return {"ok": false, "changed": 0, "message": "Không có trang bị chưa mặc nào mạnh hơn hiện tại."}
 

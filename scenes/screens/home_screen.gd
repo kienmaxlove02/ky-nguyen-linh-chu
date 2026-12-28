@@ -75,6 +75,7 @@ func _ready() -> void:
 	GameState.modes_progress_changed.connect(refresh_ui)
 	GameState.heroes_changed.connect(refresh_ui)
 	GameState.formation_changed.connect(refresh_ui)
+	GameState.resources_changed.connect(refresh_ui)
 	GameState.save_feedback.connect(_on_save_feedback)
 
 	_selected_stage_id = GameState.get_next_campaign_stage_id()
@@ -168,6 +169,8 @@ func _refresh_idle_chest() -> void:
 	var has_loot: bool = int(p["gold"]) > 0 or int(p["equip_rolls"]) > 0
 	idle_btn.icon = GameState.get_ui_icon("idle_chest_open" if has_loot else "idle_chest_closed")
 	idle_btn.expand_icon = true
+	idle_btn.clip_text = true
+	idle_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	idle_btn.text = "RƯƠNG TREO MÁY\n%s / 12:00:00\n+%d Vàng | +%d EXP" % [
 		elapsed_str,
 		int(p["gold"]),

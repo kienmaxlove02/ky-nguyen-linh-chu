@@ -19,7 +19,8 @@ static func get_ten_gem_cost() -> int:
 
 
 static func get_rates_display() -> Dictionary:
-	var rates: Dictionary = GameState.gacha_config.get("rates", {}) as Dictionary
+	var raw_rates: Variant = GameState.gacha_config.get("rates", {})
+	var rates: Dictionary = raw_rates if raw_rates is Dictionary else {}
 	return {
 		"R": float(rates.get("R", 0.75)),
 		"SR": float(rates.get("SR", 0.21)),
@@ -42,6 +43,8 @@ static func can_pull(count: int, use_tickets: bool) -> Dictionary:
 
 static func perform_summon(count: int, prefer_tickets: bool = true) -> Dictionary:
 	var pulls: int = 10 if count >= 10 else 1
+	if GameState.hero_order.is_empty():
+		return {"ok": false, "message": "Dữ liệu tướng chưa sẵn sàng.", "results": []}
 	var paid_with: String = ""
 	var cost_amount: int = 0
 

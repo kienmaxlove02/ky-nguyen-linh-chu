@@ -3,6 +3,7 @@ extends Control
 ## Màn Chi Tiết & Nâng Cấp Tướng 16:9 3 cột (Trái: Chỉ số/Kỹ năng • Giữa: Tướng + 4 ô Trang bị + Lên cấp • Phải: Nâng Sao)
 var current_hero_id: String = ""
 var _hero_cycle_list: Array[String] = []
+var _pulse_tween: Tween = null
 
 @onready var elem_backdrop: FantasyBackdrop = $ElemBackdrop
 @onready var back_btn: Button = $RootHBox/LeftCol/TopRow/CloseButton
@@ -52,20 +53,24 @@ func _ready() -> void:
 	UiThemeHelper.apply_bronze_button(auto_equip_btn)
 	UiThemeHelper.apply_teal_cta(star_up_btn)
 	UiThemeHelper.apply_bronze_button(rune_cycle_btn)
-	UiThemeHelper.apply_bronze_button(weapon_btn)
-	UiThemeHelper.apply_bronze_button(armor_btn)
-	UiThemeHelper.apply_bronze_button(helm_btn)
-	UiThemeHelper.apply_bronze_button(boots_btn)
+	for gbtn: Button in [weapon_btn, armor_btn, helm_btn, boots_btn]:
+		gbtn.custom_minimum_size = Vector2(108.0, 82.0)
+		gbtn.clip_text = true
+		gbtn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		gbtn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		gbtn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		UiThemeHelper.apply_bronze_button(gbtn)
 	UiThemeHelper.apply_parchment_panel(star_panel, 8)
 	UiThemeHelper.apply_dark_hud_panel($RootHBox/RightCol/SetPanel, 8)
 	UiThemeHelper.apply_dark_hud_panel(rune_panel, 8)
 	UiThemeHelper.apply_dark_hud_panel($RootHBox/LeftCol/StatsPanel, 10)
 	UiThemeHelper.apply_dark_hud_panel($RootHBox/LeftCol/SkillPanel, 10)
-	equip_picker.z_index = 60
+	equip_picker.z_as_relative = false
+	equip_picker.z_index = 90
 	star_title_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	star_cost_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
 
-	back_btn.pressed.connect(func() -> void: visible = false)
+	back_btn.pressed.connect(_on_close_pressed)
 	prev_hero_btn.pressed.connect(func() -> void: _step_hero(-1))
 	next_hero_btn.pressed.connect(func() -> void: _step_hero(1))
 	unequip_all_btn.pressed.connect(_on_unequip_all)
@@ -79,6 +84,21 @@ func _ready() -> void:
 	auto_equip_btn.pressed.connect(_on_auto_equip)
 	rune_cycle_btn.pressed.connect(_on_cycle_rune)
 	equip_picker.connect("equipment_changed", _on_equipment_changed)
+	GameState.resources_changed.connect(_on_external_state_changed)
+	GameState.heroes_changed.connect(_on_external_state_changed)
+
+
+func _on_close_pressed() -> void:
+	if _pulse_tween != null and _pulse_tween.is_valid():
+		_pulse_tween.kill()
+		_pulse_tween = null
+	showcase_sil.set_idle_animation(false)
+	visible = false
+
+
+func _on_external_state_changed() -> void:
+	if visible and not current_hero_id.is_empty():
+		refresh()
 
 
 func show_hero(hero_id: String) -> void:
@@ -98,6 +118,10 @@ func show_hero_in_list(hero_id: String, id_list: Array[String]) -> void:
 func _step_hero(delta_idx: int) -> void:
 	if _hero_cycle_list.size() <= 1:
 		return
+	if _pulse_tween != null and _pulse_tween.is_valid():
+		_pulse_tween.kill()
+		_pulse_tween = null
+	showcase_sil.scale = Vector2.ONE
 	var cur: int = _hero_cycle_list.find(current_hero_id)
 	if cur == -1:
 		cur = 0
@@ -280,16 +304,20 @@ func _on_star_up() -> void:
 func _play_upgrade_pulse() -> void:
 	if not is_inside_tree():
 		return
+	if _pulse_tween != null and _pulse_tween.is_valid():
+		_pulse_tween.kill()
 	var def: HeroDefinition = GameState.get_hero_definition(current_hero_id)
 	var el_col: Color = GameEnums.element_color(def.element) if def != null else Color(1.0, 0.85, 0.35, 1.0)
 	showcase_sil.pivot_offset = showcase_sil.size * 0.5
 	showcase_sil.set_skill_glow(1.0, el_col)
-	var tw: Tween = create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(showcase_sil, "scale", Vector2(1.12, 1.12), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.chain().set_parallel(true)
-	tw.tween_property(showcase_sil, "scale", Vector2.ONE, 0.18)
-	tw.tween_method(func(v: float) -> void:
+	_pulse_tween = create_tween()
+	if _pulse_tween == null:
+		return
+	_pulse_tween.set_parallel(true)
+	_pulse_tween.tween_property(showcase_sil, "scale", Vector2(1.12, 1.12), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pulse_tween.chain().set_parallel(true)
+	_pulse_tween.tween_property(showcase_sil, "scale", Vector2.ONE, 0.18)
+	_pulse_tween.tween_method(func(v: float) -> void:
 		showcase_sil.set_skill_glow(v, el_col)
 	, 1.0, 0.0, 0.36)
 

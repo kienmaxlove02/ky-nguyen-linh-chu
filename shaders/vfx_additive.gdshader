@@ -11,7 +11,7 @@ void fragment() {
 	float luma = max(src.r, max(src.g, src.b)) * src.a;
 	// Cắt sạch vùng nền đen để không bị khung xám mờ trên nền tối
 	float mask = smoothstep(0.04, 0.92, luma);
-	// Phần lõi sáng trắng nhẹ, viền mang trọn màu hệ
+	// Phần lõi sáng trắng nhẹ, viền mang trọn màu hệ (blend_add tự nhân rgb * alpha)
 	vec3 core = mix(tint_color.rgb, vec3(1.0, 0.99, 0.96), smoothstep(0.65, 1.0, luma) * 0.48);
-	COLOR = vec4(core * mask * intensity * alpha_mult * COLOR.a, mask * alpha_mult * COLOR.a);
+	COLOR = vec4(core * intensity, mask * alpha_mult * COLOR.a);
 }

@@ -31,7 +31,9 @@ var _disp_exp: int = 0
 var _disp_gems: int = 0
 var _disp_tickets: int = 0
 var _currency_tweens: Dictionary = {} # key -> Tween
+var _icon_pulse_tweens: Dictionary = {} # icon -> Tween
 var _pending_fly_rewards: Array[Dictionary] = []
+var _safe_insets: Vector4 = Vector4.ZERO # left, top, right, bottom
 
 @onready var main_layout: VBoxContainer = $Layout
 @onready var top_bar: PanelContainer = $Layout/TopBar
@@ -155,34 +157,34 @@ func _sync_audio_ui() -> void:
 
 
 func _apply_safe_area() -> void:
-	# Chừa vùng an toàn cho màn hình tai thỏ / đục lỗ trên Android (màn ngang 16:9)
-	var win_sz: Vector2i = DisplayServer.window_get_size()
-	if win_sz.x <= 0 or win_sz.y <= 0:
-		return
-	var safe: Rect2i = DisplayServer.get_display_safe_area()
-	if safe.size.x <= 0 or safe.size.y <= 0:
-		return
-	var vp_sz: Vector2 = get_viewport_rect().size
-	if vp_sz.x <= 0.0 or vp_sz.y <= 0.0:
-		return
+	# Chừa vùng an toàn cho màn hình tai thỏ / đục lỗ trên Android / iOS (màn ngang 16:9)
+	_safe_insets = Vector4.ZERO
+	if OS.has_feature("mobile"):
+		var win_sz: Vector2i = DisplayServer.window_get_size()
+		var safe: Rect2i = DisplayServer.get_display_safe_area()
+		var vp_sz: Vector2 = get_viewport_rect().size
+		if win_sz.x > 0 and win_sz.y > 0 and safe.size.x > 0 and safe.size.y > 0 and vp_sz.x > 0.0 and vp_sz.y > 0.0:
+			var scale_x: float = vp_sz.x / float(win_sz.x)
+			var scale_y: float = vp_sz.y / float(win_sz.y)
+			var pad_left: float = minf(64.0, maxf(0.0, float(safe.position.x) * scale_x))
+			var pad_top: float = minf(36.0, maxf(0.0, float(safe.position.y) * scale_y))
+			var pad_right: float = minf(64.0, maxf(0.0, float(win_sz.x - (safe.position.x + safe.size.x)) * scale_x))
+			var pad_bottom: float = minf(28.0, maxf(0.0, float(win_sz.y - (safe.position.y + safe.size.y)) * scale_y))
+			_safe_insets = Vector4(pad_left, pad_top, pad_right, pad_bottom)
 
-	var scale_x: float = vp_sz.x / float(win_sz.x)
-	var scale_y: float = vp_sz.y / float(win_sz.y)
-	var pad_left: float = maxf(0.0, float(safe.position.x) * scale_x)
-	var pad_top: float = maxf(0.0, float(safe.position.y) * scale_y)
-	var pad_right: float = maxf(0.0, float(win_sz.x - (safe.position.x + safe.size.x)) * scale_x)
-	var pad_bottom: float = maxf(0.0, float(win_sz.y - (safe.position.y + safe.size.y)) * scale_y)
+	_apply_safe_insets_to(main_layout)
+	_apply_safe_insets_to(_mode_screen)
+	_apply_safe_insets_to(_prebattle_screen)
+	_apply_safe_insets_to(_battle_screen)
 
-	# Giới hạn hợp lý để tránh co bóp giao diện bất thường trên môi trường đa màn hình
-	pad_left = minf(pad_left, 64.0)
-	pad_right = minf(pad_right, 64.0)
-	pad_top = minf(pad_top, 36.0)
-	pad_bottom = minf(pad_bottom, 28.0)
 
-	main_layout.offset_left = pad_left
-	main_layout.offset_top = pad_top
-	main_layout.offset_right = -pad_right
-	main_layout.offset_bottom = -pad_bottom
+func _apply_safe_insets_to(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	ctrl.offset_left = _safe_insets.x
+	ctrl.offset_top = _safe_insets.y
+	ctrl.offset_right = -_safe_insets.z
+	ctrl.offset_bottom = -_safe_insets.w
 
 
 func _on_state_loaded() -> void:
@@ -234,11 +236,18 @@ func _handle_currency_delta(
 		if main_layout.visible:
 			_spawn_flying_reward_icons(icon_key, dest_icon, count)
 		else:
-			_pending_fly_rewards.append({
-				"icon_key": icon_key,
-				"dest_icon": dest_icon,
-				"count": count,
-			})
+			var merged: bool = false
+			for existing: Dictionary in _pending_fly_rewards:
+				if str(existing["icon_key"]) == icon_key:
+					existing["count"] = mini(6, int(existing["count"]) + count)
+					merged = true
+					break
+			if not merged:
+				_pending_fly_rewards.append({
+					"icon_key": icon_key,
+					"dest_icon": dest_icon,
+					"count": count,
+				})
 
 
 func _roll_currency_label(key: String, lbl: Label, from_val: int, to_val: int) -> void:
@@ -296,10 +305,15 @@ func _spawn_flying_reward_icons(icon_key: String, dest_icon: TextureRect, count:
 		, 0.0, 1.0, fly_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(dest_icon) and dest_icon.is_inside_tree():
+				var prev_ptw: Tween = _icon_pulse_tweens.get(icon_key, null) as Tween
+				if prev_ptw != null and prev_ptw.is_valid():
+					prev_ptw.kill()
 				dest_icon.pivot_offset = dest_icon.size * 0.5
 				var ptw: Tween = dest_icon.create_tween()
-				ptw.tween_property(dest_icon, "scale", Vector2(1.28, 1.28), 0.07)
-				ptw.tween_property(dest_icon, "scale", Vector2.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				if ptw != null:
+					_icon_pulse_tweens[icon_key] = ptw
+					ptw.tween_property(dest_icon, "scale", Vector2(1.24, 1.24), 0.07)
+					ptw.tween_property(dest_icon, "scale", Vector2.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if is_instance_valid(sp):
 				sp.queue_free()
 		)
@@ -342,6 +356,8 @@ func switch_tab(tab_name: String) -> void:
 	if _tab_tween != null and _tab_tween.is_valid():
 		_tab_tween.kill()
 	if _current_screen != null:
+		if _current_screen.get_parent() != null:
+			_current_screen.get_parent().remove_child(_current_screen)
 		_current_screen.queue_free()
 		_current_screen = null
 
@@ -427,6 +443,7 @@ func open_tower_mode() -> void:
 	var tower: Control = TOWER_SCREEN_SCENE.instantiate() as Control
 	add_child(tower)
 	_mode_screen = tower
+	_apply_safe_insets_to(tower)
 	_sync_layout_visibility()
 	_fade_in_control(tower, 0.16)
 	tower.connect("tower_closed", _close_mode_screen)
@@ -441,6 +458,7 @@ func open_arena_mode() -> void:
 	var arena: Control = ARENA_SCREEN_SCENE.instantiate() as Control
 	add_child(arena)
 	_mode_screen = arena
+	_apply_safe_insets_to(arena)
 	_sync_layout_visibility()
 	_fade_in_control(arena, 0.16)
 	arena.connect("arena_closed", _close_mode_screen)
@@ -449,6 +467,8 @@ func open_arena_mode() -> void:
 
 func _close_mode_screen() -> void:
 	if _mode_screen != null:
+		if _mode_screen.get_parent() != null:
+			_mode_screen.get_parent().remove_child(_mode_screen)
 		_mode_screen.queue_free()
 		_mode_screen = null
 	_sync_layout_visibility()
@@ -502,6 +522,7 @@ func _show_prebattle(title_txt: String, enemy_power: int, enemy_hint: String, en
 	var pre: Control = FORMATION_SCREEN_SCENE.instantiate() as Control
 	add_child(pre)
 	_prebattle_screen = pre
+	_apply_safe_insets_to(pre)
 	_sync_layout_visibility()
 	_fade_in_control(pre, 0.16)
 	pre.call("setup_prebattle_mode", title_txt, enemy_power, enemy_hint, enemy_units)
@@ -511,14 +532,20 @@ func _show_prebattle(title_txt: String, enemy_power: int, enemy_hint: String, en
 
 func _close_prebattle() -> void:
 	if _prebattle_screen != null:
+		if _prebattle_screen.get_parent() != null:
+			_prebattle_screen.get_parent().remove_child(_prebattle_screen)
 		_prebattle_screen.queue_free()
 		_prebattle_screen = null
 	_sync_layout_visibility()
 	_refresh_top_bar_meta()
+	if _mode_screen != null and _mode_screen.has_method("refresh_ui"):
+		_mode_screen.call("refresh_ui")
 
 
 func _launch_pending_battle() -> void:
 	if _prebattle_screen != null:
+		if _prebattle_screen.get_parent() != null:
+			_prebattle_screen.get_parent().remove_child(_prebattle_screen)
 		_prebattle_screen.queue_free()
 		_prebattle_screen = null
 
@@ -538,6 +565,7 @@ func start_campaign_battle(stage_id: int) -> void:
 	var battle: Control = BATTLE_SCREEN_SCENE.instantiate() as Control
 	add_child(battle)
 	_battle_screen = battle
+	_apply_safe_insets_to(battle)
 	_sync_layout_visibility()
 	AudioManager.play_bgm("bgm_battle", 0.35)
 	battle.connect("battle_closed", _on_battle_closed)
@@ -551,6 +579,7 @@ func _start_tower_battle(floor_num: int) -> void:
 	var battle: Control = BATTLE_SCREEN_SCENE.instantiate() as Control
 	add_child(battle)
 	_battle_screen = battle
+	_apply_safe_insets_to(battle)
 	_sync_layout_visibility()
 	AudioManager.play_bgm("bgm_battle", 0.35)
 	battle.connect("battle_closed", _on_battle_closed)
@@ -576,6 +605,8 @@ func _start_tower_battle(floor_num: int) -> void:
 
 func _restart_tower_battle(floor_num: int) -> void:
 	if _battle_screen != null:
+		if _battle_screen.get_parent() != null:
+			_battle_screen.get_parent().remove_child(_battle_screen)
 		_battle_screen.queue_free()
 		_battle_screen = null
 	_start_tower_battle(floor_num)
@@ -587,6 +618,7 @@ func _start_arena_battle(opponent: Dictionary) -> void:
 	var battle: Control = BATTLE_SCREEN_SCENE.instantiate() as Control
 	add_child(battle)
 	_battle_screen = battle
+	_apply_safe_insets_to(battle)
 	_sync_layout_visibility()
 	AudioManager.play_bgm("bgm_battle", 0.35)
 	battle.connect("battle_closed", _on_battle_closed)
@@ -611,6 +643,8 @@ func _start_arena_battle(opponent: Dictionary) -> void:
 
 func _restart_arena_battle(opponent: Dictionary) -> void:
 	if _battle_screen != null:
+		if _battle_screen.get_parent() != null:
+			_battle_screen.get_parent().remove_child(_battle_screen)
 		_battle_screen.queue_free()
 		_battle_screen = null
 	_start_arena_battle(opponent)
@@ -618,6 +652,8 @@ func _restart_arena_battle(opponent: Dictionary) -> void:
 
 func _on_battle_closed() -> void:
 	if _battle_screen != null:
+		if _battle_screen.get_parent() != null:
+			_battle_screen.get_parent().remove_child(_battle_screen)
 		_battle_screen.queue_free()
 		_battle_screen = null
 	_sync_layout_visibility()
@@ -631,9 +667,13 @@ func _on_battle_closed() -> void:
 
 func _on_battle_shortcut(tab_name: String) -> void:
 	if _battle_screen != null:
+		if _battle_screen.get_parent() != null:
+			_battle_screen.get_parent().remove_child(_battle_screen)
 		_battle_screen.queue_free()
 		_battle_screen = null
 	if _mode_screen != null:
+		if _mode_screen.get_parent() != null:
+			_mode_screen.get_parent().remove_child(_mode_screen)
 		_mode_screen.queue_free()
 		_mode_screen = null
 	_sync_layout_visibility()

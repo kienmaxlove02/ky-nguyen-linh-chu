@@ -61,10 +61,15 @@ func preview_rewards() -> Dictionary:
 
 func claim_rewards() -> Dictionary:
 	var summary: Dictionary = preview_rewards()
+	var elapsed_sec: int = int(summary["elapsed_sec"])
 	var gold_gain: int = int(summary["gold"])
 	var exp_gain: int = int(summary["exp_stone"])
 	var rolls: int = int(summary["equip_rolls"])
 	var stage_id: int = int(summary["stage_id"])
+
+	if elapsed_sec <= 0 or (gold_gain <= 0 and exp_gain <= 0 and rolls <= 0):
+		summary["dropped_items"] = []
+		return summary
 
 	var dropped_items: Array[String] = []
 	if rolls > 0:
@@ -82,7 +87,9 @@ func claim_rewards() -> Dictionary:
 		GameState.inventory_changed.emit()
 
 	summary["dropped_items"] = dropped_items
-	GameState.last_idle_claim_unix = get_now_unix()
+	# Luôn lưu mốc thời gian thực và xóa debug offset để tránh ghi mốc tương lai làm kẹt rương khi mở lại game
+	debug_time_offset_sec = 0
+	GameState.last_idle_claim_unix = int(Time.get_unix_time_from_system())
 	QuestSystem.record_event("q_idle", 1)
 	SaveManager.save_game()
 	idle_claimed.emit(summary)

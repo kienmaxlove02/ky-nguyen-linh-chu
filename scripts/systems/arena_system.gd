@@ -17,7 +17,18 @@ const AI_NAMES: Array[String] = [
 static func get_rank_info(points: int) -> Dictionary:
 	var ranks: Array[Dictionary] = GameState.arena_ranks
 	if ranks.is_empty():
-		return {"index": 0, "name": "Đồng", "min_points": 800, "next_points": 1200, "win_gold": 300, "win_gems": 25}
+		return {
+			"index": 0,
+			"name": "Đồng",
+			"min_points": 800,
+			"next_points": 1200,
+			"win_points": 25,
+			"lose_points": -12,
+			"win_gold": 300,
+			"win_gems": 25,
+			"season_gems": 200,
+			"season_tickets": 0,
+		}
 
 	var current_idx: int = 0
 	for i: int in range(ranks.size()):
@@ -69,6 +80,8 @@ static func generate_ai_opponents() -> Array[Dictionary]:
 	var used_names: Array[String] = []
 	var opponents: Array[Dictionary] = []
 	var all_ids: Array[String] = GameState.hero_order.duplicate()
+	if all_ids.is_empty():
+		return opponents
 
 	for tier_cfg: Dictionary in tiers:
 		var ai_name: String = AI_NAMES[rng.randi_range(0, AI_NAMES.size() - 1)]

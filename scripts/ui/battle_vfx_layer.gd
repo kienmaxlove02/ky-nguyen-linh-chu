@@ -58,7 +58,7 @@ func _ensure_layers_and_pool() -> void:
 func _build_soft_dot_texture() -> ImageTexture:
 	var sz: int = 16
 	var half: float = 7.5
-	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create_empty(sz, sz, false, Image.FORMAT_RGBA8)
 	for y: int in range(sz):
 		for x: int in range(sz):
 			var dx: float = (float(x) - half) / half
@@ -91,6 +91,8 @@ func clear_all() -> void:
 
 
 func _track_tween(tw: Tween) -> Tween:
+	if tw == null:
+		return null
 	_prune_finished_tweens()
 	_active_tweens.append(tw)
 	return tw
@@ -114,14 +116,20 @@ func _acquire_particle() -> CPUParticles2D:
 			return cand
 	var fallback: CPUParticles2D = _particle_pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _particle_pool.size()
-	fallback.emitting = false
-	return fallback
+	if fallback != null and is_instance_valid(fallback):
+		fallback.emitting = false
+		return fallback
+	return null
 
 
 # === POOLED CPUPARTICLES2D EMITTERS ===
 
 func emit_impact_particles(pos: Vector2, col: Color, is_crit: bool, speed_mult: float) -> void:
+	if not is_inside_tree():
+		return
 	var p: CPUParticles2D = _acquire_particle()
+	if p == null:
+		return
 	var spd: float = maxf(1.0, speed_mult)
 	p.position = pos
 	p.visible = true
@@ -143,7 +151,11 @@ func emit_impact_particles(pos: Vector2, col: Color, is_crit: bool, speed_mult: 
 
 
 func emit_charge_particles(pos: Vector2, col: Color, speed_mult: float) -> void:
+	if not is_inside_tree():
+		return
 	var p: CPUParticles2D = _acquire_particle()
+	if p == null:
+		return
 	var spd: float = maxf(1.0, speed_mult)
 	p.position = pos
 	p.visible = true
@@ -165,7 +177,11 @@ func emit_charge_particles(pos: Vector2, col: Color, speed_mult: float) -> void:
 
 
 func emit_smoke_particles(pos: Vector2, col: Color, speed_mult: float) -> void:
+	if not is_inside_tree():
+		return
 	var p: CPUParticles2D = _acquire_particle()
+	if p == null:
+		return
 	var spd: float = maxf(1.0, speed_mult)
 	p.position = pos
 	p.visible = true
@@ -187,7 +203,11 @@ func emit_smoke_particles(pos: Vector2, col: Color, speed_mult: float) -> void:
 
 
 func emit_rain_particles(center_pos: Vector2, col: Color, speed_mult: float) -> void:
+	if not is_inside_tree():
+		return
 	var p: CPUParticles2D = _acquire_particle()
+	if p == null:
+		return
 	var spd: float = maxf(1.0, speed_mult)
 	p.position = center_pos + Vector2(0.0, -140.0)
 	p.visible = true
@@ -330,7 +350,7 @@ func play_dash_afterimages(
 	element: GameEnums.Element,
 	dash_dur: float
 ) -> void:
-	if tex == null:
+	if tex == null or not is_inside_tree():
 		return
 	_ensure_layers_and_pool()
 	var col: Color = GameEnums.element_color(element)
@@ -351,6 +371,9 @@ func play_dash_afterimages(
 		_fx_root.add_child(ghost)
 
 		var tw: Tween = _track_tween(create_tween())
+		if tw == null:
+			ghost.queue_free()
+			return
 		tw.tween_interval(safe_dur * frac * 0.55)
 		tw.tween_property(ghost, "modulate:a", 0.52, 0.03)
 		tw.tween_property(ghost, "modulate:a", 0.0, 0.20)
@@ -388,6 +411,8 @@ func play_curved_arrow(
 	is_skill: bool,
 	travel_dur: float
 ) -> void:
+	if not is_inside_tree():
+		return
 	var col: Color = GameEnums.element_color(element)
 	var proj_size: float = 112.0 if is_skill else 86.0
 	var rect: TextureRect = _create_vfx_rect("arrow", col, 1.8 if is_skill else 1.5)
@@ -402,6 +427,9 @@ func play_curved_arrow(
 
 	var safe_dur: float = maxf(0.05, travel_dur)
 	var tw: Tween = _track_tween(create_tween())
+	if tw == null:
+		rect.queue_free()
+		return
 	tw.tween_method(func(t: float) -> void:
 		if not is_instance_valid(rect):
 			return
@@ -423,6 +451,8 @@ func play_magic_orb(
 	is_skill: bool,
 	travel_dur: float
 ) -> void:
+	if not is_inside_tree():
+		return
 	var col: Color = GameEnums.element_color(element)
 	var proj_size: float = 96.0 if is_skill else 72.0
 	var rect: TextureRect = _create_vfx_rect("orb", col, 1.8 if is_skill else 1.55)
@@ -436,6 +466,9 @@ func play_magic_orb(
 
 	var safe_dur: float = maxf(0.05, travel_dur)
 	var tw: Tween = _track_tween(create_tween())
+	if tw == null:
+		rect.queue_free()
+		return
 	tw.tween_method(func(t: float) -> void:
 		if not is_instance_valid(rect):
 			return
@@ -541,6 +574,8 @@ func _create_vfx_rect(vfx_name: String, col: Color, intensity: float) -> Texture
 
 
 func _spawn_rain_bolt(from_pos: Vector2, to_pos: Vector2, col: Color, duration: float) -> void:
+	if not is_inside_tree():
+		return
 	var rect: TextureRect = _create_vfx_rect("beam", col, 1.85)
 	rect.size = Vector2(150.0, 62.0)
 	rect.pivot_offset = rect.size * 0.5
@@ -549,12 +584,17 @@ func _spawn_rain_bolt(from_pos: Vector2, to_pos: Vector2, col: Color, duration: 
 
 	var safe_dur: float = maxf(0.06, duration)
 	var tw: Tween = _track_tween(create_tween())
+	if tw == null:
+		rect.queue_free()
+		return
 	tw.tween_property(rect, "position", to_pos - rect.pivot_offset, safe_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(rect, "modulate:a", 0.0, 0.06)
 	tw.tween_callback(rect.queue_free)
 
 
 func _spawn_sweep_slash(top_pt: Vector2, bot_pt: Vector2, col: Color, duration: float) -> void:
+	if not is_inside_tree():
+		return
 	var rect: TextureRect = _create_vfx_rect("slash", col, 1.95)
 	rect.size = Vector2(170.0, 170.0)
 	rect.pivot_offset = rect.size * 0.5
@@ -563,6 +603,9 @@ func _spawn_sweep_slash(top_pt: Vector2, bot_pt: Vector2, col: Color, duration: 
 
 	var safe_dur: float = maxf(0.08, duration)
 	var tw: Tween = _track_tween(create_tween())
+	if tw == null:
+		rect.queue_free()
+		return
 	tw.set_parallel(true)
 	tw.tween_property(rect, "position", bot_pt - rect.pivot_offset, safe_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(rect, "scale", Vector2(1.25, 1.25), safe_dur)
@@ -581,6 +624,9 @@ func _spawn_burst(
 	start_rot: float,
 	rot_delta: float
 ) -> void:
+	if not is_inside_tree():
+		return
+	var safe_dur: float = maxf(0.05, duration)
 	var rect: TextureRect = _create_vfx_rect(vfx_name, col, intensity)
 	rect.size = Vector2(end_size, end_size)
 	rect.pivot_offset = rect.size * 0.5
@@ -590,11 +636,14 @@ func _spawn_burst(
 	rect.rotation = start_rot
 
 	var tw: Tween = _track_tween(create_tween())
+	if tw == null:
+		rect.queue_free()
+		return
 	tw.set_parallel(true)
-	tw.tween_property(rect, "scale", Vector2.ONE, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rect, "scale", Vector2.ONE, safe_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if absf(rot_delta) > 0.01:
-		tw.tween_property(rect, "rotation", start_rot + rot_delta, duration)
-	tw.tween_property(rect, "modulate:a", 0.0, duration).set_delay(duration * 0.35)
+		tw.tween_property(rect, "rotation", start_rot + rot_delta, safe_dur)
+	tw.tween_property(rect, "modulate:a", 0.0, safe_dur).set_delay(safe_dur * 0.35)
 	tw.chain().tween_callback(rect.queue_free)
 
 
@@ -605,6 +654,9 @@ func _spawn_beam(
 	duration: float,
 	intensity: float
 ) -> void:
+	if not is_inside_tree():
+		return
+	var safe_dur: float = maxf(0.05, duration)
 	var dist: float = maxf(80.0, from_pos.distance_to(to_pos))
 	var mid: Vector2 = (from_pos + to_pos) * 0.5
 	var rect: TextureRect = _create_vfx_rect("beam", col, intensity)
@@ -615,9 +667,12 @@ func _spawn_beam(
 	rect.scale = Vector2(0.25, 0.45)
 
 	var tw: Tween = _track_tween(create_tween())
+	if tw == null:
+		rect.queue_free()
+		return
 	tw.set_parallel(true)
-	tw.tween_property(rect, "scale", Vector2(1.0, 1.2), duration * 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rect, "scale", Vector2(1.0, 1.2), safe_dur * 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	tw.chain().set_parallel(true)
-	tw.tween_property(rect, "scale:y", 0.15, duration * 0.65)
-	tw.tween_property(rect, "modulate:a", 0.0, duration * 0.65)
+	tw.tween_property(rect, "scale:y", 0.15, safe_dur * 0.65)
+	tw.tween_property(rect, "modulate:a", 0.0, safe_dur * 0.65)
 	tw.chain().tween_callback(rect.queue_free)

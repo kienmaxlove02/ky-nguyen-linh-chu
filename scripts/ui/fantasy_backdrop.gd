@@ -26,20 +26,25 @@ func set_backdrop(p_mode: String, p_key: String = "", p_accent: Color = Color(0.
 
 func _try_load_texture() -> void:
 	_tex = null
-	if bg_key.is_empty():
-		return
-	var path: String = "res://assets/bg/%s.png" % bg_key
-	if ResourceLoader.exists(path):
-		_tex = load(path) as Texture2D
+	if not bg_key.is_empty():
+		var path: String = "res://assets/bg/%s.png" % bg_key
+		if ResourceLoader.exists(path):
+			_tex = load(path) as Texture2D
+	set_process(_tex == null)
 
 
 func _process(delta: float) -> void:
+	if _tex != null:
+		set_process(false)
+		return
 	_time += delta
-	if _tex == null and is_visible_in_tree():
+	if is_visible_in_tree():
 		queue_redraw()
 
 
 func _draw() -> void:
+	if size.x <= 2.0 or size.y <= 2.0:
+		return
 	var rect: Rect2 = Rect2(Vector2.ZERO, size)
 	if _tex != null:
 		draw_texture_rect(_tex, rect, false)

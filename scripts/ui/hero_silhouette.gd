@@ -31,7 +31,7 @@ var _cast_pose_timer: float = 0.0
 func _ready() -> void:
 	_phase = randf_range(0.0, TAU)
 	_ensure_shader()
-	set_process(animate_idle)
+	set_process(animate_idle or _cast_pose_timer > 0.0)
 
 
 func _ensure_shader() -> void:
@@ -132,12 +132,16 @@ func _process(delta: float) -> void:
 			_cast_pose_timer = 0.0
 			_using_cast_pose = false
 			needs_redraw = true
+	if _is_dead and _cast_pose_timer <= 0.0:
+		set_process(false)
+		return
 	if animate_idle and not _is_dead:
-		_anim_time += delta
-		needs_redraw = true
+		if is_visible_in_tree():
+			_anim_time += delta
+			needs_redraw = true
 	if not animate_idle and _cast_pose_timer <= 0.0:
 		set_process(false)
-	if needs_redraw:
+	if needs_redraw and is_visible_in_tree():
 		queue_redraw()
 
 
