@@ -6,14 +6,14 @@ signal tower_battle_requested(floor_num: int)
 @onready var header_panel: PanelContainer = $VBox/HeaderPanel
 @onready var back_btn: Button = $VBox/HeaderPanel/Row/BackBtn
 @onready var progress_label: Label = $VBox/HeaderPanel/Row/TitleBox/ProgressLabel
-@onready var floors_panel: PanelContainer = $VBox/FloorsPanel
-@onready var floors_vbox: VBoxContainer = $VBox/FloorsPanel/VBox/FloorsVBox
-@onready var info_panel: PanelContainer = $VBox/InfoPanel
-@onready var floor_title_label: Label = $VBox/InfoPanel/VBox/FloorTitleLabel
-@onready var enemy_power_label: Label = $VBox/InfoPanel/VBox/EnemyPowerLabel
-@onready var enemy_team_label: Label = $VBox/InfoPanel/VBox/EnemyTeamLabel
-@onready var reward_label: Label = $VBox/InfoPanel/VBox/RewardLabel
-@onready var battle_btn: Button = $VBox/InfoPanel/VBox/BattleBtn
+@onready var floors_panel: PanelContainer = $VBox/BodyRow/FloorsPanel
+@onready var floors_vbox: VBoxContainer = $VBox/BodyRow/FloorsPanel/VBox/FloorsVBox
+@onready var info_panel: PanelContainer = $VBox/BodyRow/InfoPanel
+@onready var floor_title_label: Label = $VBox/BodyRow/InfoPanel/VBox/FloorTitleLabel
+@onready var enemy_power_label: Label = $VBox/BodyRow/InfoPanel/VBox/EnemyPowerLabel
+@onready var enemy_team_label: Label = $VBox/BodyRow/InfoPanel/VBox/EnemyTeamLabel
+@onready var reward_label: Label = $VBox/BodyRow/InfoPanel/VBox/RewardLabel
+@onready var battle_btn: Button = $VBox/BodyRow/InfoPanel/VBox/BattleBtn
 
 
 func _ready() -> void:

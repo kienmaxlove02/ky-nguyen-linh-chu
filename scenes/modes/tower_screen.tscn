@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/modes/tower_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/fantasy_backdrop.gd" id="2_bg"]
 
 [node name="TowerScreen" type="Control"]
 layout_mode = 3
@@ -11,40 +12,42 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Bg" type="ColorRect" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.11, 0.08, 0.06, 1)
+script = ExtResource("2_bg")
+bg_key = "tower_bg"
+mode = "tower"
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 14.0
+offset_left = 16.0
 offset_top = 12.0
-offset_right = -14.0
+offset_right = -16.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="HeaderPanel" type="PanelContainer" parent="VBox"]
 layout_mode = 2
 
 [node name="Row" type="HBoxContainer" parent="VBox/HeaderPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="BackBtn" type="Button" parent="VBox/HeaderPanel/Row"]
-custom_minimum_size = Vector2(96, 48)
+custom_minimum_size = Vector2(108, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "◀ Sảnh"
+theme_override_font_sizes/font_size = 16
+text = "◀ Thị Trấn"
 
 [node name="TitleBox" type="VBoxContainer" parent="VBox/HeaderPanel/Row"]
 layout_mode = 2
@@ -54,7 +57,7 @@ size_flags_horizontal = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
 theme_override_font_sizes/font_size = 24
-text = "THÁP LINH GIỚI"
+text = "THÁP LINH GIỚI (30 TẦNG)"
 horizontal_alignment = 1
 
 [node name="ProgressLabel" type="Label" parent="VBox/HeaderPanel/Row/TitleBox"]
@@ -64,59 +67,70 @@ theme_override_font_sizes/font_size = 15
 text = "Đã vượt: 0 / 30 tầng"
 horizontal_alignment = 1
 
-[node name="FloorsPanel" type="PanelContainer" parent="VBox"]
+[node name="BodyRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 16
 
-[node name="VBox" type="VBoxContainer" parent="VBox/FloorsPanel"]
+[node name="FloorsPanel" type="PanelContainer" parent="VBox/BodyRow"]
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_horizontal = 3
+
+[node name="VBox" type="VBoxContainer" parent="VBox/BodyRow/FloorsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Sub" type="Label" parent="VBox/FloorsPanel/VBox"]
+[node name="Sub" type="Label" parent="VBox/BodyRow/FloorsPanel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.8, 0.68, 1)
-theme_override_font_sizes/font_size = 16
-text = "CÁC TẦNG THÁP LINH GIỚI (Tầng cao ở trên)"
+theme_override_colors/font_color = Color(0.96, 0.86, 0.56, 1)
+theme_override_font_sizes/font_size = 17
+text = "NGỌN THÁP LINH GIỚI (Tầng cao ở trên)"
 horizontal_alignment = 1
 
-[node name="FloorsVBox" type="VBoxContainer" parent="VBox/FloorsPanel/VBox"]
+[node name="FloorsVBox" type="VBoxContainer" parent="VBox/BodyRow/FloorsPanel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
-[node name="InfoPanel" type="PanelContainer" parent="VBox"]
+[node name="InfoPanel" type="PanelContainer" parent="VBox/BodyRow"]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="VBox" type="VBoxContainer" parent="VBox/InfoPanel"]
+[node name="VBox" type="VBoxContainer" parent="VBox/BodyRow/InfoPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
+alignment = 1
 
-[node name="FloorTitleLabel" type="Label" parent="VBox/InfoPanel/VBox"]
+[node name="FloorTitleLabel" type="Label" parent="VBox/BodyRow/InfoPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "Tầng 1"
 horizontal_alignment = 1
 
-[node name="EnemyPowerLabel" type="Label" parent="VBox/InfoPanel/VBox"]
+[node name="EnemyPowerLabel" type="Label" parent="VBox/BodyRow/InfoPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 18
 text = "Lực Chiến Địch: 0"
 horizontal_alignment = 1
 
-[node name="EnemyTeamLabel" type="Label" parent="VBox/InfoPanel/VBox"]
+[node name="EnemyTeamLabel" type="Label" parent="VBox/BodyRow/InfoPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 16
 text = "Đội hình địch..."
+horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="RewardLabel" type="Label" parent="VBox/InfoPanel/VBox"]
+[node name="RewardLabel" type="Label" parent="VBox/BodyRow/InfoPanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Phần thưởng..."
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="BattleBtn" type="Button" parent="VBox/InfoPanel/VBox"]
-custom_minimum_size = Vector2(0, 60)
+[node name="BattleBtn" type="Button" parent="VBox/BodyRow/InfoPanel/VBox"]
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "KHIÊU CHIẾN TẦNG 1"
+theme_override_font_sizes/font_size = 22
+text = "⚔ KHIÊU CHIẾN TẦNG 1"

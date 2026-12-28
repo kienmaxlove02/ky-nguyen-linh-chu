@@ -6,46 +6,45 @@ signal prebattle_cancelled
 var _is_prebattle: bool = false
 var _selected_slot: int = 0
 var _element_filter: int = -1
+var _enemy_preview_units: Array[BattleUnit] = []
 
+@onready var backdrop: FantasyBackdrop = $Backdrop
 @onready var header_panel: PanelContainer = $VBox/HeaderPanel
 @onready var back_btn: Button = $VBox/HeaderPanel/Row/BackBtn
-@onready var title_label: Label = $VBox/HeaderPanel/Row/TitleBox/TitleLabel
-@onready var power_vs_label: Label = $VBox/HeaderPanel/Row/TitleBox/PowerVsLabel
+@onready var title_label: Label = $VBox/HeaderPanel/Row/TitleLabel
+@onready var power_vs_label: Label = $VBox/HeaderPanel/Row/PowerVsLabel
 
-@onready var aura_panel: PanelContainer = $VBox/AuraPanel
-@onready var aura_label: Label = $VBox/AuraPanel/Row/AuraLabel
-@onready var preset_23_btn: Button = $VBox/AuraPanel/Row/Preset23Btn
-@onready var preset_32_btn: Button = $VBox/AuraPanel/Row/Preset32Btn
+@onready var preset_23_btn: Button = $VBox/ArenaRow/LeftPresetRail/Preset23Btn
+@onready var preset_32_btn: Button = $VBox/ArenaRow/LeftPresetRail/Preset32Btn
+@onready var auto_fill_btn: Button = $VBox/ArenaRow/LeftPresetRail/AutoFillBtn
+@onready var clear_btn: Button = $VBox/ArenaRow/LeftPresetRail/ClearBtn
 
-@onready var board_panel: PanelContainer = $VBox/BoardPanel
-@onready var front_label: Label = $VBox/BoardPanel/VBox/FrontLabel
-@onready var front_row: HBoxContainer = $VBox/BoardPanel/VBox/FrontRow
-@onready var back_label: Label = $VBox/BoardPanel/VBox/BackLabel
-@onready var back_row: HBoxContainer = $VBox/BoardPanel/VBox/BackRow
+@onready var player_back_col: VBoxContainer = $VBox/ArenaRow/PlayerSide/Columns/PlayerBackCol
+@onready var player_front_col: VBoxContainer = $VBox/ArenaRow/PlayerSide/Columns/PlayerFrontCol
+@onready var start_battle_btn: Button = $VBox/ArenaRow/CenterCol/StartBattleBtn
+@onready var aura_label: Label = $VBox/ArenaRow/CenterCol/AuraPanel/AuraLabel
 
-@onready var action_row: HBoxContainer = $VBox/ActionRow
-@onready var auto_fill_btn: Button = $VBox/ActionRow/AutoFillBtn
-@onready var clear_btn: Button = $VBox/ActionRow/ClearBtn
-@onready var start_battle_btn: Button = $VBox/ActionRow/StartBattleBtn
+@onready var enemy_side: PanelContainer = $VBox/ArenaRow/EnemySide
+@onready var enemy_front_col: VBoxContainer = $VBox/ArenaRow/EnemySide/Columns/EnemyFrontCol
+@onready var enemy_back_col: VBoxContainer = $VBox/ArenaRow/EnemySide/Columns/EnemyBackCol
 
-@onready var roster_panel: PanelContainer = $VBox/RosterPanel
-@onready var filter_all_btn: Button = $VBox/RosterPanel/VBox/FilterRow/FilterAllBtn
-@onready var filter_fire_btn: Button = $VBox/RosterPanel/VBox/FilterRow/FilterFireBtn
-@onready var filter_wind_btn: Button = $VBox/RosterPanel/VBox/FilterRow/FilterWindBtn
-@onready var filter_earth_btn: Button = $VBox/RosterPanel/VBox/FilterRow/FilterEarthBtn
-@onready var filter_water_btn: Button = $VBox/RosterPanel/VBox/FilterRow/FilterWaterBtn
-@onready var roster_grid: GridContainer = $VBox/RosterPanel/VBox/Scroll/RosterGrid
+@onready var tray_panel: PanelContainer = $VBox/TrayPanel
+@onready var filter_all_btn: Button = $VBox/TrayPanel/VBox/FilterRow/FilterAllBtn
+@onready var filter_fire_btn: Button = $VBox/TrayPanel/VBox/FilterRow/FilterFireBtn
+@onready var filter_wind_btn: Button = $VBox/TrayPanel/VBox/FilterRow/FilterWindBtn
+@onready var filter_earth_btn: Button = $VBox/TrayPanel/VBox/FilterRow/FilterEarthBtn
+@onready var filter_water_btn: Button = $VBox/TrayPanel/VBox/FilterRow/FilterWaterBtn
+@onready var roster_hbox: HBoxContainer = $VBox/TrayPanel/VBox/Scroll/RosterHBox
 
 
 func _ready() -> void:
-	UiThemeHelper.apply_dark_hud_panel(header_panel, 10)
-	UiThemeHelper.apply_dark_hud_panel(aura_panel, 8)
-	UiThemeHelper.apply_dark_hud_panel(board_panel, 10)
-	UiThemeHelper.apply_parchment_panel(roster_panel, 10)
+	backdrop.set_backdrop("battle", "battle_arena")
+	UiThemeHelper.apply_dark_hud_panel(header_panel, 8)
+	UiThemeHelper.apply_parchment_panel(tray_panel, 8)
+	UiThemeHelper.apply_bronze_button(back_btn)
 	UiThemeHelper.apply_bronze_button(auto_fill_btn)
 	UiThemeHelper.apply_bronze_button(clear_btn)
 	UiThemeHelper.apply_teal_cta(start_battle_btn)
-	UiThemeHelper.apply_bronze_button(back_btn)
 
 	back_btn.pressed.connect(func() -> void: prebattle_cancelled.emit())
 	preset_23_btn.pressed.connect(func() -> void: GameState.set_formation_preset("2-3"))
@@ -69,17 +68,26 @@ func _ready() -> void:
 
 func setup_edit_mode() -> void:
 	_is_prebattle = false
+	_enemy_preview_units.clear()
 	back_btn.visible = false
 	start_battle_btn.visible = false
+	enemy_side.visible = false
 	title_label.text = "ĐỘI HÌNH XUẤT TRẬN (5 TƯỚNG • 2 HÀNG)"
 	refresh_ui()
 
 
-func setup_prebattle_mode(stage_title: String, enemy_power: int, enemy_hint: String) -> void:
+func setup_prebattle_mode(
+	stage_title: String,
+	enemy_power: int,
+	enemy_hint: String,
+	enemy_units: Array[BattleUnit] = []
+) -> void:
 	_is_prebattle = true
+	_enemy_preview_units = enemy_units.duplicate()
 	back_btn.visible = true
 	start_battle_btn.visible = true
-	title_label.text = "CHUẨN BỊ RA TRẬN • %s" % stage_title
+	enemy_side.visible = true
+	title_label.text = stage_title
 	power_vs_label.set_meta("enemy_power", enemy_power)
 	power_vs_label.set_meta("enemy_hint", enemy_hint)
 	refresh_ui()
@@ -95,9 +103,9 @@ func refresh_ui() -> void:
 	if _is_prebattle:
 		var ep: int = int(power_vs_label.get_meta("enemy_power", 0))
 		var eh: String = str(power_vs_label.get_meta("enemy_hint", ""))
-		power_vs_label.text = "Đội Ta: %d LC   VS   Đội Địch: %d LC  (%s)" % [my_power, ep, eh]
+		power_vs_label.text = "Đội Ta: %d LC   ⚔ VS ⚔   Đội Địch: %d LC (%s)" % [my_power, ep, eh]
 	else:
-		power_vs_label.text = "Tổng Lực Chiến: %d  •  Bấm ô đội hình rồi chọn tướng bên dưới" % my_power
+		power_vs_label.text = "Tổng Lực Chiến: %d  •  Chọn ô rồi bấm tướng bên dưới" % my_power
 
 	var preset: String = GameState.formation_preset
 	preset_23_btn.disabled = preset == "2-3"
@@ -110,65 +118,71 @@ func refresh_ui() -> void:
 		UiThemeHelper.apply_teal_cta(preset_32_btn)
 
 	var aura: Dictionary = GameState.get_formation_aura()
-	var aura_col: Color = Color(0.55, 0.96, 0.72, 1.0) if bool(aura["active"]) else Color(0.86, 0.80, 0.68, 1.0)
-	aura_label.text = "Cộng hưởng: %s\n%s" % [str(aura["name"]), str(aura["summary"])]
+	var aura_col: Color = Color(0.55, 0.98, 0.72, 1.0) if bool(aura["active"]) else Color(0.88, 0.82, 0.70, 1.0)
+	aura_label.text = "AURA HỆ\n%s\n%s" % [str(aura["name"]), str(aura["summary"])]
 	aura_label.add_theme_color_override("font_color", aura_col)
 
-	_rebuild_board_slots(preset)
-	_rebuild_roster_grid()
+	_rebuild_player_slots(preset)
+	if _is_prebattle:
+		_rebuild_enemy_preview()
+	_rebuild_roster_tray()
 	start_battle_btn.disabled = my_power <= 0
 
 
-func _rebuild_board_slots(preset: String) -> void:
-	for c: Node in front_row.get_children():
+func _rebuild_player_slots(preset: String) -> void:
+	for c: Node in player_back_col.get_children():
 		c.queue_free()
-	for c: Node in back_row.get_children():
+	for c: Node in player_front_col.get_children():
 		c.queue_free()
 
-	var f_slots: Array[int] = FormationSynergy.get_front_slots(preset)
-	var b_slots: Array[int] = FormationSynergy.get_back_slots(preset)
-	front_label.text = "HÀNG TRƯỚC (%d ô • Chịu đòn chính • +15%% HP)" % f_slots.size()
-	back_label.text = "HÀNG SAU (%d ô • Chủ lực & Hỗ trợ • +10%% ATK)" % b_slots.size()
+	var b_hdr: Label = Label.new()
+	b_hdr.text = "HÀNG SAU (+10% ATK)"
+	b_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b_hdr.add_theme_color_override("font_color", Color(0.62, 0.88, 1.0, 1.0))
+	b_hdr.add_theme_font_size_override("font_size", 14)
+	player_back_col.add_child(b_hdr)
 
-	for s: int in f_slots:
-		front_row.add_child(_create_slot_button(s, true))
-	for s: int in b_slots:
-		back_row.add_child(_create_slot_button(s, false))
+	var f_hdr: Label = Label.new()
+	f_hdr.text = "HÀNG TRƯỚC (+15% HP)"
+	f_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	f_hdr.add_theme_color_override("font_color", Color(1.0, 0.72, 0.50, 1.0))
+	f_hdr.add_theme_font_size_override("font_size", 14)
+	player_front_col.add_child(f_hdr)
+
+	for s: int in FormationSynergy.get_back_slots(preset):
+		player_back_col.add_child(_create_player_slot_btn(s, false))
+	for s: int in FormationSynergy.get_front_slots(preset):
+		player_front_col.add_child(_create_player_slot_btn(s, true))
 
 
-func _create_slot_button(slot_idx: int, is_front: bool) -> Button:
+func _create_player_slot_btn(slot_idx: int, is_front: bool) -> Button:
 	var btn: Button = Button.new()
-	btn.custom_minimum_size = Vector2(190, 96)
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.add_theme_font_size_override("font_size", 15)
+	btn.custom_minimum_size = Vector2(168, 86)
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	btn.add_theme_font_size_override("font_size", 14)
 
 	var hid: String = GameState.formation[slot_idx]
 	var selected: bool = slot_idx == _selected_slot
-	var border_col: Color = Color(0.24, 0.94, 0.88, 1.0) if selected else (
-		Color(0.88, 0.52, 0.34, 1.0) if is_front else Color(0.46, 0.74, 0.96, 1.0)
+	var border_col: Color = Color(0.24, 0.96, 0.90, 1.0) if selected else (
+		Color(0.92, 0.54, 0.34, 1.0) if is_front else Color(0.46, 0.78, 0.98, 1.0)
 	)
-	var bg_col: Color = Color(0.20, 0.16, 0.12, 1.0)
+	var bg_col: Color = Color(0.18, 0.14, 0.11, 0.92)
 
 	if not hid.is_empty() and GameState.has_hero(hid):
 		var def: HeroDefinition = GameState.get_hero_definition(hid)
 		var inst: HeroInstance = GameState.get_hero_instance(hid)
 		var stats: StatCalculator.HeroStats = GameState.get_hero_stats(hid)
 		var el_col: Color = GameEnums.element_color(def.element)
-		bg_col = Color(el_col.r * 0.28, el_col.g * 0.28, el_col.b * 0.28, 1.0)
+		bg_col = Color(el_col.r * 0.30, el_col.g * 0.30, el_col.b * 0.30, 0.95)
 		btn.text = "Ô %d • %s\n[%s %s] Lv.%d\nLC: %d" % [
-			slot_idx + 1,
-			def.name,
-			GameEnums.element_to_vi(def.element),
-			GameEnums.class_badge(def.hero_class),
-			inst.level,
-			stats.power,
+			slot_idx + 1, def.name, GameEnums.element_to_vi(def.element), GameEnums.class_badge(def.hero_class), inst.level, stats.power
 		]
 	else:
-		btn.text = "Ô %d (%s)\n[ + Chọn tướng ]" % [slot_idx + 1, "Trước" if is_front else "Sau"]
+		btn.text = "Ô %d (%s)\n[ + Chọn Tướng ]" % [slot_idx + 1, "Trước" if is_front else "Sau"]
 
 	var st_box: StyleBoxFlat = UiThemeHelper.make_panel_style(bg_col, border_col, 10, 3 if selected else 2, 6)
 	btn.add_theme_stylebox_override("normal", st_box)
-	btn.add_theme_stylebox_override("hover", UiThemeHelper.make_panel_style(bg_col.lightened(0.08), border_col, 10, 3, 6))
+	btn.add_theme_stylebox_override("hover", UiThemeHelper.make_panel_style(bg_col.lightened(0.1), border_col, 10, 3, 6))
 	btn.add_theme_stylebox_override("pressed", st_box)
 
 	var idx_copy: int = slot_idx
@@ -176,14 +190,69 @@ func _create_slot_button(slot_idx: int, is_front: bool) -> Button:
 	return btn
 
 
-func _rebuild_roster_grid() -> void:
+func _rebuild_enemy_preview() -> void:
+	for c: Node in enemy_front_col.get_children():
+		c.queue_free()
+	for c: Node in enemy_back_col.get_children():
+		c.queue_free()
+
+	var f_hdr: Label = Label.new()
+	f_hdr.text = "ĐỊCH • TRƯỚC"
+	f_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	f_hdr.add_theme_color_override("font_color", Color(1.0, 0.56, 0.50, 1.0))
+	f_hdr.add_theme_font_size_override("font_size", 14)
+	enemy_front_col.add_child(f_hdr)
+
+	var b_hdr: Label = Label.new()
+	b_hdr.text = "ĐỊCH • SAU"
+	b_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b_hdr.add_theme_color_override("font_color", Color(1.0, 0.56, 0.50, 1.0))
+	b_hdr.add_theme_font_size_override("font_size", 14)
+	enemy_back_col.add_child(b_hdr)
+
+	var by_slot: Dictionary = {}
+	for eu: BattleUnit in _enemy_preview_units:
+		by_slot[eu.slot] = eu
+
+	for s: int in [0, 1]:
+		enemy_front_col.add_child(_create_enemy_slot_card(by_slot.get(s, null) as BattleUnit, s))
+	for s: int in [2, 3, 4]:
+		enemy_back_col.add_child(_create_enemy_slot_card(by_slot.get(s, null) as BattleUnit, s))
+
+
+func _create_enemy_slot_card(unit: BattleUnit, slot_idx: int) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(156, 84)
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var lbl: Label = Label.new()
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", 13)
+
+	if unit != null:
+		var el_col: Color = GameEnums.element_color(unit.element)
+		var border: Color = Color(1.0, 0.84, 0.28, 1.0) if unit.is_boss else el_col
+		panel.add_theme_stylebox_override("panel", UiThemeHelper.make_panel_style(Color(0.24, 0.13, 0.14, 0.94), border, 10, 3 if unit.is_boss else 2, 6))
+		var b_tag: String = "★BOSS " if unit.is_boss else ""
+		lbl.text = "%s%s\n[%s %s] Lv.%d" % [b_tag, unit.name, GameEnums.element_to_vi(unit.element), GameEnums.class_badge(unit.hero_class), unit.level]
+	else:
+		panel.add_theme_stylebox_override("panel", UiThemeHelper.make_panel_style(Color(0.14, 0.11, 0.11, 0.45), Color(0.35, 0.28, 0.28, 0.5), 10, 1, 6))
+		lbl.text = "Ô %d (Trống)" % (slot_idx + 1)
+		lbl.add_theme_color_override("font_color", Color(0.6, 0.56, 0.56, 0.7))
+
+	panel.add_child(lbl)
+	return panel
+
+
+func _rebuild_roster_tray() -> void:
 	filter_all_btn.disabled = _element_filter == -1
 	filter_fire_btn.disabled = _element_filter == GameEnums.Element.FIRE
 	filter_wind_btn.disabled = _element_filter == GameEnums.Element.WIND
 	filter_earth_btn.disabled = _element_filter == GameEnums.Element.EARTH
 	filter_water_btn.disabled = _element_filter == GameEnums.Element.WATER
 
-	for c: Node in roster_grid.get_children():
+	for c: Node in roster_hbox.get_children():
 		c.queue_free()
 
 	var owned_list: Array[HeroDefinition] = []
@@ -204,25 +273,21 @@ func _rebuild_roster_grid() -> void:
 		var in_slot: int = GameState.formation.find(def.id)
 
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(200, 96)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 14)
-
-		var mark: String = "  ✓ Ô %d" % (in_slot + 1) if in_slot != -1 else ""
-		btn.text = "[%s] %s%s\n%s %s • Lv.%d\n%s • LC:%d" % [
+		btn.custom_minimum_size = Vector2(154, 102)
+		btn.add_theme_font_size_override("font_size", 13)
+		var mark: String = " ✓Ô%d" % (in_slot + 1) if in_slot != -1 else ""
+		btn.text = "[%s] %s%s\n%s\n%s Lv.%d • LC:%d" % [
 			GameEnums.rarity_to_string(def.rarity),
 			GameEnums.element_to_vi(def.element),
 			mark,
 			def.name,
-			GameEnums.class_badge(def.hero_class),
-			inst.level,
 			"★".repeat(inst.star),
+			inst.level,
 			stats.power,
 		]
-
 		var rar_col: Color = GameEnums.rarity_color(def.rarity)
-		var bg_c: Color = Color(0.14, 0.36, 0.34, 1.0) if in_slot != -1 else Color(0.22, 0.17, 0.13, 1.0)
-		var border_c: Color = Color(0.24, 0.90, 0.84, 1.0) if in_slot != -1 else rar_col
+		var bg_c: Color = Color(0.14, 0.38, 0.36, 1.0) if in_slot != -1 else Color(0.22, 0.17, 0.13, 1.0)
+		var border_c: Color = Color(0.24, 0.94, 0.88, 1.0) if in_slot != -1 else rar_col
 		var sbox: StyleBoxFlat = UiThemeHelper.make_panel_style(bg_c, border_c, 8, 2, 6)
 		btn.add_theme_stylebox_override("normal", sbox)
 		btn.add_theme_stylebox_override("hover", UiThemeHelper.make_panel_style(bg_c.lightened(0.1), border_c, 8, 2, 6))
@@ -230,12 +295,11 @@ func _rebuild_roster_grid() -> void:
 
 		var hid_copy: String = def.id
 		btn.pressed.connect(func() -> void: _on_hero_picked(hid_copy))
-		roster_grid.add_child(btn)
+		roster_hbox.add_child(btn)
 
 
 func _on_slot_clicked(slot_idx: int) -> void:
 	if _selected_slot == slot_idx and not GameState.formation[slot_idx].is_empty():
-		# Bấm lại ô đang chọn -> gỡ tướng khỏi ô đó
 		GameState.set_formation_slot(slot_idx, "")
 		SaveManager.save_game()
 	else:
@@ -249,7 +313,6 @@ func _on_hero_picked(hero_id: String) -> void:
 		GameState.set_formation_slot(_selected_slot, "")
 	else:
 		GameState.set_formation_slot(_selected_slot, hero_id)
-		# Tự chuyển con trỏ sang ô trống kế tiếp cho tiện xếp nhanh
 		var next_empty: int = GameState.formation.find("")
 		if next_empty != -1:
 			_selected_slot = next_empty

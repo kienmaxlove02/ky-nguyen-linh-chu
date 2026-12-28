@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/screens/home_screen.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://scenes/components/idle_reward_popup.tscn" id="2_idle"]
-[ext_resource type="PackedScene" path="res://scenes/components/gift_code_popup.tscn" id="3_gift"]
+[ext_resource type="Script" path="res://scripts/ui/fantasy_backdrop.gd" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/components/idle_reward_popup.tscn" id="3_idle"]
+[ext_resource type="PackedScene" path="res://scenes/components/gift_code_popup.tscn" id="4_gift"]
 
 [node name="HomeScreen" type="Control"]
 layout_mode = 3
@@ -13,249 +14,188 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Scroll" type="ScrollContainer" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 14.0
-offset_top = 10.0
-offset_right = -14.0
-offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_bg")
+bg_key = "town_lobby"
+mode = "town"
+
+[node name="MapLayer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
+[node name="SummonNode" type="Button" parent="MapLayer"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.28
+anchor_top = 0.04
+anchor_right = 0.72
+anchor_bottom = 0.21
+theme_override_font_sizes/font_size = 17
+text = "✨ ĐÀI TRIỆU HỒI LINH HỒN"
 
-[node name="BannerPanel" type="PanelContainer" parent="Scroll/VBox"]
-layout_mode = 2
+[node name="TowerNode" type="Button" parent="MapLayer"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.03
+anchor_top = 0.14
+anchor_right = 0.24
+anchor_bottom = 0.50
+theme_override_font_sizes/font_size = 18
+text = "🏰 THÁP LINH GIỚI"
 
-[node name="BannerVBox" type="VBoxContainer" parent="Scroll/VBox/BannerPanel"]
-layout_mode = 2
-theme_override_constants/separation = 4
+[node name="ArenaNode" type="Button" parent="MapLayer"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.76
+anchor_top = 0.14
+anchor_right = 0.97
+anchor_bottom = 0.50
+theme_override_font_sizes/font_size = 18
+text = "⚔ ĐẤU TRƯỜNG AI"
 
-[node name="TitleLabel" type="Label" parent="Scroll/VBox/BannerPanel/BannerVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 26
-text = "THỊ TRẤN VÂN KHUNG • KỶ NGUYÊN LINH CHỦ"
-horizontal_alignment = 1
+[node name="IdleChestNode" type="Button" parent="MapLayer"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.03
+anchor_top = 0.56
+anchor_right = 0.25
+anchor_bottom = 0.94
+theme_override_font_sizes/font_size = 17
+text = "💰 RƯƠNG TREO MÁY"
 
-[node name="SubtitleLabel" type="Label" parent="Scroll/VBox/BannerPanel/BannerVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.86, 0.78, 1)
-theme_override_font_sizes/font_size = 16
-text = "Đang tải dữ liệu Linh Chủ..."
-horizontal_alignment = 1
-autowrap_mode = 3
+[node name="CampaignCenterCard" type="PanelContainer" parent="MapLayer"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.27
+anchor_top = 0.26
+anchor_right = 0.73
+anchor_bottom = 0.94
 
-[node name="CampaignPanel" type="PanelContainer" parent="Scroll/VBox"]
+[node name="VBox" type="VBoxContainer" parent="MapLayer/CampaignCenterCard"]
 layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
 
-[node name="VBox" type="VBoxContainer" parent="Scroll/VBox/CampaignPanel"]
+[node name="CampaignHeader" type="Label" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="CampaignHeader" type="Label" parent="Scroll/VBox/CampaignPanel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 text = "CHIẾN DỊCH (0/30)"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="NavRow" type="HBoxContainer" parent="Scroll/VBox/CampaignPanel/VBox"]
+[node name="NavRow" type="HBoxContainer" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PrevStageBtn" type="Button" parent="Scroll/VBox/CampaignPanel/VBox/NavRow"]
-custom_minimum_size = Vector2(115, 42)
+[node name="PrevStageBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
+custom_minimum_size = Vector2(72, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "◀ Ải trước"
+text = "◀"
 
-[node name="StageCodeLabel" type="Label" parent="Scroll/VBox/CampaignPanel/VBox/NavRow"]
+[node name="StageCodeLabel" type="Label" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-text = "Ải 1-1 [MỚI]"
+theme_override_font_sizes/font_size = 19
+text = "Ải 1-1"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="NextStageBtn" type="Button" parent="Scroll/VBox/CampaignPanel/VBox/NavRow"]
-custom_minimum_size = Vector2(115, 42)
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Ải sau ▶"
-
-[node name="StageInfoLabel" type="Label" parent="Scroll/VBox/CampaignPanel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Thông tin ải..."
 autowrap_mode = 3
 
-[node name="FightBtn" type="Button" parent="Scroll/VBox/CampaignPanel/VBox"]
-custom_minimum_size = Vector2(0, 58)
-layout_mode = 2
-theme_override_font_sizes/font_size = 21
-text = "CHIẾN ĐẤU ẢI 1-1"
-
-[node name="IdlePreviewPanel" type="PanelContainer" parent="Scroll/VBox"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="Scroll/VBox/IdlePreviewPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="IdleInfoLabel" type="Label" parent="Scroll/VBox/IdlePreviewPanel/VBox"]
+[node name="NextStageBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
+custom_minimum_size = Vector2(72, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "Đang tính thưởng treo máy..."
-autowrap_mode = 3
+text = "▶"
 
-[node name="ActionRow" type="HBoxContainer" parent="Scroll/VBox/IdlePreviewPanel/VBox"]
+[node name="StageInfoLabel" type="Label" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="OpenIdleBtn" type="Button" parent="Scroll/VBox/IdlePreviewPanel/VBox/ActionRow"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Rương Treo Máy"
-
-[node name="OpenGiftCodeBtn" type="Button" parent="Scroll/VBox/IdlePreviewPanel/VBox/ActionRow"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Nhập Mã Quà Tặng"
-
-[node name="ModesGrid" type="HBoxContainer" parent="Scroll/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="TowerPanel" type="PanelContainer" parent="Scroll/VBox/ModesGrid"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="VBox" type="VBoxContainer" parent="Scroll/VBox/ModesGrid/TowerPanel"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Title" type="Label" parent="Scroll/VBox/ModesGrid/TowerPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.84, 0.38, 1)
-theme_override_font_sizes/font_size = 18
-text = "THÁP LINH GIỚI"
-horizontal_alignment = 1
-
-[node name="TowerInfoLabel" type="Label" parent="Scroll/VBox/ModesGrid/TowerPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.82, 0.74, 1)
+size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15
-text = "Tầng 1 / 30"
+text = "Đội địch & phần thưởng..."
 horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="OpenTowerBtn" type="Button" parent="Scroll/VBox/ModesGrid/TowerPanel/VBox"]
+[node name="FightBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "⚔ CHIẾN ĐẤU ẢI 1-1"
+
+[node name="RightRailPanel" type="PanelContainer" parent="MapLayer"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.75
+anchor_top = 0.55
+anchor_right = 0.97
+anchor_bottom = 0.94
+
+[node name="VBox" type="VBoxContainer" parent="MapLayer/RightRailPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="GiftCodeBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
-text = "Vào Tháp"
+text = "🎁 Mã Quà Tặng"
 
-[node name="ArenaPanel" type="PanelContainer" parent="Scroll/VBox/ModesGrid"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="VBox" type="VBoxContainer" parent="Scroll/VBox/ModesGrid/ArenaPanel"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Title" type="Label" parent="Scroll/VBox/ModesGrid/ArenaPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.68, 0.42, 1)
-theme_override_font_sizes/font_size = 18
-text = "ĐẤU TRƯỜNG AI"
-horizontal_alignment = 1
-
-[node name="ArenaInfoLabel" type="Label" parent="Scroll/VBox/ModesGrid/ArenaPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.82, 0.74, 1)
-theme_override_font_sizes/font_size = 15
-text = "Rank: 1000"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="OpenArenaBtn" type="Button" parent="Scroll/VBox/ModesGrid/ArenaPanel/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Vào Đấu Trường"
-
-[node name="TeamSummaryPanel" type="PanelContainer" parent="Scroll/VBox"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="Scroll/VBox/TeamSummaryPanel"]
+[node name="SaveRow" type="HBoxContainer" parent="MapLayer/RightRailPanel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="HeaderLabel" type="Label" parent="Scroll/VBox/TeamSummaryPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.28, 0.19, 0.12, 1)
-theme_override_font_sizes/font_size = 18
-text = "ĐỘI HÌNH ĐANG XUẤT TRẬN (Đổi vị trí ở tab Đội hình)"
-
-[node name="FormationSummaryLabel" type="Label" parent="Scroll/VBox/TeamSummaryPanel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "..."
-autowrap_mode = 3
-
-[node name="SaveTestPanel" type="PanelContainer" parent="Scroll/VBox"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="Scroll/VBox/SaveTestPanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="ButtonRow" type="HBoxContainer" parent="Scroll/VBox/SaveTestPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="SaveBtn" type="Button" parent="Scroll/VBox/SaveTestPanel/VBox/ButtonRow"]
-custom_minimum_size = Vector2(0, 42)
+[node name="SaveBtn" type="Button" parent="MapLayer/RightRailPanel/VBox/SaveRow"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Lưu Game"
-
-[node name="LoadBtn" type="Button" parent="Scroll/VBox/SaveTestPanel/VBox/ButtonRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Nạp Save"
-
-[node name="ResetBtn" type="Button" parent="Scroll/VBox/SaveTestPanel/VBox/ButtonRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Reset Mới"
-
-[node name="FeedbackLabel" type="Label" parent="Scroll/VBox/SaveTestPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.84, 0.72, 1)
 theme_override_font_sizes/font_size = 14
-text = "Trạng thái: Sẵn sàng."
+text = "Lưu"
+
+[node name="LoadBtn" type="Button" parent="MapLayer/RightRailPanel/VBox/SaveRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Nạp"
+
+[node name="ResetBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Reset Save Mới"
+
+[node name="AuraStripLabel" type="Label" parent="MapLayer/RightRailPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.96, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "Aura..."
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="IdleRewardPopup" parent="." instance=ExtResource("2_idle")]
+[node name="FeedbackLabel" type="Label" parent="MapLayer/RightRailPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.8, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "Sẵn sàng."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="IdleRewardPopup" parent="." instance=ExtResource("3_idle")]
 visible = false
 layout_mode = 1
 
-[node name="GiftCodePopup" parent="." instance=ExtResource("3_gift")]
+[node name="GiftCodePopup" parent="." instance=ExtResource("4_gift")]
 visible = false
 layout_mode = 1

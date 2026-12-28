@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/modes/arena_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/fantasy_backdrop.gd" id="2_bg"]
 
 [node name="ArenaScreen" type="Control"]
 layout_mode = 3
@@ -11,27 +12,29 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Bg" type="ColorRect" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.11, 0.08, 0.06, 1)
+script = ExtResource("2_bg")
+bg_key = "arena_bg"
+mode = "arena"
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 14.0
+offset_left = 16.0
 offset_top = 12.0
-offset_right = -14.0
+offset_right = -16.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="HeaderPanel" type="PanelContainer" parent="VBox"]
 layout_mode = 2
@@ -41,49 +44,56 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="BackBtn" type="Button" parent="VBox/HeaderPanel/Row"]
-custom_minimum_size = Vector2(96, 48)
+custom_minimum_size = Vector2(110, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "◀ Sảnh"
+theme_override_font_sizes/font_size = 16
+text = "◀ Thị Trấn"
 
 [node name="TitleLabel" type="Label" parent="VBox/HeaderPanel/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.72, 0.36, 1)
 theme_override_font_sizes/font_size = 24
-text = "ĐẤU TRƯỜNG LINH CHỦ (AI)"
+text = "⚔ ĐẤU TRƯỜNG LINH CHỦ (AI • 11 HẠNG)"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RankPanel" type="PanelContainer" parent="VBox"]
+[node name="BodyRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="RankPanel" type="PanelContainer" parent="VBox/BodyRow"]
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="VBox/RankPanel"]
+[node name="VBox" type="VBoxContainer" parent="VBox/BodyRow/RankPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 14
+alignment = 1
 
-[node name="RankLabel" type="Label" parent="VBox/RankPanel/VBox"]
+[node name="RankLabel" type="Label" parent="VBox/BodyRow/RankPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.92, 0.82, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 17
 text = "Hạng hiện tại..."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="RefreshBtn" type="Button" parent="VBox/RankPanel/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="RefreshBtn" type="Button" parent="VBox/BodyRow/RankPanel/VBox"]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "Làm Mới 3 Đối Thủ AI"
+text = "🔄 Làm Mới 3 Đối Thủ AI"
 
-[node name="ListPanel" type="PanelContainer" parent="VBox"]
+[node name="ListPanel" type="PanelContainer" parent="VBox/BodyRow"]
 layout_mode = 2
-size_flags_vertical = 3
+size_flags_horizontal = 3
 
-[node name="Scroll" type="ScrollContainer" parent="VBox/ListPanel"]
+[node name="Scroll" type="ScrollContainer" parent="VBox/BodyRow/ListPanel"]
 layout_mode = 2
 
-[node name="OppVBox" type="VBoxContainer" parent="VBox/ListPanel/Scroll"]
+[node name="OppVBox" type="VBoxContainer" parent="VBox/BodyRow/ListPanel/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10

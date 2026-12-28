@@ -7,11 +7,11 @@ var _opponents: Array[Dictionary] = []
 
 @onready var header_panel: PanelContainer = $VBox/HeaderPanel
 @onready var back_btn: Button = $VBox/HeaderPanel/Row/BackBtn
-@onready var rank_panel: PanelContainer = $VBox/RankPanel
-@onready var rank_label: Label = $VBox/RankPanel/VBox/RankLabel
-@onready var refresh_btn: Button = $VBox/RankPanel/VBox/RefreshBtn
-@onready var list_panel: PanelContainer = $VBox/ListPanel
-@onready var opp_vbox: VBoxContainer = $VBox/ListPanel/Scroll/OppVBox
+@onready var rank_panel: PanelContainer = $VBox/BodyRow/RankPanel
+@onready var rank_label: Label = $VBox/BodyRow/RankPanel/VBox/RankLabel
+@onready var refresh_btn: Button = $VBox/BodyRow/RankPanel/VBox/RefreshBtn
+@onready var list_panel: PanelContainer = $VBox/BodyRow/ListPanel
+@onready var opp_vbox: VBoxContainer = $VBox/BodyRow/ListPanel/Scroll/OppVBox
 
 
 func _ready() -> void:

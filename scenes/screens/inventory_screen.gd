@@ -2,18 +2,21 @@ extends Control
 
 var _slot_filter: int = -1 # -1 = Tất cả, hoặc GameEnums.EquipSlot
 
-@onready var resource_label: Label = $VBox/ResourcePanel/ResourceLabel
-@onready var filter_all_btn: Button = $VBox/FilterRow/FilterAllBtn
-@onready var filter_weapon_btn: Button = $VBox/FilterRow/FilterWeaponBtn
-@onready var filter_armor_btn: Button = $VBox/FilterRow/FilterArmorBtn
-@onready var filter_helm_btn: Button = $VBox/FilterRow/FilterHelmBtn
-@onready var filter_boots_btn: Button = $VBox/FilterRow/FilterBootsBtn
-@onready var feedback_label: Label = $VBox/FeedbackLabel
-@onready var count_label: Label = $VBox/CountLabel
-@onready var item_list: VBoxContainer = $VBox/Scroll/ItemList
+@onready var right_parchment: PanelContainer = $RootHBox/RightParchment
+@onready var resource_label: Label = $RootHBox/LeftCol/ResourcePanel/ResourceLabel
+@onready var filter_all_btn: Button = $RootHBox/LeftCol/FilterAllBtn
+@onready var filter_weapon_btn: Button = $RootHBox/LeftCol/FilterWeaponBtn
+@onready var filter_armor_btn: Button = $RootHBox/LeftCol/FilterArmorBtn
+@onready var filter_helm_btn: Button = $RootHBox/LeftCol/FilterHelmBtn
+@onready var filter_boots_btn: Button = $RootHBox/LeftCol/FilterBootsBtn
+@onready var feedback_label: Label = $RootHBox/LeftCol/FeedbackLabel
+@onready var count_label: Label = $RootHBox/RightParchment/VBox/CountLabel
+@onready var item_list: VBoxContainer = $RootHBox/RightParchment/VBox/Scroll/ItemList
 
 
 func _ready() -> void:
+	UiThemeHelper.apply_parchment_panel(right_parchment, 12)
+	count_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	filter_all_btn.pressed.connect(func() -> void: _set_filter(-1))
 	filter_weapon_btn.pressed.connect(func() -> void: _set_filter(GameEnums.EquipSlot.WEAPON))
 	filter_armor_btn.pressed.connect(func() -> void: _set_filter(GameEnums.EquipSlot.ARMOR))

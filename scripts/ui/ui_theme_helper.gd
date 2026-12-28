@@ -22,11 +22,24 @@ static func make_panel_style(bg: Color, border: Color, radius: int = 12, border_
 	s.border_color = border
 	s.set_border_width_all(border_w)
 	s.set_corner_radius_all(radius)
+	s.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	s.shadow_size = 5
+	s.shadow_offset = Vector2(0.0, 3.0)
 	s.content_margin_left = float(pad)
 	s.content_margin_right = float(pad)
 	s.content_margin_top = float(pad)
 	s.content_margin_bottom = float(pad)
 	return s
+
+
+static func apply_building_button(btn: Button, accent: Color) -> void:
+	var bg_n: Color = Color(accent.r * 0.24 + 0.08, accent.g * 0.24 + 0.06, accent.b * 0.24 + 0.05, 0.94)
+	var bg_h: Color = bg_n.lightened(0.14)
+	btn.add_theme_stylebox_override("normal", make_panel_style(bg_n, Color(0.92, 0.74, 0.34, 1.0), 16, 3, 10))
+	btn.add_theme_stylebox_override("hover", make_panel_style(bg_h, Color(1.0, 0.90, 0.48, 1.0), 16, 3, 10))
+	btn.add_theme_stylebox_override("pressed", make_panel_style(bg_n.darkened(0.15), Color(1.0, 0.84, 0.36, 1.0), 16, 3, 10))
+	btn.add_theme_stylebox_override("focus", make_panel_style(bg_h, Color(1.0, 0.90, 0.48, 1.0), 16, 3, 10))
+	btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88, 1.0))
 
 
 static func apply_parchment_panel(panel: PanelContainer, pad: int = 12) -> void:

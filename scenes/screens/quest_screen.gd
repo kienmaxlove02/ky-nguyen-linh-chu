@@ -1,14 +1,14 @@
 extends Control
 
-@onready var header_panel: PanelContainer = $VBox/HeaderPanel
-@onready var date_label: Label = $VBox/HeaderPanel/VBox/DateLabel
-@onready var activity_bar: ProgressBar = $VBox/HeaderPanel/VBox/ActivityBar
-@onready var activity_label: Label = $VBox/HeaderPanel/VBox/ActivityLabel
-@onready var milestone_row: HBoxContainer = $VBox/HeaderPanel/VBox/MilestoneRow
-@onready var claim_all_btn: Button = $VBox/ActionRow/ClaimAllBtn
-@onready var feedback_label: Label = $VBox/FeedbackLabel
-@onready var quest_panel: PanelContainer = $VBox/QuestPanel
-@onready var quest_list: VBoxContainer = $VBox/QuestPanel/Scroll/QuestList
+@onready var header_panel: PanelContainer = $RootHBox/HeaderPanel
+@onready var date_label: Label = $RootHBox/HeaderPanel/VBox/DateLabel
+@onready var activity_bar: ProgressBar = $RootHBox/HeaderPanel/VBox/ActivityBar
+@onready var activity_label: Label = $RootHBox/HeaderPanel/VBox/ActivityLabel
+@onready var milestone_row: VBoxContainer = $RootHBox/HeaderPanel/VBox/MilestoneRow
+@onready var claim_all_btn: Button = $RootHBox/HeaderPanel/VBox/ClaimAllBtn
+@onready var feedback_label: Label = $RootHBox/HeaderPanel/VBox/FeedbackLabel
+@onready var quest_panel: PanelContainer = $RootHBox/QuestPanel
+@onready var quest_list: VBoxContainer = $RootHBox/QuestPanel/Scroll/QuestList
 
 
 func _ready() -> void:

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/screens/formation_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/fantasy_backdrop.gd" id="2_bg"]
 
 [node name="FormationScreen" type="Control"]
 layout_mode = 3
@@ -11,23 +12,25 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Bg" type="ColorRect" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.11, 0.08, 0.06, 1)
+script = ExtResource("2_bg")
+bg_key = "battle_arena"
+mode = "battle"
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 12.0
+offset_left = 14.0
 offset_top = 10.0
-offset_right = -12.0
+offset_right = -14.0
 offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -38,172 +41,190 @@ layout_mode = 2
 
 [node name="Row" type="HBoxContainer" parent="VBox/HeaderPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="BackBtn" type="Button" parent="VBox/HeaderPanel/Row"]
 visible = false
-custom_minimum_size = Vector2(90, 48)
+custom_minimum_size = Vector2(104, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "◀ Quay"
+theme_override_font_sizes/font_size = 16
+text = "◀ Quay lại"
 
-[node name="TitleBox" type="VBoxContainer" parent="VBox/HeaderPanel/Row"]
+[node name="TitleLabel" type="Label" parent="VBox/HeaderPanel/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 2
-
-[node name="TitleLabel" type="Label" parent="VBox/HeaderPanel/Row/TitleBox"]
-layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
 theme_override_font_sizes/font_size = 20
 text = "ĐỘI HÌNH XUẤT TRẬN"
-horizontal_alignment = 1
 text_overrun_behavior = 3
 
-[node name="PowerVsLabel" type="Label" parent="VBox/HeaderPanel/Row/TitleBox"]
+[node name="PowerVsLabel" type="Label" parent="VBox/HeaderPanel/Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.96, 0.94, 0.86, 1)
+theme_override_font_sizes/font_size = 17
 text = "Tổng Lực Chiến: 0"
-horizontal_alignment = 1
-autowrap_mode = 3
+horizontal_alignment = 2
 
-[node name="AuraPanel" type="PanelContainer" parent="VBox"]
+[node name="ArenaRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
 
-[node name="Row" type="HBoxContainer" parent="VBox/AuraPanel"]
+[node name="LeftPresetRail" type="VBoxContainer" parent="VBox/ArenaRow"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
+alignment = 1
 
-[node name="AuraLabel" type="Label" parent="VBox/AuraPanel/Row"]
+[node name="PresetTitle" type="Label" parent="VBox/ArenaRow/LeftPresetRail"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Cộng hưởng Hệ..."
-autowrap_mode = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 14
+text = "KIỂU ĐỘI HÌNH"
+horizontal_alignment = 1
 
-[node name="Preset23Btn" type="Button" parent="VBox/AuraPanel/Row"]
-custom_minimum_size = Vector2(92, 44)
+[node name="Preset23Btn" type="Button" parent="VBox/ArenaRow/LeftPresetRail"]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 text = "Đội 2-3"
 
-[node name="Preset32Btn" type="Button" parent="VBox/AuraPanel/Row"]
-custom_minimum_size = Vector2(92, 44)
+[node name="Preset32Btn" type="Button" parent="VBox/ArenaRow/LeftPresetRail"]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 text = "Đội 3-2"
 
-[node name="BoardPanel" type="PanelContainer" parent="VBox"]
+[node name="AutoFillBtn" type="Button" parent="VBox/ArenaRow/LeftPresetRail"]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="VBox/BoardPanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="FrontLabel" type="Label" parent="VBox/BoardPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.72, 0.52, 1)
-theme_override_font_sizes/font_size = 15
-text = "HÀNG TRƯỚC (+15% HP)"
-horizontal_alignment = 1
-
-[node name="FrontRow" type="HBoxContainer" parent="VBox/BoardPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="BackLabel" type="Label" parent="VBox/BoardPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.86, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "HÀNG SAU (+10% ATK)"
-horizontal_alignment = 1
-
-[node name="BackRow" type="HBoxContainer" parent="VBox/BoardPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="ActionRow" type="HBoxContainer" parent="VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="AutoFillBtn" type="Button" parent="VBox/ActionRow"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 14
 text = "Đội Mạnh Nhất"
 
-[node name="ClearBtn" type="Button" parent="VBox/ActionRow"]
-custom_minimum_size = Vector2(124, 50)
+[node name="ClearBtn" type="Button" parent="VBox/ArenaRow/LeftPresetRail"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 14
 text = "Xóa Trống"
 
-[node name="StartBattleBtn" type="Button" parent="VBox/ActionRow"]
-visible = false
-custom_minimum_size = Vector2(180, 50)
+[node name="PlayerSide" type="PanelContainer" parent="VBox/ArenaRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-text = "VÀO TRẬN"
 
-[node name="RosterPanel" type="PanelContainer" parent="VBox"]
+[node name="Columns" type="HBoxContainer" parent="VBox/ArenaRow/PlayerSide"]
 layout_mode = 2
-size_flags_vertical = 3
+theme_override_constants/separation = 10
 
-[node name="VBox" type="VBoxContainer" parent="VBox/RosterPanel"]
+[node name="PlayerBackCol" type="VBoxContainer" parent="VBox/ArenaRow/PlayerSide/Columns"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
+alignment = 1
 
-[node name="FilterRow" type="HBoxContainer" parent="VBox/RosterPanel/VBox"]
+[node name="PlayerFrontCol" type="VBoxContainer" parent="VBox/ArenaRow/PlayerSide/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="CenterCol" type="VBoxContainer" parent="VBox/ArenaRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="AuraPanel" type="PanelContainer" parent="VBox/ArenaRow/CenterCol"]
+layout_mode = 2
+
+[node name="AuraLabel" type="Label" parent="VBox/ArenaRow/CenterCol/AuraPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Aura..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StartBattleBtn" type="Button" parent="VBox/ArenaRow/CenterCol"]
+visible = false
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "⚔ VÀO TRẬN"
+
+[node name="EnemySide" type="PanelContainer" parent="VBox/ArenaRow"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Columns" type="HBoxContainer" parent="VBox/ArenaRow/EnemySide"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EnemyFrontCol" type="VBoxContainer" parent="VBox/ArenaRow/EnemySide/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="EnemyBackCol" type="VBoxContainer" parent="VBox/ArenaRow/EnemySide/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TrayPanel" type="PanelContainer" parent="VBox"]
+custom_minimum_size = Vector2(0, 178)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/TrayPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="FilterAllBtn" type="Button" parent="VBox/RosterPanel/VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FilterRow" type="HBoxContainer" parent="VBox/TrayPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Hint" type="Label" parent="VBox/TrayPanel/VBox/FilterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.24, 0.16, 0.1, 1)
 theme_override_font_sizes/font_size = 15
+text = "Chọn tướng vào ô đang sáng (✓ = đang ra trận):"
+
+[node name="FilterAllBtn" type="Button" parent="VBox/TrayPanel/VBox/FilterRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
 text = "Tất cả"
 
-[node name="FilterFireBtn" type="Button" parent="VBox/RosterPanel/VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FilterFireBtn" type="Button" parent="VBox/TrayPanel/VBox/FilterRow"]
+custom_minimum_size = Vector2(72, 34)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Hỏa"
 
-[node name="FilterWindBtn" type="Button" parent="VBox/RosterPanel/VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FilterWindBtn" type="Button" parent="VBox/TrayPanel/VBox/FilterRow"]
+custom_minimum_size = Vector2(76, 34)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Phong"
 
-[node name="FilterEarthBtn" type="Button" parent="VBox/RosterPanel/VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FilterEarthBtn" type="Button" parent="VBox/TrayPanel/VBox/FilterRow"]
+custom_minimum_size = Vector2(70, 34)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Địa"
 
-[node name="FilterWaterBtn" type="Button" parent="VBox/RosterPanel/VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FilterWaterBtn" type="Button" parent="VBox/TrayPanel/VBox/FilterRow"]
+custom_minimum_size = Vector2(74, 34)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Thủy"
 
-[node name="Scroll" type="ScrollContainer" parent="VBox/RosterPanel/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="VBox/TrayPanel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+vertical_scroll_mode = 0
 
-[node name="RosterGrid" type="GridContainer" parent="VBox/RosterPanel/VBox/Scroll"]
+[node name="RosterHBox" type="HBoxContainer" parent="VBox/TrayPanel/VBox/Scroll"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 3
+theme_override_constants/separation = 8

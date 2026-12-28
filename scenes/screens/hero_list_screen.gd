@@ -3,24 +3,29 @@ extends Control
 const HERO_CARD_SCENE: PackedScene = preload("res://scenes/components/hero_card.tscn")
 
 var _show_only_owned: bool = false
-var _element_filter: int = -1 # -1 = tất cả, hoặc giá trị GameEnums.Element
-var _sort_mode: int = 0 # 0 = Lực chiến, 1 = Cấp độ, 2 = Phẩm chất
+var _element_filter: int = -1
+var _sort_mode: int = 0 # 0 = LC, 1 = Cấp, 2 = Bậc
 var _visible_hero_ids: Array[String] = []
 
-@onready var owned_btn: Button = $VBox/ModeRow/OwnedBtn
-@onready var all_btn: Button = $VBox/ModeRow/AllBtn
-@onready var sort_btn: Button = $VBox/ModeRow/SortBtn
-@onready var filter_all_btn: Button = $VBox/FilterRow/FilterAllBtn
-@onready var filter_fire_btn: Button = $VBox/FilterRow/FilterFireBtn
-@onready var filter_wind_btn: Button = $VBox/FilterRow/FilterWindBtn
-@onready var filter_earth_btn: Button = $VBox/FilterRow/FilterEarthBtn
-@onready var filter_water_btn: Button = $VBox/FilterRow/FilterWaterBtn
-@onready var count_label: Label = $VBox/CountLabel
-@onready var hero_grid: GridContainer = $VBox/Scroll/HeroGrid
+@onready var main_panel: PanelContainer = $RootHBox/MainParchment
+@onready var owned_btn: Button = $RootHBox/LeftRibbon/OwnedBtn
+@onready var all_btn: Button = $RootHBox/LeftRibbon/AllBtn
+@onready var count_label: Label = $RootHBox/MainParchment/VBox/TopHeader/CountLabel
+@onready var sort_btn: Button = $RootHBox/MainParchment/VBox/TopHeader/SortBtn
+@onready var hero_grid: GridContainer = $RootHBox/MainParchment/VBox/Scroll/HeroGrid
+@onready var filter_all_btn: Button = $RootHBox/MainParchment/VBox/FilterRow/FilterAllBtn
+@onready var filter_fire_btn: Button = $RootHBox/MainParchment/VBox/FilterRow/FilterFireBtn
+@onready var filter_wind_btn: Button = $RootHBox/MainParchment/VBox/FilterRow/FilterWindBtn
+@onready var filter_earth_btn: Button = $RootHBox/MainParchment/VBox/FilterRow/FilterEarthBtn
+@onready var filter_water_btn: Button = $RootHBox/MainParchment/VBox/FilterRow/FilterWaterBtn
 @onready var detail_popup: Control = $HeroDetailPopup
 
 
 func _ready() -> void:
+	UiThemeHelper.apply_parchment_panel(main_panel, 12)
+	UiThemeHelper.apply_bronze_button(sort_btn)
+	count_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+
 	owned_btn.pressed.connect(func() -> void: _set_mode(true))
 	all_btn.pressed.connect(func() -> void: _set_mode(false))
 	sort_btn.pressed.connect(_cycle_sort)
@@ -33,7 +38,6 @@ func _ready() -> void:
 
 	GameState.heroes_changed.connect(refresh_list)
 	GameState.state_loaded.connect(refresh_list)
-
 	refresh_list()
 
 
@@ -53,12 +57,18 @@ func _cycle_sort() -> void:
 
 
 func refresh_list() -> void:
-	owned_btn.text = "Sở hữu (%d)" % GameState.owned_heroes.size()
-	all_btn.text = "Từ điển (%d)" % GameState.hero_defs.size()
-	sort_btn.text = "Xếp: LC" if _sort_mode == 0 else ("Xếp: Cấp" if _sort_mode == 1 else "Xếp: Bậc")
+	owned_btn.text = "Sở Hữu\n(%d)" % GameState.owned_heroes.size()
+	all_btn.text = "Từ Điển\n(%d)" % GameState.hero_defs.size()
+	sort_btn.text = "Xếp: Lực Chiến" if _sort_mode == 0 else ("Xếp: Cấp Độ" if _sort_mode == 1 else "Xếp: Bậc Hiếm")
 
 	owned_btn.disabled = _show_only_owned
 	all_btn.disabled = not _show_only_owned
+	if _show_only_owned:
+		UiThemeHelper.apply_teal_cta(owned_btn)
+		UiThemeHelper.apply_bronze_button(all_btn)
+	else:
+		UiThemeHelper.apply_bronze_button(owned_btn)
+		UiThemeHelper.apply_teal_cta(all_btn)
 
 	filter_all_btn.disabled = _element_filter == -1
 	filter_fire_btn.disabled = _element_filter == GameEnums.Element.FIRE
@@ -106,7 +116,11 @@ func refresh_list() -> void:
 		card.call("setup", def, inst, stats)
 		card.connect("card_pressed", _on_hero_card_pressed)
 
-	count_label.text = "Hiển thị %d Linh Tướng (bấm 'Xem chi tiết' để nâng cấp, nâng sao & lắp đồ)" % filtered.size()
+	count_label.text = "LINH TƯỚNG (%d/%d)  •  Hiển thị %d tướng (Bấm thẻ để Nâng cấp / Nâng sao / Lắp trang bị)" % [
+		GameState.owned_heroes.size(),
+		GameState.hero_defs.size(),
+		filtered.size(),
+	]
 
 
 func _on_hero_card_pressed(hero_id: String) -> void:

@@ -18,7 +18,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.11, 0.08, 0.06, 1)
+color = Color(0.1, 0.08, 0.06, 1)
 
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -30,74 +30,75 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="TopBar" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(0, 86)
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="Layout/TopBar"]
+[node name="Row" type="HBoxContainer" parent="Layout/TopBar"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 14
 
-[node name="Row1" type="HBoxContainer" parent="Layout/TopBar/VBox"]
-layout_mode = 2
-
-[node name="GoldLabel" type="Label" parent="Layout/TopBar/VBox/Row1"]
+[node name="ProfileBox" type="HBoxContainer" parent="Layout/TopBar/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="PlayerBadge" type="Label" parent="Layout/TopBar/Row/ProfileBox"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
 theme_override_font_sizes/font_size = 19
-text = "Vàng: 0"
+text = "★ LINH CHỦ"
 
-[node name="ExpLabel" type="Label" parent="Layout/TopBar/VBox/Row1"]
+[node name="PowerLabel" type="Label" parent="Layout/TopBar/Row/ProfileBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.56, 0.92, 0.72, 1)
-theme_override_font_sizes/font_size = 19
-text = "Đá EXP: 0"
-horizontal_alignment = 1
-
-[node name="GemLabel" type="Label" parent="Layout/TopBar/VBox/Row1"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.74, 0.62, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "Ngọc: 0"
-horizontal_alignment = 2
-
-[node name="Row2" type="HBoxContainer" parent="Layout/TopBar/VBox"]
-layout_mode = 2
-
-[node name="TicketLabel" type="Label" parent="Layout/TopBar/VBox/Row2"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.72, 0.44, 1)
-theme_override_font_sizes/font_size = 18
-text = "Vé Triệu Hồi: 0"
-
-[node name="PowerLabel" type="Label" parent="Layout/TopBar/VBox/Row2"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.55, 0.84, 1, 1)
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "Lực Chiến: 0"
-horizontal_alignment = 2
+
+[node name="CurrencyRow" type="HBoxContainer" parent="Layout/TopBar/Row"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="GoldLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+text = "Vàng: 0"
+
+[node name="ExpLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.94, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+text = "Đá EXP: 0"
+
+[node name="GemLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.64, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "Ngọc: 0"
+
+[node name="TicketLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.74, 0.44, 1)
+theme_override_font_sizes/font_size = 18
+text = "Vé: 0"
 
 [node name="ScreenHost" type="Control" parent="Layout"]
 layout_mode = 2
 size_flags_vertical = 3
 
 [node name="BottomNav" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(0, 92)
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 
 [node name="NavRow" type="HBoxContainer" parent="Layout/BottomNav"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 
 [node name="BtnHome" type="Button" parent="Layout/BottomNav/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
-text = "Sảnh"
+text = "Thị Trấn"
 
 [node name="BtnHeroes" type="Button" parent="Layout/BottomNav/NavRow"]
 layout_mode = 2
@@ -109,22 +110,22 @@ text = "Tướng"
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
-text = "Đội hình"
+text = "Đội Hình"
 
 [node name="BtnSummon" type="Button" parent="Layout/BottomNav/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
-text = "Triệu hồi"
+text = "Triệu Hồi"
 
 [node name="BtnInventory" type="Button" parent="Layout/BottomNav/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
-text = "Túi đồ"
+text = "Túi Đồ"
 
 [node name="BtnQuest" type="Button" parent="Layout/BottomNav/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 17
-text = "Nhiệm vụ"
+text = "Nhiệm Vụ"

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/screens/summon_screen.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/fantasy_backdrop.gd" id="2_bg"]
 
 [node name="SummonScreen" type="Control"]
 layout_mode = 3
@@ -11,114 +12,136 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="Backdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 14.0
-offset_top = 10.0
-offset_right = -14.0
-offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("2_bg")
+bg_key = "summon_altar"
+mode = "summon"
+
+[node name="RootHBox" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="LeftCol" type="VBoxContainer" parent="RootHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="AltarPanel" type="PanelContainer" parent="RootHBox/LeftCol"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="RootHBox/LeftCol/AltarPanel"]
+layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="AltarPanel" type="PanelContainer" parent="VBox"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="VBox/AltarPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="TitleLabel" type="Label" parent="VBox/AltarPanel/VBox"]
+[node name="TitleLabel" type="Label" parent="RootHBox/LeftCol/AltarPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 26
-text = "ĐÀI TRIỆU HỒI LINH HỒN"
+theme_override_font_sizes/font_size = 28
+text = "✨ ĐÀI TRIỆU HỒI LINH HỒN ✨"
 horizontal_alignment = 1
 
-[node name="SubLabel" type="Label" parent="VBox/AltarPanel/VBox"]
+[node name="SubLabel" type="Label" parent="RootHBox/LeftCol/AltarPanel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.82, 0.74, 1)
-theme_override_font_sizes/font_size = 16
-text = "Chiêu mộ 41 Linh Tướng 4 Nguyên Tố (Tướng trùng tự động thành Bản Sao để Nâng Sao)"
+theme_override_colors/font_color = Color(0.88, 0.84, 0.76, 1)
+theme_override_font_sizes/font_size = 15
+text = "Chiêu mộ 41 Linh Tướng 4 Nguyên Tố (chỉ dùng tiền trong game)"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="PityBar" type="ProgressBar" parent="VBox/AltarPanel/VBox"]
+[node name="PityBar" type="ProgressBar" parent="RootHBox/LeftCol/AltarPanel/VBox"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 max_value = 60.0
 show_percentage = false
 
-[node name="PityLabel" type="Label" parent="VBox/AltarPanel/VBox"]
+[node name="PityLabel" type="Label" parent="RootHBox/LeftCol/AltarPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.46, 1)
 theme_override_font_sizes/font_size = 17
 text = "Bảo hiểm SSR: 0 / 60"
 horizontal_alignment = 1
 
-[node name="RatePanel" type="PanelContainer" parent="VBox"]
-layout_mode = 2
-
-[node name="RateLabel" type="Label" parent="VBox/RatePanel"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Bảng tỉ lệ..."
-autowrap_mode = 3
-
-[node name="BalanceLabel" type="Label" parent="VBox"]
+[node name="BalanceLabel" type="Label" parent="RootHBox/LeftCol"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.9, 0.62, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 19
 text = "Đang có: 0 Vé | 0 Ngọc"
 horizontal_alignment = 1
 
-[node name="PullRow" type="HBoxContainer" parent="VBox"]
+[node name="PullRow" type="HBoxContainer" parent="RootHBox/LeftCol"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
-[node name="Pull1Btn" type="Button" parent="VBox/PullRow"]
-custom_minimum_size = Vector2(0, 74)
+[node name="Pull1Btn" type="Button" parent="RootHBox/LeftCol/PullRow"]
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
 text = "TRIỆU HỒI x1"
 
-[node name="Pull10Btn" type="Button" parent="VBox/PullRow"]
-custom_minimum_size = Vector2(0, 74)
+[node name="Pull10Btn" type="Button" parent="RootHBox/LeftCol/PullRow"]
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
 text = "TRIỆU HỒI x10"
 
-[node name="FeedbackLabel" type="Label" parent="VBox"]
+[node name="FeedbackLabel" type="Label" parent="RootHBox/LeftCol"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="PoolPanel" type="PanelContainer" parent="VBox"]
+[node name="RightCol" type="VBoxContainer" parent="RootHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="RatePanel" type="PanelContainer" parent="RootHBox/RightCol"]
+layout_mode = 2
+
+[node name="RateLabel" type="Label" parent="RootHBox/RightCol/RatePanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Bảng tỉ lệ..."
+autowrap_mode = 3
+
+[node name="PoolPanel" type="PanelContainer" parent="RootHBox/RightCol"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="VBox" type="VBoxContainer" parent="VBox/PoolPanel"]
+[node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/PoolPanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="Header" type="Label" parent="VBox/PoolPanel/VBox"]
+[node name="Header" type="Label" parent="RootHBox/RightCol/PoolPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.82, 0.36, 1)
 theme_override_font_sizes/font_size = 18
-text = "LINH TƯỚNG TIÊU ĐIỂM (SSR)"
+text = "LINH TƯỚNG TIÊU ĐIỂM (12 SSR)"
 
-[node name="Scroll" type="ScrollContainer" parent="VBox/PoolPanel/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="RootHBox/RightCol/PoolPanel/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PoolVBox" type="VBoxContainer" parent="VBox/PoolPanel/VBox/Scroll"]
+[node name="PoolVBox" type="VBoxContainer" parent="RootHBox/RightCol/PoolPanel/VBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -149,7 +172,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="ResultOverlay/Center"]
-custom_minimum_size = Vector2(660, 760)
+custom_minimum_size = Vector2(1060, 520)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="ResultOverlay/Center/Panel"]
@@ -171,22 +194,21 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
-columns = 2
+columns = 5
 
 [node name="BtnRow" type="HBoxContainer" parent="ResultOverlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
+alignment = 1
 
 [node name="AgainBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/BtnRow"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(240, 50)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 text = "Quay Tiếp"
 
 [node name="CloseResultBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/BtnRow"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 text = "Đóng"

@@ -1,99 +1,82 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/battle_unit_view.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/hero_silhouette.gd" id="2_sil"]
 
-[node name="BattleUnitView" type="PanelContainer"]
-custom_minimum_size = Vector2(210, 142)
+[node name="BattleUnitView" type="Control"]
+custom_minimum_size = Vector2(180, 146)
+layout_mode = 3
+anchors_preset = 0
 size_flags_horizontal = 3
+size_flags_vertical = 3
 script = ExtResource("1_script")
 
 [node name="VBox" type="VBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 5
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
 
-[node name="ElementBar" type="ColorRect" parent="VBox"]
-custom_minimum_size = Vector2(0, 6)
+[node name="Overhead" type="VBoxContainer" parent="VBox"]
 layout_mode = 2
-color = Color(0.88, 0.3, 0.24, 1)
+theme_override_constants/separation = 2
 
-[node name="TopRow" type="HBoxContainer" parent="VBox"]
+[node name="TopLine" type="HBoxContainer" parent="VBox/Overhead"]
 layout_mode = 2
-theme_override_constants/separation = 6
 
-[node name="PortraitIcon" type="TextureRect" parent="VBox/TopRow"]
-visible = false
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 6
-
-[node name="NameLabel" type="Label" parent="VBox/TopRow"]
+[node name="LvLabel" type="Label" parent="VBox/Overhead/TopLine"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
-text = "Linh Tướng"
-text_overrun_behavior = 3
-
-[node name="LvLabel" type="Label" parent="VBox/TopRow"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Lv.1"
-horizontal_alignment = 2
-
-[node name="MidRow" type="HBoxContainer" parent="VBox"]
-layout_mode = 2
-
-[node name="RoleLabel" type="Label" parent="VBox/MidRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-text = "[CB] Hỏa"
-
-[node name="StatusLabel" type="Label" parent="VBox/MidRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.88, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
+text = "Lv.1 Hỏa"
+
+[node name="StatusLabel" type="Label" parent="VBox/Overhead/TopLine"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
 text = ""
 horizontal_alignment = 2
 
-[node name="HpBar" type="ProgressBar" parent="VBox"]
-custom_minimum_size = Vector2(0, 22)
+[node name="HpBar" type="ProgressBar" parent="VBox/Overhead"]
+custom_minimum_size = Vector2(0, 11)
 layout_mode = 2
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="HpText" type="Label" parent="VBox/HpBar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 13
-text = "100/100"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="RageBar" type="ProgressBar" parent="VBox"]
-custom_minimum_size = Vector2(0, 16)
+[node name="RageBar" type="ProgressBar" parent="VBox/Overhead"]
+custom_minimum_size = Vector2(0, 7)
 layout_mode = 2
 max_value = 100.0
 value = 50.0
 show_percentage = false
 
-[node name="RageText" type="Label" parent="VBox/RageBar"]
+[node name="Silhouette" type="Control" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_sil")
+
+[node name="NameLabel" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "Linh Tướng"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="FxLayer" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 11
-text = "Nộ 50/100"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="FxLayer" type="Control" parent="."]
-layout_mode = 2
 mouse_filter = 2

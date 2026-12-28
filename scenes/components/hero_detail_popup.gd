@@ -1,46 +1,60 @@
 extends Control
 
+## Màn Chi Tiết & Nâng Cấp Tướng 16:9 3 cột (Trái: Chỉ số/Kỹ năng • Giữa: Tướng + 4 ô Trang bị + Lên cấp • Phải: Nâng Sao)
 var current_hero_id: String = ""
 var _hero_cycle_list: Array[String] = []
 
-@onready var prev_hero_btn: Button = $CenterContainer/Panel/VBox/Header/PrevHeroBtn
-@onready var title_label: Label = $CenterContainer/Panel/VBox/Header/TitleLabel
-@onready var next_hero_btn: Button = $CenterContainer/Panel/VBox/Header/NextHeroBtn
-@onready var close_button: Button = $CenterContainer/Panel/VBox/Header/CloseButton
-@onready var banner_rect: ColorRect = $CenterContainer/Panel/VBox/Scroll/Content/Banner
-@onready var portrait_tex: TextureRect = $CenterContainer/Panel/VBox/Scroll/Content/Banner/BannerRow/PortraitTex
-@onready var banner_label: Label = $CenterContainer/Panel/VBox/Scroll/Content/Banner/BannerRow/BannerLabel
-@onready var lore_label: Label = $CenterContainer/Panel/VBox/Scroll/Content/LoreLabel
-@onready var stats_label: Label = $CenterContainer/Panel/VBox/Scroll/Content/StatsPanel/StatsLabel
-@onready var skill_label: Label = $CenterContainer/Panel/VBox/Scroll/Content/SkillPanel/SkillLabel
+@onready var elem_backdrop: FantasyBackdrop = $ElemBackdrop
+@onready var back_btn: Button = $RootHBox/LeftCol/TopRow/CloseButton
+@onready var name_label: Label = $RootHBox/LeftCol/TopRow/TitleLabel
+@onready var sub_meta_label: Label = $RootHBox/LeftCol/SubMetaLabel
+@onready var stats_label: Label = $RootHBox/LeftCol/StatsPanel/StatsLabel
+@onready var skill_label: Label = $RootHBox/LeftCol/SkillPanel/Scroll/SkillLabel
 
-@onready var upgrade_section: VBoxContainer = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection
-@onready var level_cost_label: Label = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox/LevelCostLabel
-@onready var level_up_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox/LevelBtnRow/LevelUpBtn
-@onready var level_up5_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox/LevelBtnRow/LevelUp5Btn
+@onready var prev_hero_btn: Button = $RootHBox/CenterCol/StageRow/PrevHeroBtn
+@onready var weapon_btn: Button = $RootHBox/CenterCol/StageRow/LeftGearCol/WeaponBtn
+@onready var armor_btn: Button = $RootHBox/CenterCol/StageRow/LeftGearCol/ArmorBtn
+@onready var showcase_sil: HeroSilhouette = $RootHBox/CenterCol/StageRow/HeroPedestal/ShowcaseSilhouette
+@onready var lore_label: Label = $RootHBox/CenterCol/StageRow/HeroPedestal/LoreLabel
+@onready var helm_btn: Button = $RootHBox/CenterCol/StageRow/RightGearCol/HelmBtn
+@onready var boots_btn: Button = $RootHBox/CenterCol/StageRow/RightGearCol/BootsBtn
+@onready var next_hero_btn: Button = $RootHBox/CenterCol/StageRow/NextHeroBtn
 
-@onready var star_cost_label: Label = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/StarPanel/VBox/StarCostLabel
-@onready var star_up_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/StarPanel/VBox/StarUpBtn
+@onready var upgrade_bar: VBoxContainer = $RootHBox/CenterCol/UpgradeBar
+@onready var level_cost_label: Label = $RootHBox/CenterCol/UpgradeBar/LevelCostLabel
+@onready var unequip_all_btn: Button = $RootHBox/CenterCol/UpgradeBar/BtnRow/UnequipAllBtn
+@onready var level_up_btn: Button = $RootHBox/CenterCol/UpgradeBar/BtnRow/LevelUpBtn
+@onready var level_up5_btn: Button = $RootHBox/CenterCol/UpgradeBar/BtnRow/LevelUp5Btn
+@onready var auto_equip_btn: Button = $RootHBox/CenterCol/UpgradeBar/BtnRow/AutoEquipBtn
+@onready var feedback_label: Label = $RootHBox/CenterCol/FeedbackLabel
 
-@onready var weapon_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid/WeaponBtn
-@onready var armor_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid/ArmorBtn
-@onready var helm_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid/HelmBtn
-@onready var boots_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid/BootsBtn
-@onready var auto_equip_btn: Button = $CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/AutoEquipBtn
+@onready var star_panel: PanelContainer = $RootHBox/RightCol/StarPanel
+@onready var star_title_label: Label = $RootHBox/RightCol/StarPanel/VBox/StarTitle
+@onready var star_cost_label: Label = $RootHBox/RightCol/StarPanel/VBox/StarCostLabel
+@onready var star_up_btn: Button = $RootHBox/RightCol/StarPanel/VBox/StarUpBtn
+@onready var set_info_label: Label = $RootHBox/RightCol/SetPanel/VBox/SetInfoLabel
 
-@onready var feedback_label: Label = $CenterContainer/Panel/VBox/FeedbackLabel
 @onready var equip_picker: Control = $EquipPickerPopup
 
 
 func _ready() -> void:
 	visible = false
+	UiThemeHelper.apply_bronze_button(back_btn)
+	UiThemeHelper.apply_bronze_button(prev_hero_btn)
+	UiThemeHelper.apply_bronze_button(next_hero_btn)
+	UiThemeHelper.apply_bronze_button(unequip_all_btn)
 	UiThemeHelper.apply_teal_cta(level_up_btn)
 	UiThemeHelper.apply_teal_cta(level_up5_btn)
-	UiThemeHelper.apply_teal_cta(star_up_btn)
 	UiThemeHelper.apply_bronze_button(auto_equip_btn)
+	UiThemeHelper.apply_teal_cta(star_up_btn)
+	UiThemeHelper.apply_parchment_panel(star_panel, 10)
+	star_title_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	star_cost_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+
+	back_btn.pressed.connect(func() -> void: visible = false)
 	prev_hero_btn.pressed.connect(func() -> void: _step_hero(-1))
 	next_hero_btn.pressed.connect(func() -> void: _step_hero(1))
-	close_button.pressed.connect(_on_close_pressed)
+	unequip_all_btn.pressed.connect(_on_unequip_all)
 	level_up_btn.pressed.connect(func() -> void: _on_level_up(1))
 	level_up5_btn.pressed.connect(func() -> void: _on_level_up(5))
 	star_up_btn.pressed.connect(_on_star_up)
@@ -53,11 +67,7 @@ func _ready() -> void:
 
 
 func show_hero(hero_id: String) -> void:
-	_hero_cycle_list = [hero_id]
-	current_hero_id = hero_id
-	feedback_label.text = ""
-	visible = true
-	refresh()
+	show_hero_in_list(hero_id, [hero_id])
 
 
 func show_hero_in_list(hero_id: String, id_list: Array[String]) -> void:
@@ -90,95 +100,81 @@ func refresh() -> void:
 	var inst: HeroInstance = GameState.get_hero_instance(current_hero_id)
 	var stats: StatCalculator.HeroStats = GameState.get_hero_stats(current_hero_id)
 	var skill: SkillDefinition = GameState.get_skill_definition(def.skill_id)
-	var el_color: Color = GameEnums.element_color(def.element)
+	var el_col: Color = GameEnums.element_color(def.element)
+	var bg_key: String = "elem_%s" % GameEnums.element_to_string(def.element).to_lower()
+	elem_backdrop.set_backdrop("element", bg_key, el_col)
 
-	title_label.text = "%s (%s)" % [def.name, GameEnums.rarity_to_string(def.rarity)]
-	banner_rect.color = Color(el_color.r * 0.45, el_color.g * 0.45, el_color.b * 0.45, 1.0)
+	showcase_sil.setup(def.id, def.element, def.hero_class, def.rarity, false)
+	name_label.text = "%s (%s)" % [def.name, GameEnums.rarity_to_string(def.rarity)]
+	name_label.add_theme_color_override("font_color", GameEnums.rarity_color(def.rarity))
 
-	var tex: Texture2D = GameState.get_hero_portrait_texture(current_hero_id)
-	portrait_tex.visible = tex != null
-	portrait_tex.texture = tex
-
-	var own_status: String = ""
 	if inst != null:
-		own_status = "%s | Lv.%d/%d | Bản sao trùng: %d" % [
-			"★".repeat(inst.star),
-			inst.level,
-			inst.get_max_level(),
-			inst.dupes,
+		sub_meta_label.text = "%s • %s • %s\n%s  |  Lv.%d / %d" % [
+			def.title, GameEnums.element_to_vi(def.element), GameEnums.class_to_vi(def.hero_class),
+			"★".repeat(inst.star), inst.level, inst.get_max_level()
 		]
 	else:
-		own_status = "Chưa sở hữu (Xem trước Lv.1 • %s)" % "★".repeat(GameEnums.rarity_base_star(def.rarity))
+		sub_meta_label.text = "%s • %s • %s\n(Chưa sở hữu • Xem trước Lv.1)" % [
+			def.title, GameEnums.element_to_vi(def.element), GameEnums.class_to_vi(def.hero_class)
+		]
 
-	banner_label.text = "%s • %s • %s\n%s" % [
-		def.title,
-		GameEnums.element_to_vi(def.element),
-		GameEnums.class_to_vi(def.hero_class),
-		own_status,
-	]
 	lore_label.text = def.lore
-
-	var set_line: String = ""
-	if not stats.active_set_summary.is_empty():
-		set_line = "\nKích hoạt Bộ: %s" % stats.active_set_summary
-
 	stats_label.text = (
-		"CHỈ SỐ THỰC CHIẾN (Lực chiến: %d)\n"
-		+ "HP: %d   |   ATK: %d   |   DEF: %d\n"
-		+ "SPD: %d   |   Chí mạng: %d%%   |   ST Chí mạng: %d%%%s"
+		"⚔ LỰC CHIẾN: %d\n"
+		+ "♥ HP: %d    ⚔ ATK: %d\n"
+		+ "🛡 DEF: %d    ⚡ SPD: %d\n"
+		+ "★ Chí mạng: %d%%    STCM: %d%%"
 	) % [
-		stats.power,
-		stats.max_hp,
-		stats.atk,
-		stats.def,
-		stats.spd,
-		int(round(stats.crit_rate * 100.0)),
-		int(round(stats.crit_dmg * 100.0)),
-		set_line,
+		stats.power, stats.max_hp, stats.atk, stats.def, stats.spd,
+		int(round(stats.crit_rate * 100.0)), int(round(stats.crit_dmg * 100.0))
 	]
 
-	var passive_block: String = ""
-	if not def.passive_notes.is_empty():
-		passive_block = "\n" + "\n".join(def.passive_notes)
-
+	var passive_block: String = "\n" + "\n".join(def.passive_notes) if not def.passive_notes.is_empty() else ""
 	if skill != null:
 		skill_label.text = "TUYỆT KỸ (100 Nộ): %s\n%s%s" % [skill.name, skill.description, passive_block]
 	else:
 		skill_label.text = "TUYỆT KỸ: Đang cập nhật%s" % passive_block
 
-	upgrade_section.visible = inst != null
-	if inst != null:
+	set_info_label.text = stats.active_set_summary if not stats.active_set_summary.is_empty() else "Mặc 2/3/4 món trang bị cùng bộ để kích hoạt Set Bonus (+CRIT%, +HP%, +ATK%)!"
+
+	var owned: bool = inst != null
+	upgrade_bar.visible = owned
+	star_panel.visible = owned
+	weapon_btn.disabled = not owned
+	armor_btn.disabled = not owned
+	helm_btn.disabled = not owned
+	boots_btn.disabled = not owned
+
+	if owned:
 		_refresh_upgrade_controls(inst)
+	else:
+		weapon_btn.text = "Vũ Khí\n[Khóa]"
+		armor_btn.text = "Giáp\n[Khóa]"
+		helm_btn.text = "Mão Linh\n[Khóa]"
+		boots_btn.text = "Giày\n[Khóa]"
 
 
 func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 	var lv_check: Dictionary = UpgradeSystem.can_level_up(current_hero_id)
 	if inst.level >= inst.get_max_level():
-		level_cost_label.text = "Đã đạt giới hạn cấp Lv.%d/%d — hãy Nâng Sao để mở rộng!" % [inst.level, inst.get_max_level()]
+		level_cost_label.text = "Đạt tối đa Lv.%d/%d — Hãy Nâng Sao bên phải!" % [inst.level, inst.get_max_level()]
 		level_up_btn.disabled = true
 		level_up5_btn.disabled = true
 	else:
-		level_cost_label.text = "Lên Lv.%d cần: %d Vàng | %d Đá EXP" % [
-			inst.level + 1,
-			int(lv_check["gold_cost"]),
-			int(lv_check["exp_cost"]),
-		]
+		level_cost_label.text = "Lên Lv.%d: %d Vàng  |  %d Đá EXP" % [inst.level + 1, int(lv_check["gold_cost"]), int(lv_check["exp_cost"])]
 		level_up_btn.disabled = not bool(lv_check["ok"])
 		level_up5_btn.disabled = not bool(lv_check["ok"])
 
 	var st_check: Dictionary = UpgradeSystem.can_star_up(current_hero_id)
 	if inst.star >= HeroInstance.MAX_STAR:
 		star_cost_label.text = "Đã đạt tối đa 6★!"
-		star_up_btn.text = "ĐÃ TỐI ĐA 6★"
+		star_up_btn.text = "ĐÃ MAX 6★"
 		star_up_btn.disabled = true
 	else:
-		star_cost_label.text = "Nâng lên %d★ cần: %d bản sao trùng (đang có %d) + %d Vàng" % [
-			inst.star + 1,
-			int(st_check["dupe_cost"]),
-			inst.dupes,
-			int(st_check["gold_cost"]),
+		star_cost_label.text = "Hiện tại: %s\nBản sao: %d / %d\nPhí Vàng: %d" % [
+			"★".repeat(inst.star), inst.dupes, int(st_check["dupe_cost"]), int(st_check["gold_cost"])
 		]
-		star_up_btn.text = "Nâng Sao (%d★ → %d★)" % [inst.star, inst.star + 1]
+		star_up_btn.text = "Nâng %d★ → %d★" % [inst.star, inst.star + 1]
 		star_up_btn.disabled = not bool(st_check["ok"])
 
 	weapon_btn.text = _format_slot_button(inst, GameEnums.EquipSlot.WEAPON)
@@ -191,11 +187,12 @@ func _format_slot_button(inst: HeroInstance, slot: GameEnums.EquipSlot) -> Strin
 	var slot_name: String = GameEnums.slot_to_vi(slot)
 	var uid: String = inst.get_equipped_uid(slot)
 	if uid.is_empty() or not GameState.equipments.has(uid):
-		return "%s:\n[Trống]" % slot_name
+		var has_free: bool = not GameState.get_unequipped_for_slot(slot).is_empty()
+		return "%s\n%s" % [slot_name, "[ + Lắp! ]" if has_free else "[Trống]"]
 	var eq: EquipmentInstance = GameState.equipments[uid] as EquipmentInstance
 	if eq == null:
-		return "%s:\n[Trống]" % slot_name
-	return "%s (%s):\n%s" % [slot_name, GameEnums.rarity_to_string(eq.rarity), eq.name]
+		return "%s\n[Trống]" % slot_name
+	return "%s (%s)\n%s" % [slot_name, GameEnums.rarity_to_string(eq.rarity), eq.name]
 
 
 func _on_level_up(times: int) -> void:
@@ -207,6 +204,16 @@ func _on_level_up(times: int) -> void:
 func _on_star_up() -> void:
 	var res: Dictionary = UpgradeSystem.star_up_hero(current_hero_id)
 	_set_feedback(str(res["message"]), bool(res["ok"]))
+	refresh()
+
+
+func _on_unequip_all() -> void:
+	var removed: int = 0
+	for slot: GameEnums.EquipSlot in [GameEnums.EquipSlot.WEAPON, GameEnums.EquipSlot.ARMOR, GameEnums.EquipSlot.HELM, GameEnums.EquipSlot.BOOTS]:
+		var r: Dictionary = UpgradeSystem.unequip_slot(current_hero_id, slot)
+		if bool(r["ok"]):
+			removed += 1
+	_set_feedback("Đã gỡ %d trang bị." % removed if removed > 0 else "Chưa mặc trang bị nào.", removed > 0)
 	refresh()
 
 
@@ -227,9 +234,4 @@ func _on_equipment_changed() -> void:
 
 func _set_feedback(msg: String, ok: bool) -> void:
 	feedback_label.text = msg
-	var col: Color = Color(0.45, 0.96, 0.62, 1.0) if ok else Color(0.98, 0.50, 0.45, 1.0)
-	feedback_label.add_theme_color_override("font_color", col)
-
-
-func _on_close_pressed() -> void:
-	visible = false
+	feedback_label.add_theme_color_override("font_color", Color(0.45, 0.96, 0.64, 1.0) if ok else Color(1.0, 0.50, 0.45, 1.0))

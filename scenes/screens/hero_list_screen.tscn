@@ -12,98 +12,105 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="RootHBox" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = -12.0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="ModeRow" type="HBoxContainer" parent="VBox"]
+[node name="LeftRibbon" type="VBoxContainer" parent="RootHBox"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="OwnedBtn" type="Button" parent="VBox/ModeRow"]
-custom_minimum_size = Vector2(0, 48)
+[node name="OwnedBtn" type="Button" parent="RootHBox/LeftRibbon"]
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Sở Hữu"
+
+[node name="AllBtn" type="Button" parent="RootHBox/LeftRibbon"]
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Từ Điển"
+
+[node name="MainParchment" type="PanelContainer" parent="RootHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
-text = "Đang sở hữu"
 
-[node name="AllBtn" type="Button" parent="VBox/ModeRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Từ điển"
-
-[node name="SortBtn" type="Button" parent="VBox/ModeRow"]
-custom_minimum_size = Vector2(142, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "Xếp: LC"
-
-[node name="FilterRow" type="HBoxContainer" parent="VBox"]
+[node name="VBox" type="VBoxContainer" parent="RootHBox/MainParchment"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="FilterAllBtn" type="Button" parent="VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 42)
+[node name="TopHeader" type="HBoxContainer" parent="RootHBox/MainParchment/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CountLabel" type="Label" parent="RootHBox/MainParchment/VBox/TopHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Tất cả"
+theme_override_font_sizes/font_size = 16
+text = "LINH TƯỚNG"
 
-[node name="FilterFireBtn" type="Button" parent="VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 42)
+[node name="SortBtn" type="Button" parent="RootHBox/MainParchment/VBox/TopHeader"]
+custom_minimum_size = Vector2(168, 38)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Hỏa"
+theme_override_font_sizes/font_size = 15
+text = "Xếp: Lực Chiến"
 
-[node name="FilterWindBtn" type="Button" parent="VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Phong"
-
-[node name="FilterEarthBtn" type="Button" parent="VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Địa"
-
-[node name="FilterWaterBtn" type="Button" parent="VBox/FilterRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Thủy"
-
-[node name="CountLabel" type="Label" parent="VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 17
-text = "Hiển thị 10 Linh Tướng"
-
-[node name="Scroll" type="ScrollContainer" parent="VBox"]
+[node name="Scroll" type="ScrollContainer" parent="RootHBox/MainParchment/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="HeroGrid" type="GridContainer" parent="VBox/Scroll"]
+[node name="HeroGrid" type="GridContainer" parent="RootHBox/MainParchment/VBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-columns = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 5
+
+[node name="FilterRow" type="HBoxContainer" parent="RootHBox/MainParchment/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="FilterAllBtn" type="Button" parent="RootHBox/MainParchment/VBox/FilterRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Tất cả"
+
+[node name="FilterFireBtn" type="Button" parent="RootHBox/MainParchment/VBox/FilterRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Hỏa"
+
+[node name="FilterWindBtn" type="Button" parent="RootHBox/MainParchment/VBox/FilterRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Phong"
+
+[node name="FilterEarthBtn" type="Button" parent="RootHBox/MainParchment/VBox/FilterRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Địa"
+
+[node name="FilterWaterBtn" type="Button" parent="RootHBox/MainParchment/VBox/FilterRow"]
+custom_minimum_size = Vector2(110, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Thủy"
 
 [node name="HeroDetailPopup" parent="." instance=ExtResource("2_popup")]
 visible = false

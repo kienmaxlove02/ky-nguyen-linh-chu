@@ -23,11 +23,12 @@ var _pending_arena_opponent: Dictionary = {}
 @onready var top_bar: PanelContainer = $Layout/TopBar
 @onready var bottom_nav: PanelContainer = $Layout/BottomNav
 
-@onready var gold_label: Label = $Layout/TopBar/VBox/Row1/GoldLabel
-@onready var exp_label: Label = $Layout/TopBar/VBox/Row1/ExpLabel
-@onready var gem_label: Label = $Layout/TopBar/VBox/Row1/GemLabel
-@onready var ticket_label: Label = $Layout/TopBar/VBox/Row2/TicketLabel
-@onready var power_label: Label = $Layout/TopBar/VBox/Row2/PowerLabel
+@onready var player_badge: Label = $Layout/TopBar/Row/ProfileBox/PlayerBadge
+@onready var power_label: Label = $Layout/TopBar/Row/ProfileBox/PowerLabel
+@onready var gold_label: Label = $Layout/TopBar/Row/CurrencyRow/GoldLabel
+@onready var exp_label: Label = $Layout/TopBar/Row/CurrencyRow/ExpLabel
+@onready var gem_label: Label = $Layout/TopBar/Row/CurrencyRow/GemLabel
+@onready var ticket_label: Label = $Layout/TopBar/Row/CurrencyRow/TicketLabel
 
 @onready var screen_host: Control = $Layout/ScreenHost
 
@@ -61,6 +62,7 @@ func _ready() -> void:
 
 
 func _refresh_top_bar() -> void:
+	player_badge.text = "★ %s • Ải %d/%d" % [GameState.player_name, GameState.highest_stage_id, GameState.get_total_stages()]
 	gold_label.text = "Vàng: %d" % GameState.gold
 	exp_label.text = "Đá EXP: %d" % GameState.exp_stone
 	gem_label.text = "Ngọc: %d" % GameState.gems
@@ -68,8 +70,8 @@ func _refresh_top_bar() -> void:
 	power_label.text = "Lực Chiến: %d" % GameState.get_formation_power()
 
 	var can_pull_any: bool = GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost()
-	btn_summon.text = "Triệu hồi !" if can_pull_any else "Triệu hồi"
-	btn_quest.text = "Nhiệm vụ !" if QuestSystem.has_claimable_anything() else "Nhiệm vụ"
+	btn_summon.text = "Triệu Hồi !" if can_pull_any else "Triệu Hồi"
+	btn_quest.text = "Nhiệm Vụ !" if QuestSystem.has_claimable_anything() else "Nhiệm Vụ"
 
 
 func switch_tab(tab_name: String) -> void:
@@ -88,6 +90,7 @@ func switch_tab(tab_name: String) -> void:
 			next_screen.connect("campaign_battle_requested", open_campaign_prebattle)
 			next_screen.connect("tower_requested", open_tower_mode)
 			next_screen.connect("arena_requested", open_arena_mode)
+			next_screen.connect("summon_requested", func() -> void: switch_tab("summon"))
 		"heroes":
 			next_screen = HERO_LIST_SCREEN_SCENE.instantiate() as Control
 		"formation":
@@ -173,7 +176,7 @@ func open_campaign_prebattle(stage_id: int) -> void:
 
 	var enemy_units: Array[BattleUnit] = BattleEngine.build_enemy_units_from_stage(stage_def)
 	var enemy_power: int = _calc_units_power(enemy_units)
-	_show_prebattle("Ải %s: %s" % [stage_def.code, stage_def.name], enemy_power, "%d địch" % enemy_units.size())
+	_show_prebattle("Ải %s: %s" % [stage_def.code, stage_def.name], enemy_power, "%d địch" % enemy_units.size(), enemy_units)
 
 
 func open_tower_prebattle(floor_num: int) -> void:
@@ -181,8 +184,9 @@ func open_tower_prebattle(floor_num: int) -> void:
 		return
 	_pending_mode = "tower"
 	_pending_stage_or_floor = floor_num
-	var enemy_power: int = TowerSystem.compute_enemy_power(floor_num)
-	_show_prebattle("Tháp Linh Giới • Tầng %d" % floor_num, enemy_power, "Thử thách Tháp")
+	var enemy_units: Array[BattleUnit] = TowerSystem.build_enemy_units(floor_num)
+	var enemy_power: int = _calc_units_power(enemy_units)
+	_show_prebattle("Tháp Linh Giới • Tầng %d" % floor_num, enemy_power, "Thử thách Tháp", enemy_units)
 
 
 func open_arena_prebattle(opponent: Dictionary) -> void:
@@ -190,18 +194,21 @@ func open_arena_prebattle(opponent: Dictionary) -> void:
 		return
 	_pending_mode = "arena"
 	_pending_arena_opponent = opponent.duplicate(true)
+	var roster: Array = _pending_arena_opponent.get("roster", [])
+	var enemy_units: Array[BattleUnit] = ArenaSystem.build_enemy_units_from_roster(roster)
 	_show_prebattle(
 		"Đấu Trường • VS %s" % str(opponent.get("name", "AI")),
 		int(opponent.get("power", 0)),
-		str(opponent.get("tier_label", "AI"))
+		str(opponent.get("tier_label", "AI")),
+		enemy_units
 	)
 
 
-func _show_prebattle(title_txt: String, enemy_power: int, enemy_hint: String) -> void:
+func _show_prebattle(title_txt: String, enemy_power: int, enemy_hint: String, enemy_units: Array[BattleUnit]) -> void:
 	var pre: Control = FORMATION_SCREEN_SCENE.instantiate() as Control
 	add_child(pre)
 	_prebattle_screen = pre
-	pre.call("setup_prebattle_mode", title_txt, enemy_power, enemy_hint)
+	pre.call("setup_prebattle_mode", title_txt, enemy_power, enemy_hint, enemy_units)
 	pre.connect("prebattle_cancelled", _close_prebattle)
 	pre.connect("prebattle_confirmed", _launch_pending_battle)
 

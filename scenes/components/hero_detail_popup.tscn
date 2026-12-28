@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/hero_detail_popup.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://scenes/components/equip_picker_popup.tscn" id="2_picker"]
+[ext_resource type="Script" path="res://scripts/ui/fantasy_backdrop.gd" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/ui/hero_silhouette.gd" id="3_sil"]
+[ext_resource type="PackedScene" path="res://scenes/components/equip_picker_popup.tscn" id="4_picker"]
 
 [node name="HeroDetailPopup" type="Control"]
 layout_mode = 3
@@ -12,253 +14,261 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Dimmer" type="ColorRect" parent="."]
+[node name="ElemBackdrop" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.04, 0.08, 0.8)
+script = ExtResource("2_bg")
+bg_key = "elem_fire"
+mode = "element"
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="RootHBox" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 12
 
-[node name="Panel" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(672, 980)
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Header" type="HBoxContainer" parent="CenterContainer/Panel/VBox"]
+[node name="LeftCol" type="VBoxContainer" parent="RootHBox"]
+custom_minimum_size = Vector2(390, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="PrevHeroBtn" type="Button" parent="CenterContainer/Panel/VBox/Header"]
-custom_minimum_size = Vector2(48, 44)
+[node name="TopRow" type="HBoxContainer" parent="RootHBox/LeftCol"]
 layout_mode = 2
-text = "<"
+theme_override_constants/separation = 8
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/Panel/VBox/Header"]
+[node name="CloseButton" type="Button" parent="RootHBox/LeftCol/TopRow"]
+custom_minimum_size = Vector2(78, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "◀ Đóng"
+
+[node name="TitleLabel" type="Label" parent="RootHBox/LeftCol/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 23
-text = "Chi Tiết Linh Tướng"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+text = "Tên Linh Tướng"
 text_overrun_behavior = 3
 
-[node name="NextHeroBtn" type="Button" parent="CenterContainer/Panel/VBox/Header"]
-custom_minimum_size = Vector2(48, 44)
+[node name="SubMetaLabel" type="Label" parent="RootHBox/LeftCol"]
 layout_mode = 2
-text = ">"
+theme_override_colors/font_color = Color(0.95, 0.88, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+text = "Danh hiệu • Hệ • Nghề"
+autowrap_mode = 3
 
-[node name="CloseButton" type="Button" parent="CenterContainer/Panel/VBox/Header"]
-custom_minimum_size = Vector2(82, 44)
+[node name="StatsPanel" type="PanelContainer" parent="RootHBox/LeftCol"]
 layout_mode = 2
-text = "Đóng"
 
-[node name="Scroll" type="ScrollContainer" parent="CenterContainer/Panel/VBox"]
+[node name="StatsLabel" type="Label" parent="RootHBox/LeftCol/StatsPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Chỉ số..."
+autowrap_mode = 3
+
+[node name="SkillPanel" type="PanelContainer" parent="RootHBox/LeftCol"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Content" type="VBoxContainer" parent="CenterContainer/Panel/VBox/Scroll"]
+[node name="Scroll" type="ScrollContainer" parent="RootHBox/LeftCol/SkillPanel"]
+layout_mode = 2
+
+[node name="SkillLabel" type="Label" parent="RootHBox/LeftCol/SkillPanel/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="Banner" type="ColorRect" parent="CenterContainer/Panel/VBox/Scroll/Content"]
-custom_minimum_size = Vector2(0, 102)
-layout_mode = 2
-color = Color(0.24, 0.16, 0.2, 1)
-
-[node name="BannerRow" type="HBoxContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/Banner"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 8.0
-offset_right = -10.0
-offset_bottom = -8.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 10
-
-[node name="PortraitTex" type="TextureRect" parent="CenterContainer/Panel/VBox/Scroll/Content/Banner/BannerRow"]
-visible = false
-custom_minimum_size = Vector2(84, 84)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 6
-
-[node name="BannerLabel" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/Banner/BannerRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Thông tin tướng"
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="LoreLabel" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.82, 0.9, 1)
-theme_override_font_sizes/font_size = 16
-text = "Tiểu sử tướng..."
-autowrap_mode = 3
-
-[node name="StatsPanel" type="PanelContainer" parent="CenterContainer/Panel/VBox/Scroll/Content"]
-layout_mode = 2
-
-[node name="StatsLabel" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/StatsPanel"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Chỉ số"
-autowrap_mode = 3
-
-[node name="SkillPanel" type="PanelContainer" parent="CenterContainer/Panel/VBox/Scroll/Content"]
-layout_mode = 2
-
-[node name="SkillLabel" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/SkillPanel"]
-layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.88, 0.62, 1)
-theme_override_font_sizes/font_size = 17
-text = "Tuyệt kỹ"
+theme_override_font_sizes/font_size = 15
+text = "Tuyệt kỹ & Nội tại..."
 autowrap_mode = 3
 
-[node name="UpgradeSection" type="VBoxContainer" parent="CenterContainer/Panel/VBox/Scroll/Content"]
+[node name="CenterCol" type="VBoxContainer" parent="RootHBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="LevelPanel" type="PanelContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel"]
-layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Header" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox"]
+[node name="StageRow" type="HBoxContainer" parent="RootHBox/CenterCol"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.92, 0.74, 1)
-theme_override_font_sizes/font_size = 19
-text = "NÂNG CẤP TƯỚNG"
-
-[node name="LevelCostLabel" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Chi phí lên cấp..."
-autowrap_mode = 3
-
-[node name="LevelBtnRow" type="HBoxContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="LevelUpBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox/LevelBtnRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Lên +1 Cấp"
-
-[node name="LevelUp5Btn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/LevelPanel/VBox/LevelBtnRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Lên +5 Cấp"
-
-[node name="StarPanel" type="PanelContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/StarPanel"]
-layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 8
+alignment = 1
 
-[node name="Header" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/StarPanel/VBox"]
+[node name="PrevHeroBtn" type="Button" parent="RootHBox/CenterCol/StageRow"]
+custom_minimum_size = Vector2(44, 72)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.82, 0.36, 1)
-theme_override_font_sizes/font_size = 19
-text = "NÂNG SAO (BẰNG TƯỚNG TRÙNG)"
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 22
+text = "<"
 
-[node name="StarCostLabel" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/StarPanel/VBox"]
+[node name="LeftGearCol" type="VBoxContainer" parent="RootHBox/CenterCol/StageRow"]
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "Yêu cầu bản sao..."
-autowrap_mode = 3
+theme_override_constants/separation = 14
+alignment = 1
 
-[node name="StarUpBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/StarPanel/VBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="WeaponBtn" type="Button" parent="RootHBox/CenterCol/StageRow/LeftGearCol"]
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Nâng Sao"
+theme_override_font_sizes/font_size = 13
+text = "Vũ Khí"
 
-[node name="EquipPanel" type="PanelContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection"]
+[node name="ArmorBtn" type="Button" parent="RootHBox/CenterCol/StageRow/LeftGearCol"]
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Giáp"
 
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Header" type="Label" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.84, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "TRANG BỊ 4 Ô (Bấm ô để lắp / gỡ)"
-
-[node name="EquipGrid" type="GridContainer" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox"]
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 2
-
-[node name="WeaponBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid"]
-custom_minimum_size = Vector2(0, 62)
+[node name="HeroPedestal" type="VBoxContainer" parent="RootHBox/CenterCol/StageRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Vũ Khí: [Trống]"
+theme_override_constants/separation = 6
 
-[node name="ArmorBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid"]
-custom_minimum_size = Vector2(0, 62)
+[node name="ShowcaseSilhouette" type="Control" parent="RootHBox/CenterCol/StageRow/HeroPedestal"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Giáp: [Trống]"
+size_flags_vertical = 3
+script = ExtResource("3_sil")
 
-[node name="HelmBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid"]
-custom_minimum_size = Vector2(0, 62)
+[node name="LoreLabel" type="Label" parent="RootHBox/CenterCol/StageRow/HeroPedestal"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Mão Linh: [Trống]"
-
-[node name="BootsBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox/EquipGrid"]
-custom_minimum_size = Vector2(0, 62)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "Giày: [Trống]"
-
-[node name="AutoEquipBtn" type="Button" parent="CenterContainer/Panel/VBox/Scroll/Content/UpgradeSection/EquipPanel/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "Mặc Nhanh Trang Bị Mạnh Nhất"
-
-[node name="FeedbackLabel" type="Label" parent="CenterContainer/Panel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = ""
+theme_override_colors/font_color = Color(0.86, 0.84, 0.78, 1)
+theme_override_font_sizes/font_size = 13
+text = "Tiểu sử..."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="EquipPickerPopup" parent="." instance=ExtResource("2_picker")]
+[node name="RightGearCol" type="VBoxContainer" parent="RootHBox/CenterCol/StageRow"]
+custom_minimum_size = Vector2(126, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="HelmBtn" type="Button" parent="RootHBox/CenterCol/StageRow/RightGearCol"]
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Mão Linh"
+
+[node name="BootsBtn" type="Button" parent="RootHBox/CenterCol/StageRow/RightGearCol"]
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Giày"
+
+[node name="NextHeroBtn" type="Button" parent="RootHBox/CenterCol/StageRow"]
+custom_minimum_size = Vector2(44, 72)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 22
+text = ">"
+
+[node name="UpgradeBar" type="VBoxContainer" parent="RootHBox/CenterCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LevelCostLabel" type="Label" parent="RootHBox/CenterCol/UpgradeBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 15
+text = "Chi phí lên cấp..."
+horizontal_alignment = 1
+
+[node name="BtnRow" type="HBoxContainer" parent="RootHBox/CenterCol/UpgradeBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="UnequipAllBtn" type="Button" parent="RootHBox/CenterCol/UpgradeBar/BtnRow"]
+custom_minimum_size = Vector2(98, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Gỡ Hết"
+
+[node name="LevelUpBtn" type="Button" parent="RootHBox/CenterCol/UpgradeBar/BtnRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "Lên +1 Cấp"
+
+[node name="LevelUp5Btn" type="Button" parent="RootHBox/CenterCol/UpgradeBar/BtnRow"]
+custom_minimum_size = Vector2(106, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Lên +5"
+
+[node name="AutoEquipBtn" type="Button" parent="RootHBox/CenterCol/UpgradeBar/BtnRow"]
+custom_minimum_size = Vector2(118, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Mặc Nhanh"
+
+[node name="FeedbackLabel" type="Label" parent="RootHBox/CenterCol"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+
+[node name="RightCol" type="VBoxContainer" parent="RootHBox"]
+custom_minimum_size = Vector2(236, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StarPanel" type="PanelContainer" parent="RootHBox/RightCol"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/StarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StarTitle" type="Label" parent="RootHBox/RightCol/StarPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "TIẾN HÓA SAO"
+horizontal_alignment = 1
+
+[node name="StarCostLabel" type="Label" parent="RootHBox/RightCol/StarPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Bản sao..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StarUpBtn" type="Button" parent="RootHBox/RightCol/StarPanel/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Nâng Sao"
+
+[node name="SetPanel" type="PanelContainer" parent="RootHBox/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/SetPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SetTitle" type="Label" parent="RootHBox/RightCol/SetPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "BỘ TRANG BỊ (SET BONUS)"
+horizontal_alignment = 1
+
+[node name="SetInfoLabel" type="Label" parent="RootHBox/RightCol/SetPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.96, 0.74, 1)
+theme_override_font_sizes/font_size = 14
+text = "..."
+autowrap_mode = 3
+
+[node name="EquipPickerPopup" parent="." instance=ExtResource("4_picker")]
 visible = false
 layout_mode = 1

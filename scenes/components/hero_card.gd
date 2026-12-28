@@ -6,15 +6,11 @@ var hero_id: String = ""
 
 @onready var element_bar: ColorRect = $VBox/ElementBar
 @onready var rarity_label: Label = $VBox/HeaderRow/RarityLabel
-@onready var element_label: Label = $VBox/HeaderRow/ElementLabel
-@onready var avatar_box: ColorRect = $VBox/AvatarBox
-@onready var avatar_tex: TextureRect = $VBox/AvatarBox/AvatarTex
-@onready var avatar_text: Label = $VBox/AvatarBox/AvatarText
+@onready var lv_label: Label = $VBox/HeaderRow/LvLabel
+@onready var silhouette: HeroSilhouette = $VBox/Silhouette
 @onready var name_label: Label = $VBox/NameLabel
-@onready var class_label: Label = $VBox/ClassLabel
-@onready var status_label: Label = $VBox/StatusLabel
-@onready var power_label: Label = $VBox/PowerLabel
-@onready var select_button: Button = $VBox/SelectButton
+@onready var stars_label: Label = $VBox/StarsLabel
+@onready var select_button: Button = $ClickOverlay
 
 
 func _ready() -> void:
@@ -26,33 +22,27 @@ func setup(hero_def: HeroDefinition, hero_inst: HeroInstance, stats: StatCalcula
 	var el_color: Color = GameEnums.element_color(hero_def.element)
 	var rar_color: Color = GameEnums.rarity_color(hero_def.rarity)
 
+	var bg_col: Color = Color(0.18, 0.14, 0.11, 0.96) if hero_inst != null else Color(0.16, 0.14, 0.13, 0.72)
+	add_theme_stylebox_override("panel", UiThemeHelper.make_panel_style(bg_col, rar_color, 10, 3 if hero_def.rarity == GameEnums.Rarity.SSR else 2, 6))
+
 	element_bar.color = el_color
-	avatar_box.color = Color(el_color.r * 0.35, el_color.g * 0.35, el_color.b * 0.35, 1.0)
-	var portrait: Texture2D = GameState.get_hero_portrait_texture(hero_def.id)
-	avatar_tex.visible = portrait != null
-	avatar_tex.texture = portrait
-	avatar_text.visible = portrait == null
-	avatar_text.text = "%s\n%s" % [GameEnums.class_badge(hero_def.hero_class), GameEnums.element_to_vi(hero_def.element)]
-
-	rarity_label.text = GameEnums.rarity_to_string(hero_def.rarity)
+	rarity_label.text = "%s • %s" % [GameEnums.rarity_to_string(hero_def.rarity), GameEnums.element_to_vi(hero_def.element)]
 	rarity_label.add_theme_color_override("font_color", rar_color)
-	element_label.text = GameEnums.element_to_vi(hero_def.element)
-	element_label.add_theme_color_override("font_color", el_color)
 
+	silhouette.setup(hero_def.id, hero_def.element, hero_def.hero_class, hero_def.rarity, false)
 	name_label.text = hero_def.name
-	class_label.text = "%s • %s" % [GameEnums.class_to_vi(hero_def.hero_class), hero_def.title]
 
 	if hero_inst != null:
-		var stars: String = "★".repeat(hero_inst.star)
-		var dupe_txt: String = " | Trùng: %d" % hero_inst.dupes if hero_inst.dupes > 0 else ""
-		status_label.text = "%s  Lv.%d%s" % [stars, hero_inst.level, dupe_txt]
-		status_label.add_theme_color_override("font_color", Color(0.98, 0.85, 0.38, 1.0))
+		lv_label.text = "Lv.%d" % hero_inst.level
+		lv_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72, 1.0))
+		var dup: String = " (+%d)" % hero_inst.dupes if hero_inst.dupes > 0 else ""
+		stars_label.text = "%s  LC:%d%s" % ["★".repeat(hero_inst.star), stats.power, dup]
+		stars_label.add_theme_color_override("font_color", Color(0.98, 0.84, 0.32, 1.0))
 	else:
-		var base_star: int = GameEnums.rarity_base_star(hero_def.rarity)
-		status_label.text = "%s  (Chưa sở hữu)" % "★".repeat(base_star)
-		status_label.add_theme_color_override("font_color", Color(0.62, 0.66, 0.74, 1.0))
-
-	power_label.text = "Lực chiến: %d" % stats.power
+		lv_label.text = "Khóa"
+		lv_label.add_theme_color_override("font_color", Color(0.65, 0.62, 0.58, 1.0))
+		stars_label.text = "%s  %s" % ["★".repeat(GameEnums.rarity_base_star(hero_def.rarity)), GameEnums.class_badge(hero_def.hero_class)]
+		stars_label.add_theme_color_override("font_color", Color(0.72, 0.68, 0.62, 1.0))
 
 
 func _on_select_pressed() -> void:

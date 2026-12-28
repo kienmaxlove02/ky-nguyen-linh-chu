@@ -1,15 +1,15 @@
 extends Control
 
-@onready var altar_panel: PanelContainer = $VBox/AltarPanel
-@onready var pity_bar: ProgressBar = $VBox/AltarPanel/VBox/PityBar
-@onready var pity_label: Label = $VBox/AltarPanel/VBox/PityLabel
-@onready var rate_panel: PanelContainer = $VBox/RatePanel
-@onready var rate_label: Label = $VBox/RatePanel/RateLabel
-@onready var balance_label: Label = $VBox/BalanceLabel
-@onready var pull1_btn: Button = $VBox/PullRow/Pull1Btn
-@onready var pull10_btn: Button = $VBox/PullRow/Pull10Btn
-@onready var feedback_label: Label = $VBox/FeedbackLabel
-@onready var pool_scroll_vbox: VBoxContainer = $VBox/PoolPanel/VBox/Scroll/PoolVBox
+@onready var altar_panel: PanelContainer = $RootHBox/LeftCol/AltarPanel
+@onready var pity_bar: ProgressBar = $RootHBox/LeftCol/AltarPanel/VBox/PityBar
+@onready var pity_label: Label = $RootHBox/LeftCol/AltarPanel/VBox/PityLabel
+@onready var rate_panel: PanelContainer = $RootHBox/RightCol/RatePanel
+@onready var rate_label: Label = $RootHBox/RightCol/RatePanel/RateLabel
+@onready var balance_label: Label = $RootHBox/LeftCol/BalanceLabel
+@onready var pull1_btn: Button = $RootHBox/LeftCol/PullRow/Pull1Btn
+@onready var pull10_btn: Button = $RootHBox/LeftCol/PullRow/Pull10Btn
+@onready var feedback_label: Label = $RootHBox/LeftCol/FeedbackLabel
+@onready var pool_scroll_vbox: VBoxContainer = $RootHBox/RightCol/PoolPanel/VBox/Scroll/PoolVBox
 
 @onready var result_overlay: Control = $ResultOverlay
 @onready var result_panel: PanelContainer = $ResultOverlay/Center/Panel
@@ -141,7 +141,7 @@ func _show_results(res: Dictionary) -> void:
 		int(res["pity_limit"]),
 	]
 	again_btn.text = "Quay Tiếp %dx" % _last_pull_count
-	result_grid.columns = 2 if results.size() > 1 else 1
+	result_grid.columns = 5 if results.size() > 1 else 1
 
 	for child: Node in result_grid.get_children():
 		child.queue_free()
