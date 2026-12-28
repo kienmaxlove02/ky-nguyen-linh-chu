@@ -20,6 +20,7 @@ const EVOLVE_RULES_DATA_PATH: String = "res://data/evolve_rules.json"
 const GACHA_CONFIG_DATA_PATH: String = "res://data/gacha_config.json"
 const TOWER_DATA_PATH: String = "res://data/tower_floors.json"
 const QUESTS_DATA_PATH: String = "res://data/quests.json"
+const RUNES_DATA_PATH: String = "res://data/runes.json"
 const FORMATION_SIZE: int = 5
 
 # Master data loaded from JSON
@@ -30,6 +31,8 @@ var stage_defs: Dictionary = {} # int -> StageDefinition
 var stage_order: Array[int] = []
 var equip_defs: Dictionary = {} # String -> EquipmentDefinition
 var equip_order: Array[String] = []
+var rune_defs: Dictionary = {}  # rune_id: String -> Dictionary
+var rune_order: Array[String] = []
 var gift_codes: Dictionary = {} # CODE: String -> Dictionary
 var arena_ranks: Array[Dictionary] = []
 var evolve_rules: Dictionary = {} # from_star: int -> Dictionary
@@ -38,6 +41,7 @@ var tower_floors: Dictionary = {} # floor: int -> Dictionary
 var daily_quests: Array[Dictionary] = []
 var daily_milestones: Array[Dictionary] = []
 var _portrait_cache: Dictionary = {} # hero_id -> Texture2D or null
+var _tex_cache: Dictionary = {}      # path -> Texture2D or null
 
 # Player runtime state
 var player_name: String = "Linh Chủ"
@@ -84,6 +88,8 @@ func load_master_data() -> void:
 	tower_floors.clear()
 	daily_quests.clear()
 	daily_milestones.clear()
+	rune_defs.clear()
+	rune_order.clear()
 
 	var skills_json: Dictionary = _read_json_dict(SKILLS_DATA_PATH)
 	var skills_list: Variant = skills_json.get("skills", [])
@@ -172,6 +178,16 @@ func load_master_data() -> void:
 		for raw_m: Variant in m_list:
 			if raw_m is Dictionary:
 				daily_milestones.append((raw_m as Dictionary).duplicate(true))
+
+	var runes_json: Dictionary = _read_json_dict(RUNES_DATA_PATH)
+	var r_list: Variant = runes_json.get("runes", [])
+	if r_list is Array:
+		for raw_rn: Variant in r_list:
+			if raw_rn is Dictionary:
+				var rid: String = str(raw_rn.get("id", ""))
+				if not rid.is_empty():
+					rune_defs[rid] = (raw_rn as Dictionary).duplicate(true)
+					rune_order.append(rid)
 
 
 func _read_json_dict(path: String) -> Dictionary:
@@ -442,7 +458,50 @@ func get_hero_stats(hero_id: String) -> StatCalculator.HeroStats:
 	if inst == null:
 		return StatCalculator.compute_preview_stats(def)
 	var eq_items: Array[EquipmentInstance] = get_hero_equipped_items(hero_id)
-	return StatCalculator.compute_stats(def, inst, eq_items, equip_defs)
+	var r_def: Dictionary = rune_defs.get(inst.rune_id, {}) as Dictionary
+	return StatCalculator.compute_stats(def, inst, eq_items, equip_defs, r_def)
+
+
+func set_hero_rune(hero_id: String, rune_id: String) -> bool:
+	var inst: HeroInstance = get_hero_instance(hero_id)
+	if inst == null:
+		return false
+	if not rune_id.is_empty() and not rune_defs.has(rune_id):
+		return false
+	inst.rune_id = rune_id
+	heroes_changed.emit()
+	SaveManager.save_game()
+	return true
+
+
+func get_cached_texture(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_tex_cache[path] = tex
+	return tex
+
+
+func get_equipment_icon(template_id: String) -> Texture2D:
+	if template_id.is_empty():
+		return null
+	return get_cached_texture("res://assets/equipment/%s.png" % template_id)
+
+
+func get_rune_icon(rune_id: String) -> Texture2D:
+	if rune_id.is_empty():
+		return null
+	return get_cached_texture("res://assets/runes/%s.png" % rune_id)
+
+
+func get_element_icon(el: GameEnums.Element) -> Texture2D:
+	return get_cached_texture("res://assets/icons/elem_%s.png" % GameEnums.element_to_string(el).to_lower())
+
+
+func get_ui_icon(icon_name: String) -> Texture2D:
+	return get_cached_texture("res://assets/icons/%s.png" % icon_name)
 
 
 func get_formation_aura() -> Dictionary:

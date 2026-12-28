@@ -40,47 +40,81 @@ theme_override_constants/separation = 14
 [node name="ProfileBox" type="HBoxContainer" parent="Layout/TopBar/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
+
+[node name="SummonerAvatar" type="TextureRect" parent="Layout/TopBar/Row/ProfileBox"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="PlayerBadge" type="Label" parent="Layout/TopBar/Row/ProfileBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 19
-text = "★ LINH CHỦ"
+theme_override_font_sizes/font_size = 18
+text = "LINH CHỦ"
 
 [node name="PowerLabel" type="Label" parent="Layout/TopBar/Row/ProfileBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 18
-text = "Lực Chiến: 0"
+theme_override_font_sizes/font_size = 17
+text = "LC: 0"
 
 [node name="CurrencyRow" type="HBoxContainer" parent="Layout/TopBar/Row"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
+
+[node name="GoldIcon" type="TextureRect" parent="Layout/TopBar/Row/CurrencyRow"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="GoldLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 18
-text = "Vàng: 0"
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="ExpIcon" type="TextureRect" parent="Layout/TopBar/Row/CurrencyRow"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="ExpLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.94, 0.72, 1)
-theme_override_font_sizes/font_size = 18
-text = "Đá EXP: 0"
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="GemIcon" type="TextureRect" parent="Layout/TopBar/Row/CurrencyRow"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="GemLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.64, 1, 1)
-theme_override_font_sizes/font_size = 18
-text = "Ngọc: 0"
+theme_override_font_sizes/font_size = 17
+text = "0"
+
+[node name="TicketIcon" type="TextureRect" parent="Layout/TopBar/Row/CurrencyRow"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TicketLabel" type="Label" parent="Layout/TopBar/Row/CurrencyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.74, 0.44, 1)
-theme_override_font_sizes/font_size = 18
-text = "Vé: 0"
+theme_override_font_sizes/font_size = 17
+text = "0"
 
 [node name="ScreenHost" type="Control" parent="Layout"]
 layout_mode = 2

@@ -33,6 +33,10 @@ var _hero_cycle_list: Array[String] = []
 @onready var star_cost_label: Label = $RootHBox/RightCol/StarPanel/VBox/StarCostLabel
 @onready var star_up_btn: Button = $RootHBox/RightCol/StarPanel/VBox/StarUpBtn
 @onready var set_info_label: Label = $RootHBox/RightCol/SetPanel/VBox/SetInfoLabel
+@onready var rune_panel: PanelContainer = $RootHBox/RightCol/RunePanel
+@onready var rune_icon: TextureRect = $RootHBox/RightCol/RunePanel/VBox/RuneRow/RuneIcon
+@onready var rune_label: Label = $RootHBox/RightCol/RunePanel/VBox/RuneRow/RuneLabel
+@onready var rune_cycle_btn: Button = $RootHBox/RightCol/RunePanel/VBox/RuneCycleBtn
 
 @onready var equip_picker: Control = $EquipPickerPopup
 
@@ -47,6 +51,7 @@ func _ready() -> void:
 	UiThemeHelper.apply_teal_cta(level_up5_btn)
 	UiThemeHelper.apply_bronze_button(auto_equip_btn)
 	UiThemeHelper.apply_teal_cta(star_up_btn)
+	UiThemeHelper.apply_bronze_button(rune_cycle_btn)
 	UiThemeHelper.apply_parchment_panel(star_panel, 10)
 	star_title_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	star_cost_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
@@ -63,6 +68,7 @@ func _ready() -> void:
 	helm_btn.pressed.connect(func() -> void: _open_equip_picker(GameEnums.EquipSlot.HELM))
 	boots_btn.pressed.connect(func() -> void: _open_equip_picker(GameEnums.EquipSlot.BOOTS))
 	auto_equip_btn.pressed.connect(_on_auto_equip)
+	rune_cycle_btn.pressed.connect(_on_cycle_rune)
 	equip_picker.connect("equipment_changed", _on_equipment_changed)
 
 
@@ -140,6 +146,7 @@ func refresh() -> void:
 	var owned: bool = inst != null
 	upgrade_bar.visible = owned
 	star_panel.visible = owned
+	rune_panel.visible = owned
 	weapon_btn.disabled = not owned
 	armor_btn.disabled = not owned
 	helm_btn.disabled = not owned
@@ -148,6 +155,10 @@ func refresh() -> void:
 	if owned:
 		_refresh_upgrade_controls(inst)
 	else:
+		weapon_btn.icon = null
+		armor_btn.icon = null
+		helm_btn.icon = null
+		boots_btn.icon = null
 		weapon_btn.text = "Vũ Khí\n[Khóa]"
 		armor_btn.text = "Giáp\n[Khóa]"
 		helm_btn.text = "Mão Linh\n[Khóa]"
@@ -177,22 +188,58 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 		star_up_btn.text = "Nâng %d★ → %d★" % [inst.star, inst.star + 1]
 		star_up_btn.disabled = not bool(st_check["ok"])
 
-	weapon_btn.text = _format_slot_button(inst, GameEnums.EquipSlot.WEAPON)
-	armor_btn.text = _format_slot_button(inst, GameEnums.EquipSlot.ARMOR)
-	helm_btn.text = _format_slot_button(inst, GameEnums.EquipSlot.HELM)
-	boots_btn.text = _format_slot_button(inst, GameEnums.EquipSlot.BOOTS)
+	_apply_slot_button(weapon_btn, inst, GameEnums.EquipSlot.WEAPON)
+	_apply_slot_button(armor_btn, inst, GameEnums.EquipSlot.ARMOR)
+	_apply_slot_button(helm_btn, inst, GameEnums.EquipSlot.HELM)
+	_apply_slot_button(boots_btn, inst, GameEnums.EquipSlot.BOOTS)
+
+	# Cập nhật ô Cổ Ngữ (Rune)
+	if inst.rune_id.is_empty() or not GameState.rune_defs.has(inst.rune_id):
+		rune_icon.texture = null
+		rune_label.text = "Chưa gắn Cổ Ngữ\n(Bấm đổi để gắn 1/8 Cổ Ngữ)"
+	else:
+		var rdef: Dictionary = GameState.rune_defs[inst.rune_id] as Dictionary
+		rune_icon.texture = GameState.get_rune_icon(inst.rune_id)
+		rune_label.text = "%s\n%s" % [str(rdef.get("name", "")), str(rdef.get("desc", ""))]
 
 
-func _format_slot_button(inst: HeroInstance, slot: GameEnums.EquipSlot) -> String:
+func _apply_slot_button(btn: Button, inst: HeroInstance, slot: GameEnums.EquipSlot) -> void:
 	var slot_name: String = GameEnums.slot_to_vi(slot)
 	var uid: String = inst.get_equipped_uid(slot)
+	btn.expand_icon = true
 	if uid.is_empty() or not GameState.equipments.has(uid):
+		btn.icon = null
 		var has_free: bool = not GameState.get_unequipped_for_slot(slot).is_empty()
-		return "%s\n%s" % [slot_name, "[ + Lắp! ]" if has_free else "[Trống]"]
+		btn.text = "%s\n%s" % [slot_name, "[ + Lắp! ]" if has_free else "[Trống]"]
+		return
 	var eq: EquipmentInstance = GameState.equipments[uid] as EquipmentInstance
 	if eq == null:
-		return "%s\n[Trống]" % slot_name
-	return "%s (%s)\n%s" % [slot_name, GameEnums.rarity_to_string(eq.rarity), eq.name]
+		btn.icon = null
+		btn.text = "%s\n[Trống]" % slot_name
+		return
+	btn.icon = GameState.get_equipment_icon(eq.template_id)
+	btn.text = "%s\n%s" % [GameEnums.rarity_to_string(eq.rarity), eq.name]
+
+
+func _on_cycle_rune() -> void:
+	var inst: HeroInstance = GameState.get_hero_instance(current_hero_id)
+	if inst == null or GameState.rune_order.is_empty():
+		return
+	var idx: int = GameState.rune_order.find(inst.rune_id)
+	var next_id: String = ""
+	if idx == -1:
+		next_id = GameState.rune_order[0]
+	elif idx + 1 < GameState.rune_order.size():
+		next_id = GameState.rune_order[idx + 1]
+	else:
+		next_id = ""
+	GameState.set_hero_rune(current_hero_id, next_id)
+	if next_id.is_empty():
+		_set_feedback("Đã gỡ Cổ Ngữ khỏi tướng.", true)
+	else:
+		var rdef: Dictionary = GameState.rune_defs[next_id] as Dictionary
+		_set_feedback("Đã gắn %s!" % str(rdef.get("name", next_id)), true)
+	refresh()
 
 
 func _on_level_up(times: int) -> void:

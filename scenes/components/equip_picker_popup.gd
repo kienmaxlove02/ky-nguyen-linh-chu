@@ -46,6 +46,13 @@ func _refresh() -> void:
 		hbox.add_theme_constant_override("separation", 10)
 		row_panel.add_child(hbox)
 
+		var icon_rect: TextureRect = TextureRect.new()
+		icon_rect.custom_minimum_size = Vector2(52, 52)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.texture = GameState.get_equipment_icon(eq.template_id)
+		hbox.add_child(icon_rect)
+
 		var info_vbox: VBoxContainer = VBoxContainer.new()
 		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hbox.add_child(info_vbox)

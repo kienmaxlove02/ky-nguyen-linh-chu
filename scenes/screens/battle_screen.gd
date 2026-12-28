@@ -16,6 +16,7 @@ var _is_campaign: bool = true
 
 @onready var backdrop: FantasyBackdrop = $Backdrop
 @onready var header_panel: PanelContainer = $MainVBox/HeaderPanel
+@onready var summoner_portrait: TextureRect = $MainVBox/HeaderPanel/HeaderRow/SummonerPortrait
 @onready var summoner_label: Label = $MainVBox/HeaderPanel/HeaderRow/SummonerBox/SummonerLabel
 @onready var summoner_bar: ProgressBar = $MainVBox/HeaderPanel/HeaderRow/SummonerBox/SummonerRageBar
 @onready var title_label: Label = $MainVBox/HeaderPanel/HeaderRow/CenterBox/TitleLabel
@@ -36,6 +37,9 @@ var _is_campaign: bool = true
 @onready var aura_badge_label: Label = $MainVBox/BottomBar/Row/AuraBadgeLabel
 @onready var log_label: Label = $MainVBox/BottomBar/Row/LogLabel
 @onready var elem_help_popup: PanelContainer = $ElemHelpPopup
+@onready var summoner_cut_in: Control = $SummonerCutIn
+@onready var cut_in_tex: TextureRect = $SummonerCutIn/CutInTex
+@onready var cut_in_label: Label = $SummonerCutIn/CutInLabel
 
 @onready var result_overlay: Control = $ResultOverlay
 @onready var result_panel: PanelContainer = $ResultOverlay/Center/Panel
@@ -49,6 +53,9 @@ var _is_campaign: bool = true
 
 func _ready() -> void:
 	backdrop.set_backdrop("battle", "battle_arena")
+	summoner_portrait.texture = GameState.get_hero_portrait_texture("summoner_main")
+	cut_in_tex.texture = GameState.get_hero_portrait_texture("summoner_ult_cutin")
+	summoner_cut_in.visible = false
 	UiThemeHelper.apply_dark_hud_panel(header_panel, 8)
 	UiThemeHelper.apply_parchment_panel(result_panel, 16)
 	UiThemeHelper.apply_teal_cta(next_btn)
@@ -217,8 +224,9 @@ func _apply_event_to_ui(ev: BattleEvent) -> float:
 			summoner_label.text = "Linh Chủ Nộ: 0/100"
 			skill_banner_label.text = "⚡ %s ⚡" % ev.skill_name
 			_pulse_banner(Color(0.34, 0.96, 0.92, 1.0))
+			_play_summoner_cutin(ev.skill_name)
 			_shake_arena(10.0)
-			return 0.52
+			return 0.72
 		BattleEvent.Type.DAMAGE:
 			var target_view: Control = _unit_views.get(ev.target_id, null) as Control
 			if target_view != null:
@@ -390,3 +398,18 @@ func _shake_arena(intensity: float) -> void:
 	_shake_tween.tween_property(arena_area, "position:x", intensity, dur)
 	_shake_tween.tween_property(arena_area, "position:x", -intensity, dur)
 	_shake_tween.tween_property(arena_area, "position:x", 0.0, dur)
+
+
+func _play_summoner_cutin(skill_name: String) -> void:
+	if not is_inside_tree() or cut_in_tex.texture == null:
+		return
+	cut_in_label.text = "⚡ %s ⚡" % skill_name.to_upper()
+	summoner_cut_in.visible = true
+	summoner_cut_in.modulate = Color(1, 1, 1, 0)
+	var dur: float = 0.22 / maxf(1.0, _speed_mult)
+	var hold: float = 0.34 / maxf(1.0, _speed_mult)
+	var tw: Tween = create_tween()
+	tw.tween_property(summoner_cut_in, "modulate:a", 1.0, dur)
+	tw.tween_interval(hold)
+	tw.tween_property(summoner_cut_in, "modulate:a", 0.0, dur)
+	tw.tween_callback(func() -> void: summoner_cut_in.visible = false)

@@ -1,0 +1,100 @@
+{
+  "runes": [
+    {
+      "id": "rune_fire_atk",
+      "name": "Cổ Ngữ Hỏa Viêm",
+      "rarity": "SR",
+      "desc": "Tăng +12% ATK cho Linh Tướng.",
+      "hp_pct": 0.0,
+      "atk_pct": 0.12,
+      "def_pct": 0.0,
+      "spd_flat": 0,
+      "crit_bonus": 0.0,
+      "crit_dmg_bonus": 0.0
+    },
+    {
+      "id": "rune_water_hp",
+      "name": "Cổ Ngữ Băng Tâm",
+      "rarity": "SR",
+      "desc": "Tăng +15% HP tối đa cho Linh Tướng.",
+      "hp_pct": 0.15,
+      "atk_pct": 0.0,
+      "def_pct": 0.0,
+      "spd_flat": 0,
+      "crit_bonus": 0.0,
+      "crit_dmg_bonus": 0.0
+    },
+    {
+      "id": "rune_wind_spd",
+      "name": "Cổ Ngữ Cuồng Phong",
+      "rarity": "SR",
+      "desc": "Tăng +18 SPD giúp ra đòn trước.",
+      "hp_pct": 0.0,
+      "atk_pct": 0.0,
+      "def_pct": 0.0,
+      "spd_flat": 18,
+      "crit_bonus": 0.0,
+      "crit_dmg_bonus": 0.0
+    },
+    {
+      "id": "rune_earth_def",
+      "name": "Cổ Ngữ Huyền Thạch",
+      "rarity": "SR",
+      "desc": "Tăng +18% DEF chống chịu tuyến đầu.",
+      "hp_pct": 0.0,
+      "atk_pct": 0.0,
+      "def_pct": 0.18,
+      "spd_flat": 0,
+      "crit_bonus": 0.0,
+      "crit_dmg_bonus": 0.0
+    },
+    {
+      "id": "rune_crit_rate",
+      "name": "Cổ Ngữ Sát Phạt",
+      "rarity": "SSR",
+      "desc": "Tăng +10% Tỉ lệ Chí mạng & +5% ATK.",
+      "hp_pct": 0.0,
+      "atk_pct": 0.05,
+      "def_pct": 0.0,
+      "spd_flat": 0,
+      "crit_bonus": 0.10,
+      "crit_dmg_bonus": 0.0
+    },
+    {
+      "id": "rune_crit_dmg",
+      "name": "Cổ Ngữ Cuồng Bạo",
+      "rarity": "SSR",
+      "desc": "Tăng +25% Sát thương Chí mạng & +5% Chí mạng.",
+      "hp_pct": 0.0,
+      "atk_pct": 0.0,
+      "def_pct": 0.0,
+      "spd_flat": 0,
+      "crit_bonus": 0.05,
+      "crit_dmg_bonus": 0.25
+    },
+    {
+      "id": "rune_lifesteal",
+      "name": "Cổ Ngữ Huyết Hồn",
+      "rarity": "SSR",
+      "desc": "Tăng +10% ATK & +10% HP toàn diện.",
+      "hp_pct": 0.10,
+      "atk_pct": 0.10,
+      "def_pct": 0.0,
+      "spd_flat": 0,
+      "crit_bonus": 0.0,
+      "crit_dmg_bonus": 0.0
+    },
+    {
+      "id": "rune_shield",
+      "name": "Cổ Ngữ Hộ Thuẫn",
+      "rarity": "SSR",
+      "desc": "Tăng +12% HP & +15% DEF kiên cố.",
+      "hp_pct": 0.12,
+      "atk_pct": 0.0,
+      "def_pct": 0.15,
+      "spd_flat": 0,
+      "crit_bonus": 0.0,
+      "crit_dmg_bonus": 0.0
+    }
+  ]
+}

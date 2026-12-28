@@ -23,11 +23,16 @@ var _pending_arena_opponent: Dictionary = {}
 @onready var top_bar: PanelContainer = $Layout/TopBar
 @onready var bottom_nav: PanelContainer = $Layout/BottomNav
 
+@onready var summoner_avatar: TextureRect = $Layout/TopBar/Row/ProfileBox/SummonerAvatar
 @onready var player_badge: Label = $Layout/TopBar/Row/ProfileBox/PlayerBadge
 @onready var power_label: Label = $Layout/TopBar/Row/ProfileBox/PowerLabel
+@onready var gold_icon: TextureRect = $Layout/TopBar/Row/CurrencyRow/GoldIcon
 @onready var gold_label: Label = $Layout/TopBar/Row/CurrencyRow/GoldLabel
+@onready var exp_icon: TextureRect = $Layout/TopBar/Row/CurrencyRow/ExpIcon
 @onready var exp_label: Label = $Layout/TopBar/Row/CurrencyRow/ExpLabel
+@onready var gem_icon: TextureRect = $Layout/TopBar/Row/CurrencyRow/GemIcon
 @onready var gem_label: Label = $Layout/TopBar/Row/CurrencyRow/GemLabel
+@onready var ticket_icon: TextureRect = $Layout/TopBar/Row/CurrencyRow/TicketIcon
 @onready var ticket_label: Label = $Layout/TopBar/Row/CurrencyRow/TicketLabel
 
 @onready var screen_host: Control = $Layout/ScreenHost
@@ -43,6 +48,11 @@ var _pending_arena_opponent: Dictionary = {}
 func _ready() -> void:
 	UiThemeHelper.apply_dark_hud_panel(top_bar, 8)
 	UiThemeHelper.apply_dark_hud_panel(bottom_nav, 8)
+	summoner_avatar.texture = GameState.get_hero_portrait_texture("summoner_main")
+	gold_icon.texture = GameState.get_ui_icon("currency_gold")
+	exp_icon.texture = GameState.get_ui_icon("currency_exp")
+	gem_icon.texture = GameState.get_ui_icon("currency_gem")
+	ticket_icon.texture = GameState.get_ui_icon("currency_ticket")
 
 	btn_home.pressed.connect(func() -> void: switch_tab("home"))
 	btn_heroes.pressed.connect(func() -> void: switch_tab("heroes"))
@@ -62,12 +72,12 @@ func _ready() -> void:
 
 
 func _refresh_top_bar() -> void:
-	player_badge.text = "★ %s • Ải %d/%d" % [GameState.player_name, GameState.highest_stage_id, GameState.get_total_stages()]
-	gold_label.text = "Vàng: %d" % GameState.gold
-	exp_label.text = "Đá EXP: %d" % GameState.exp_stone
-	gem_label.text = "Ngọc: %d" % GameState.gems
-	ticket_label.text = "Vé: %d" % GameState.summon_tickets
-	power_label.text = "Lực Chiến: %d" % GameState.get_formation_power()
+	player_badge.text = "%s • Ải %d/%d" % [GameState.player_name, GameState.highest_stage_id, GameState.get_total_stages()]
+	gold_label.text = "%d" % GameState.gold
+	exp_label.text = "%d" % GameState.exp_stone
+	gem_label.text = "%d" % GameState.gems
+	ticket_label.text = "%d" % GameState.summon_tickets
+	power_label.text = "LC: %d" % GameState.get_formation_power()
 
 	var can_pull_any: bool = GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost()
 	btn_summon.text = "Triệu Hồi !" if can_pull_any else "Triệu Hồi"

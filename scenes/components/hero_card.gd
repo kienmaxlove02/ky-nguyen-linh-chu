@@ -5,6 +5,7 @@ signal card_pressed(hero_id: String)
 var hero_id: String = ""
 
 @onready var element_bar: ColorRect = $VBox/ElementBar
+@onready var elem_icon: TextureRect = $VBox/HeaderRow/ElemIcon
 @onready var rarity_label: Label = $VBox/HeaderRow/RarityLabel
 @onready var lv_label: Label = $VBox/HeaderRow/LvLabel
 @onready var silhouette: HeroSilhouette = $VBox/Silhouette
@@ -26,7 +27,8 @@ func setup(hero_def: HeroDefinition, hero_inst: HeroInstance, stats: StatCalcula
 	add_theme_stylebox_override("panel", UiThemeHelper.make_panel_style(bg_col, rar_color, 10, 3 if hero_def.rarity == GameEnums.Rarity.SSR else 2, 6))
 
 	element_bar.color = el_color
-	rarity_label.text = "%s • %s" % [GameEnums.rarity_to_string(hero_def.rarity), GameEnums.element_to_vi(hero_def.element)]
+	elem_icon.texture = GameState.get_element_icon(hero_def.element)
+	rarity_label.text = "%s" % GameEnums.rarity_to_string(hero_def.rarity)
 	rarity_label.add_theme_color_override("font_color", rar_color)
 
 	silhouette.setup(hero_def.id, hero_def.element, hero_def.hero_class, hero_def.rarity, false)

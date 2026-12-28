@@ -60,7 +60,7 @@ func setup_from_snapshot(snap: Dictionary) -> void:
 	var is_boss: bool = bool(snap["is_boss"])
 	var el_col: Color = GameEnums.element_color(el)
 
-	silhouette.setup(str(snap.get("hero_id", "")), el, hc, rar, is_boss)
+	silhouette.setup(str(snap.get("hero_id", "")), el, hc, rar, is_boss, team == 1)
 
 	if _hp_fill_style != null:
 		_hp_fill_style.bg_color = Color(0.24, 0.82, 0.44, 1.0) if team == 0 else Color(0.90, 0.30, 0.28, 1.0)

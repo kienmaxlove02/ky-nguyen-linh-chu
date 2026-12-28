@@ -7,15 +7,17 @@ var element: GameEnums.Element = GameEnums.Element.FIRE
 var hero_class: GameEnums.HeroClass = GameEnums.HeroClass.WARRIOR
 var rarity: GameEnums.Rarity = GameEnums.Rarity.R
 var is_boss: bool = false
+var flip_x: bool = false
 var _tex: Texture2D = null
 
 
-func setup(p_hero_id: String, p_el: GameEnums.Element, p_class: GameEnums.HeroClass, p_rarity: GameEnums.Rarity, p_boss: bool = false) -> void:
+func setup(p_hero_id: String, p_el: GameEnums.Element, p_class: GameEnums.HeroClass, p_rarity: GameEnums.Rarity, p_boss: bool = false, p_flip_x: bool = false) -> void:
 	hero_id = p_hero_id
 	element = p_el
 	hero_class = p_class
 	rarity = p_rarity
 	is_boss = p_boss
+	flip_x = p_flip_x
 	_tex = GameState.get_hero_portrait_texture(hero_id)
 	queue_redraw()
 
@@ -30,14 +32,21 @@ func _draw() -> void:
 	var rar_col: Color = GameEnums.rarity_color(rarity)
 
 	# Bệ vòng phép dưới chân
-	var base_c: Vector2 = Vector2(w * 0.5, h * 0.86)
-	draw_circle(base_c, minf(w, h) * 0.28, Color(el_col.r, el_col.g, el_col.b, 0.22))
-	draw_arc(base_c, minf(w, h) * 0.26, 0.0, TAU, 28, Color(rar_col.r, rar_col.g, rar_col.b, 0.65), 2.0)
+	var base_c: Vector2 = Vector2(w * 0.5, h * 0.88)
+	draw_circle(base_c, minf(w, h) * 0.30, Color(el_col.r, el_col.g, el_col.b, 0.24))
+	draw_arc(base_c, minf(w, h) * 0.28, 0.0, TAU, 28, Color(rar_col.r, rar_col.g, rar_col.b, 0.72), 2.2)
 
 	if _tex != null:
-		var pad: float = 4.0
-		var dest: Rect2 = Rect2(pad, pad, w - pad * 2.0, h - pad * 2.0)
-		draw_texture_rect(_tex, dest, false)
+		var pad: float = 2.0
+		var side: float = maxf(8.0, minf(w - pad * 2.0, h - pad * 2.0))
+		var rx: float = (w - side) * 0.5
+		var ry: float = (h - side) * 0.5
+		if flip_x:
+			draw_set_transform(Vector2(rx + side, ry), 0.0, Vector2(-1.0, 1.0))
+			draw_texture_rect(_tex, Rect2(Vector2.ZERO, Vector2(side, side)), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_texture_rect(_tex, Rect2(rx, ry, side, side), false)
 		return
 
 	# Vẽ hình bóng nhân vật kỳ ảo theo Nghề + màu Hệ

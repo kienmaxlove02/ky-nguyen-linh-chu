@@ -94,14 +94,20 @@ func refresh_ui() -> void:
 	var single_gem: int = GachaSystem.get_single_gem_cost()
 	var ten_gem: int = GachaSystem.get_ten_gem_cost()
 	if GameState.summon_tickets >= 1:
+		pull1_btn.icon = GameState.get_ui_icon("currency_ticket")
 		pull1_btn.text = "TRIỆU HỒI x1\n(1 Vé Triệu Hồi)"
 	else:
+		pull1_btn.icon = GameState.get_ui_icon("currency_gem")
 		pull1_btn.text = "TRIỆU HỒI x1\n(%d Ngọc Linh)" % single_gem
+	pull1_btn.expand_icon = true
 
 	if GameState.summon_tickets >= 10:
+		pull10_btn.icon = GameState.get_ui_icon("currency_ticket")
 		pull10_btn.text = "TRIỆU HỒI x10\n(10 Vé Triệu Hồi)"
 	else:
+		pull10_btn.icon = GameState.get_ui_icon("currency_gem")
 		pull10_btn.text = "TRIỆU HỒI x10\n(%d Ngọc Linh)" % ten_gem
+	pull10_btn.expand_icon = true
 
 
 func _populate_ssr_preview() -> void:
@@ -170,20 +176,30 @@ func _show_results(res: Dictionary) -> void:
 		var pity_tag: String = " ★BẢO HIỂM!" if bool(entry["triggered_pity"]) else ""
 		top_lbl.text = "[%s] %s%s" % [GameEnums.rarity_to_string(r), GameEnums.element_to_vi(el), pity_tag]
 		top_lbl.add_theme_color_override("font_color", rar_col)
-		top_lbl.add_theme_font_size_override("font_size", 16)
+		top_lbl.add_theme_font_size_override("font_size", 14)
+		top_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(top_lbl)
+
+		var p_tex: TextureRect = TextureRect.new()
+		p_tex.custom_minimum_size = Vector2(0, 88)
+		p_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p_tex.texture = GameState.get_hero_portrait_texture(str(entry["hero_id"]))
+		vb.add_child(p_tex)
 
 		var name_lbl: Label = Label.new()
 		name_lbl.text = str(entry["name"])
 		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92, 1.0))
-		name_lbl.add_theme_font_size_override("font_size", 19)
+		name_lbl.add_theme_font_size_override("font_size", 16)
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(name_lbl)
 
 		var sub_lbl: Label = Label.new()
-		var own_tag: String = "MỚI!" if bool(entry["is_new"]) else "+1 Bản sao (Nâng sao)"
+		var own_tag: String = "MỚI!" if bool(entry["is_new"]) else "+1 Bản sao"
 		sub_lbl.text = "%s • %s" % [GameEnums.class_to_vi(hc), own_tag]
 		sub_lbl.add_theme_color_override("font_color", Color(0.48, 0.96, 0.64, 1.0) if bool(entry["is_new"]) else Color(0.95, 0.84, 0.56, 1.0))
-		sub_lbl.add_theme_font_size_override("font_size", 14)
+		sub_lbl.add_theme_font_size_override("font_size", 13)
+		sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vb.add_child(sub_lbl)
 
 		result_grid.add_child(card)

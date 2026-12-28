@@ -174,8 +174,10 @@ func _create_player_slot_btn(slot_idx: int, is_front: bool) -> Button:
 		var stats: StatCalculator.HeroStats = GameState.get_hero_stats(hid)
 		var el_col: Color = GameEnums.element_color(def.element)
 		bg_col = Color(el_col.r * 0.30, el_col.g * 0.30, el_col.b * 0.30, 0.95)
-		btn.text = "Ô %d • %s\n[%s %s] Lv.%d\nLC: %d" % [
-			slot_idx + 1, def.name, GameEnums.element_to_vi(def.element), GameEnums.class_badge(def.hero_class), inst.level, stats.power
+		btn.icon = GameState.get_hero_portrait_texture(hid)
+		btn.expand_icon = true
+		btn.text = "Ô %d • %s\n[%s] Lv.%d\nLC: %d" % [
+			slot_idx + 1, def.name, GameEnums.element_to_vi(def.element), inst.level, stats.power
 		]
 	else:
 		btn.text = "Ô %d (%s)\n[ + Chọn Tướng ]" % [slot_idx + 1, "Trước" if is_front else "Sau"]
@@ -273,8 +275,10 @@ func _rebuild_roster_tray() -> void:
 		var in_slot: int = GameState.formation.find(def.id)
 
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(154, 102)
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.custom_minimum_size = Vector2(174, 102)
+		btn.icon = GameState.get_hero_portrait_texture(def.id)
+		btn.expand_icon = true
+		btn.add_theme_font_size_override("font_size", 12)
 		var mark: String = " ✓Ô%d" % (in_slot + 1) if in_slot != -1 else ""
 		btn.text = "[%s] %s%s\n%s\n%s Lv.%d • LC:%d" % [
 			GameEnums.rarity_to_string(def.rarity),

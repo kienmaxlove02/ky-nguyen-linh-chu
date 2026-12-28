@@ -269,6 +269,44 @@ theme_override_font_sizes/font_size = 14
 text = "..."
 autowrap_mode = 3
 
+[node name="RunePanel" type="PanelContainer" parent="RootHBox/RightCol"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/RunePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RuneHeader" type="Label" parent="RootHBox/RightCol/RunePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "CỔ NGỮ (RUNE)"
+horizontal_alignment = 1
+
+[node name="RuneRow" type="HBoxContainer" parent="RootHBox/RightCol/RunePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RuneIcon" type="TextureRect" parent="RootHBox/RightCol/RunePanel/VBox/RuneRow"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RuneLabel" type="Label" parent="RootHBox/RightCol/RunePanel/VBox/RuneRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Chưa gắn Cổ Ngữ"
+autowrap_mode = 3
+
+[node name="RuneCycleBtn" type="Button" parent="RootHBox/RightCol/RunePanel/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Đổi Cổ Ngữ (8 loại)"
+
 [node name="EquipPickerPopup" parent="." instance=ExtResource("4_picker")]
 visible = false
 layout_mode = 1

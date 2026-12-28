@@ -69,6 +69,13 @@ func _build_item_row(eq: EquipmentInstance) -> PanelContainer:
 	hbox.add_theme_constant_override("separation", 10)
 	panel.add_child(hbox)
 
+	var icon_rect: TextureRect = TextureRect.new()
+	icon_rect.custom_minimum_size = Vector2(54, 54)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture = GameState.get_equipment_icon(eq.template_id)
+	hbox.add_child(icon_rect)
+
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(vbox)

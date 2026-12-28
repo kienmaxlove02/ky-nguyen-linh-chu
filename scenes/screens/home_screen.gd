@@ -163,8 +163,11 @@ func _refresh_campaign_card(max_selectable: int) -> void:
 func _refresh_idle_chest() -> void:
 	var p: Dictionary = IdleManager.preview_rewards()
 	var elapsed_str: String = IdleManager.format_duration(int(p["elapsed_sec"]))
-	var badge: String = " (!)" if int(p["gold"]) > 0 else ""
-	idle_btn.text = "💰 RƯƠNG TREO MÁY%s\n%s / 12:00:00\n+%d Vàng | +%d EXP" % [
+	var has_loot: bool = int(p["gold"]) > 0 or int(p["equip_rolls"]) > 0
+	var badge: String = " (!)" if has_loot else ""
+	idle_btn.icon = GameState.get_ui_icon("idle_chest_open" if has_loot else "idle_chest_closed")
+	idle_btn.expand_icon = true
+	idle_btn.text = "RƯƠNG TREO MÁY%s\n%s / 12:00:00\n+%d Vàng | +%d EXP" % [
 		badge,
 		elapsed_str,
 		int(p["gold"]),
