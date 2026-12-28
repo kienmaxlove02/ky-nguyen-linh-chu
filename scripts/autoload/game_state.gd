@@ -1,0 +1,630 @@
+extends Node
+
+signal state_loaded
+signal resources_changed
+signal heroes_changed
+signal formation_changed
+signal campaign_progress_changed
+signal inventory_changed
+signal quests_changed
+signal modes_progress_changed
+signal save_feedback(message: String, ok: bool)
+
+const HEROES_DATA_PATH: String = "res://data/heroes.json"
+const SKILLS_DATA_PATH: String = "res://data/skills.json"
+const STAGES_DATA_PATH: String = "res://data/stages.json"
+const EQUIPMENT_DATA_PATH: String = "res://data/equipment.json"
+const GIFT_CODES_DATA_PATH: String = "res://data/gift_codes.json"
+const ARENA_RANKS_DATA_PATH: String = "res://data/arena_ranks.json"
+const EVOLVE_RULES_DATA_PATH: String = "res://data/evolve_rules.json"
+const GACHA_CONFIG_DATA_PATH: String = "res://data/gacha_config.json"
+const TOWER_DATA_PATH: String = "res://data/tower_floors.json"
+const QUESTS_DATA_PATH: String = "res://data/quests.json"
+const FORMATION_SIZE: int = 5
+
+# Master data loaded from JSON
+var skill_defs: Dictionary = {} # String -> SkillDefinition
+var hero_defs: Dictionary = {}  # String -> HeroDefinition
+var hero_order: Array[String] = []
+var stage_defs: Dictionary = {} # int -> StageDefinition
+var stage_order: Array[int] = []
+var equip_defs: Dictionary = {} # String -> EquipmentDefinition
+var equip_order: Array[String] = []
+var gift_codes: Dictionary = {} # CODE: String -> Dictionary
+var arena_ranks: Array[Dictionary] = []
+var evolve_rules: Dictionary = {} # from_star: int -> Dictionary
+var gacha_config: Dictionary = {}
+var tower_floors: Dictionary = {} # floor: int -> Dictionary
+var daily_quests: Array[Dictionary] = []
+var daily_milestones: Array[Dictionary] = []
+var _portrait_cache: Dictionary = {} # hero_id -> Texture2D or null
+
+# Player runtime state
+var player_name: String = "Linh Chủ"
+var gold: int = 0
+var exp_stone: int = 0
+var gems: int = 0
+var summon_tickets: int = 0
+
+var owned_heroes: Dictionary = {} # hero_id: String -> HeroInstance
+var formation: Array[String] = ["", "", "", "", ""]
+var formation_preset: String = "2-3" # "2-3" hoặc "3-2"
+var equipments: Dictionary = {}   # uid: String -> EquipmentInstance
+
+var highest_stage_id: int = 0
+var tower_floor: int = 1
+var arena_points: int = 1000
+var pity_counter: int = 0
+var last_idle_claim_unix: int = 0
+
+var daily_quest_date: String = ""
+var daily_quest_progress: Dictionary = {}
+var daily_quest_claimed: Dictionary = {}
+var daily_milestone_claimed: Array[int] = []
+var redeemed_codes: Array[String] = []
+var next_equipment_seq: int = 1
+
+
+func _ready() -> void:
+	load_master_data()
+
+
+func load_master_data() -> void:
+	skill_defs.clear()
+	hero_defs.clear()
+	hero_order.clear()
+	stage_defs.clear()
+	stage_order.clear()
+	equip_defs.clear()
+	equip_order.clear()
+	gift_codes.clear()
+	arena_ranks.clear()
+	evolve_rules.clear()
+	gacha_config.clear()
+	tower_floors.clear()
+	daily_quests.clear()
+	daily_milestones.clear()
+
+	var skills_json: Dictionary = _read_json_dict(SKILLS_DATA_PATH)
+	var skills_list: Variant = skills_json.get("skills", [])
+	if skills_list is Array:
+		for raw_skill: Variant in skills_list:
+			if raw_skill is Dictionary:
+				var skill_def: SkillDefinition = SkillDefinition.from_dict(raw_skill)
+				if not skill_def.id.is_empty():
+					skill_defs[skill_def.id] = skill_def
+
+	var heroes_json: Dictionary = _read_json_dict(HEROES_DATA_PATH)
+	var heroes_list: Variant = heroes_json.get("heroes", [])
+	if heroes_list is Array:
+		for raw_hero: Variant in heroes_list:
+			if raw_hero is Dictionary:
+				var hero_def: HeroDefinition = HeroDefinition.from_dict(raw_hero)
+				if not hero_def.id.is_empty():
+					hero_defs[hero_def.id] = hero_def
+					hero_order.append(hero_def.id)
+
+	var stages_json: Dictionary = _read_json_dict(STAGES_DATA_PATH)
+	var stages_list: Variant = stages_json.get("stages", [])
+	if stages_list is Array:
+		for raw_stage: Variant in stages_list:
+			if raw_stage is Dictionary:
+				var stage_def: StageDefinition = StageDefinition.from_dict(raw_stage)
+				if stage_def.id > 0:
+					stage_defs[stage_def.id] = stage_def
+					stage_order.append(stage_def.id)
+	stage_order.sort()
+
+	var eq_json: Dictionary = _read_json_dict(EQUIPMENT_DATA_PATH)
+	var eq_list: Variant = eq_json.get("equipments", [])
+	if eq_list is Array:
+		for raw_eq: Variant in eq_list:
+			if raw_eq is Dictionary:
+				var eq_def: EquipmentDefinition = EquipmentDefinition.from_dict(raw_eq)
+				if not eq_def.id.is_empty():
+					equip_defs[eq_def.id] = eq_def
+					equip_order.append(eq_def.id)
+
+	var codes_json: Dictionary = _read_json_dict(GIFT_CODES_DATA_PATH)
+	var codes_list: Variant = codes_json.get("gift_codes", [])
+	if codes_list is Array:
+		for raw_code: Variant in codes_list:
+			if raw_code is Dictionary:
+				var code_key: String = str(raw_code.get("code", "")).strip_edges().to_upper()
+				if not code_key.is_empty():
+					gift_codes[code_key] = (raw_code as Dictionary).duplicate(true)
+
+	var arena_json: Dictionary = _read_json_dict(ARENA_RANKS_DATA_PATH)
+	var ranks_list: Variant = arena_json.get("ranks", [])
+	if ranks_list is Array:
+		for raw_r: Variant in ranks_list:
+			if raw_r is Dictionary:
+				arena_ranks.append((raw_r as Dictionary).duplicate(true))
+
+	var evolve_json: Dictionary = _read_json_dict(EVOLVE_RULES_DATA_PATH)
+	var ev_list: Variant = evolve_json.get("rules", [])
+	if ev_list is Array:
+		for raw_ev: Variant in ev_list:
+			if raw_ev is Dictionary:
+				var f_star: int = int(raw_ev.get("from_star", 0))
+				if f_star > 0:
+					evolve_rules[f_star] = (raw_ev as Dictionary).duplicate(true)
+
+	gacha_config = _read_json_dict(GACHA_CONFIG_DATA_PATH)
+
+	var tower_json: Dictionary = _read_json_dict(TOWER_DATA_PATH)
+	var floors_list: Variant = tower_json.get("floors", [])
+	if floors_list is Array:
+		for raw_f: Variant in floors_list:
+			if raw_f is Dictionary:
+				var fnum: int = int(raw_f.get("floor", 0))
+				if fnum > 0:
+					tower_floors[fnum] = (raw_f as Dictionary).duplicate(true)
+
+	var quests_json: Dictionary = _read_json_dict(QUESTS_DATA_PATH)
+	var q_list: Variant = quests_json.get("daily_quests", [])
+	if q_list is Array:
+		for raw_q: Variant in q_list:
+			if raw_q is Dictionary:
+				daily_quests.append((raw_q as Dictionary).duplicate(true))
+	var m_list: Variant = quests_json.get("milestones", [])
+	if m_list is Array:
+		for raw_m: Variant in m_list:
+			if raw_m is Dictionary:
+				daily_milestones.append((raw_m as Dictionary).duplicate(true))
+
+
+func _read_json_dict(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		push_error("GameState: Không tìm thấy file dữ liệu: %s" % path)
+		return {}
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("GameState: Không mở được file: %s" % path)
+		return {}
+	var text: String = file.get_as_text()
+	file.close()
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		return parsed
+	push_error("GameState: JSON không hợp lệ tại %s" % path)
+	return {}
+
+
+func init_new_game() -> void:
+	player_name = "Linh Chủ"
+	gold = 5000
+	exp_stone = 2000
+	gems = 1200
+	summon_tickets = 5
+
+	owned_heroes.clear()
+	equipments.clear()
+	formation = ["", "", "", "", ""]
+	formation_preset = "2-3"
+
+	highest_stage_id = 0
+	tower_floor = 1
+	arena_points = 1000
+	pity_counter = 0
+	last_idle_claim_unix = int(Time.get_unix_time_from_system())
+
+	daily_quest_date = Time.get_date_string_from_system()
+	daily_quest_progress.clear()
+	daily_quest_claimed.clear()
+	daily_milestone_claimed.clear()
+	redeemed_codes.clear()
+	next_equipment_seq = 1
+
+	# Đội hình khởi đầu 5 tướng (đủ 5 nghề: 2 hàng trước, 3 hàng sau)
+	var starter_ids: Array[String] = [
+		"hero_thach_ve",  # Slot 0 - Hàng trước (Chiến Binh SR)
+		"hero_am_dinh",   # Slot 1 - Hàng trước (Sát Thủ R)
+		"hero_hoa_cung",  # Slot 2 - Hàng sau (Cung Thủ R)
+		"hero_xich_phap", # Slot 3 - Hàng sau (Pháp Sư SR)
+		"hero_moc_linh",  # Slot 4 - Hàng sau (Mục Sư R)
+	]
+
+	for i: int in range(starter_ids.size()):
+		var hid: String = starter_ids[i]
+		if hero_defs.has(hid):
+			add_or_dupe_hero(hid, false)
+			formation[i] = hid
+
+	# Tặng sẵn 2 trang bị khởi đầu để người chơi thử lắp ngay
+	create_and_add_equipment("eq_weapon_r", false)
+	create_and_add_equipment("eq_armor_r", false)
+
+	emit_all_signals()
+
+
+func emit_all_signals() -> void:
+	state_loaded.emit()
+	resources_changed.emit()
+	heroes_changed.emit()
+	formation_changed.emit()
+	campaign_progress_changed.emit()
+	inventory_changed.emit()
+	quests_changed.emit()
+	modes_progress_changed.emit()
+
+
+func get_equipment_definition(template_id: String) -> EquipmentDefinition:
+	return equip_defs.get(template_id, null) as EquipmentDefinition
+
+
+func create_and_add_equipment(template_id: String, emit_now: bool = true) -> EquipmentInstance:
+	var def: EquipmentDefinition = get_equipment_definition(template_id)
+	if def == null:
+		return null
+	var uid: String = "eq_%d" % next_equipment_seq
+	next_equipment_seq += 1
+	var item: EquipmentInstance = def.create_instance(uid)
+	equipments[uid] = item
+	if emit_now:
+		inventory_changed.emit()
+	return item
+
+
+func roll_equipment_for_stage(stage_id: int, rng: RandomNumberGenerator) -> EquipmentInstance:
+	var eff_stage: int = maxi(1, stage_id)
+	var r_pool: Array[String] = []
+	var sr_pool: Array[String] = []
+	var ssr_pool: Array[String] = []
+	for tid: String in equip_order:
+		var def: EquipmentDefinition = get_equipment_definition(tid)
+		if def == null or def.min_stage > eff_stage:
+			continue
+		match def.rarity:
+			GameEnums.Rarity.R:
+				r_pool.append(tid)
+			GameEnums.Rarity.SR:
+				sr_pool.append(tid)
+			GameEnums.Rarity.SSR:
+				ssr_pool.append(tid)
+
+	var chosen_pool: Array[String] = r_pool
+	var roll_val: float = rng.randf()
+	if not ssr_pool.is_empty() and roll_val < 0.12:
+		chosen_pool = ssr_pool
+	elif not sr_pool.is_empty() and roll_val < 0.42:
+		chosen_pool = sr_pool
+
+	if chosen_pool.is_empty():
+		return null
+	var picked_tid: String = chosen_pool[rng.randi_range(0, chosen_pool.size() - 1)]
+	return create_and_add_equipment(picked_tid, false)
+
+
+func get_all_equipments() -> Array[EquipmentInstance]:
+	var list: Array[EquipmentInstance] = []
+	for uid: Variant in equipments.keys():
+		var eq: EquipmentInstance = equipments[uid] as EquipmentInstance
+		if eq != null:
+			list.append(eq)
+	list.sort_custom(func(a: EquipmentInstance, b: EquipmentInstance) -> bool:
+		if int(a.rarity) != int(b.rarity):
+			return int(a.rarity) > int(b.rarity)
+		return EquipmentDefinition.compute_item_score(a) > EquipmentDefinition.compute_item_score(b)
+	)
+	return list
+
+
+func get_unequipped_for_slot(slot: GameEnums.EquipSlot) -> Array[EquipmentInstance]:
+	var list: Array[EquipmentInstance] = []
+	for eq: EquipmentInstance in get_all_equipments():
+		if eq.slot == slot and eq.equipped_hero_id.is_empty():
+			list.append(eq)
+	return list
+
+
+func get_hero_portrait_texture(hero_id: String) -> Texture2D:
+	if _portrait_cache.has(hero_id):
+		return _portrait_cache[hero_id] as Texture2D
+	var path: String = "res://assets/portraits/%s.png" % hero_id
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_portrait_cache[hero_id] = tex
+	return tex
+
+
+func get_stage_definition(stage_id: int) -> StageDefinition:
+	return stage_defs.get(stage_id, null) as StageDefinition
+
+
+func get_total_stages() -> int:
+	return stage_order.size()
+
+
+func get_next_campaign_stage_id() -> int:
+	var max_stage: int = maxi(1, get_total_stages())
+	return clampi(highest_stage_id + 1, 1, max_stage)
+
+
+func record_campaign_victory(stage_id: int) -> Dictionary:
+	var stage_def: StageDefinition = get_stage_definition(stage_id)
+	if stage_def == null:
+		return {"is_first_clear": false, "gold": 0, "exp_stone": 0, "gems": 0, "tickets": 0}
+
+	var is_first_clear: bool = stage_id > highest_stage_id
+	var reward_gold: int = stage_def.first_clear_gold if is_first_clear else stage_def.repeat_gold
+	var reward_exp: int = stage_def.first_clear_exp if is_first_clear else stage_def.repeat_exp
+	var reward_gems: int = stage_def.first_clear_gems if is_first_clear else 0
+	var reward_tickets: int = stage_def.first_clear_tickets if is_first_clear else 0
+
+	if is_first_clear:
+		highest_stage_id = stage_id
+		campaign_progress_changed.emit()
+
+	QuestSystem.record_event("q_campaign", 1)
+	add_resources(reward_gold, reward_exp, reward_gems, reward_tickets)
+	SaveManager.save_game()
+
+	return {
+		"is_first_clear": is_first_clear,
+		"gold": reward_gold,
+		"exp_stone": reward_exp,
+		"gems": reward_gems,
+		"tickets": reward_tickets,
+	}
+
+
+func get_hero_definition(hero_id: String) -> HeroDefinition:
+	return hero_defs.get(hero_id, null) as HeroDefinition
+
+
+func get_skill_definition(skill_id: String) -> SkillDefinition:
+	return skill_defs.get(skill_id, null) as SkillDefinition
+
+
+func get_all_hero_definitions() -> Array[HeroDefinition]:
+	var result: Array[HeroDefinition] = []
+	for hid: String in hero_order:
+		var def: HeroDefinition = get_hero_definition(hid)
+		if def != null:
+			result.append(def)
+	return result
+
+
+func get_hero_instance(hero_id: String) -> HeroInstance:
+	return owned_heroes.get(hero_id, null) as HeroInstance
+
+
+func has_hero(hero_id: String) -> bool:
+	return owned_heroes.has(hero_id)
+
+
+func add_or_dupe_hero(hero_id: String, emit_signal_now: bool = true) -> Dictionary:
+	var def: HeroDefinition = get_hero_definition(hero_id)
+	if def == null:
+		push_error("GameState: hero_id không tồn tại: %s" % hero_id)
+		return {"is_new": false, "instance": null}
+
+	var is_new: bool = false
+	var inst: HeroInstance = get_hero_instance(hero_id)
+	if inst == null:
+		inst = HeroInstance.new()
+		inst.hero_id = hero_id
+		inst.level = 1
+		inst.star = GameEnums.rarity_base_star(def.rarity)
+		inst.dupes = 0
+		owned_heroes[hero_id] = inst
+		is_new = true
+	else:
+		inst.dupes += 1
+
+	if emit_signal_now:
+		heroes_changed.emit()
+
+	return {"is_new": is_new, "instance": inst}
+
+
+func get_hero_equipped_items(hero_id: String) -> Array[EquipmentInstance]:
+	var items: Array[EquipmentInstance] = []
+	var inst: HeroInstance = get_hero_instance(hero_id)
+	if inst == null:
+		return items
+	for slot_key: String in ["WEAPON", "ARMOR", "HELM", "BOOTS"]:
+		var uid: String = str(inst.equipment_uids.get(slot_key, ""))
+		if not uid.is_empty() and equipments.has(uid):
+			var eq: EquipmentInstance = equipments[uid] as EquipmentInstance
+			if eq != null:
+				items.append(eq)
+	return items
+
+
+func get_hero_stats(hero_id: String) -> StatCalculator.HeroStats:
+	var def: HeroDefinition = get_hero_definition(hero_id)
+	if def == null:
+		return StatCalculator.HeroStats.new()
+	var inst: HeroInstance = get_hero_instance(hero_id)
+	if inst == null:
+		return StatCalculator.compute_preview_stats(def)
+	var eq_items: Array[EquipmentInstance] = get_hero_equipped_items(hero_id)
+	return StatCalculator.compute_stats(def, inst, eq_items, equip_defs)
+
+
+func get_formation_aura() -> Dictionary:
+	return FormationSynergy.compute_aura(formation, hero_defs)
+
+
+func get_formation_power() -> int:
+	var total: int = 0
+	for hid: String in formation:
+		if not hid.is_empty() and has_hero(hid):
+			total += get_hero_stats(hid).power
+	var aura: Dictionary = get_formation_aura()
+	if bool(aura.get("active", false)):
+		var bonus_mult: float = 1.0 + float(aura.get("atk_pct", 0.0)) * 0.65
+		total = int(round(float(total) * bonus_mult))
+	return total
+
+
+func set_formation_preset(preset: String) -> void:
+	var normalized: String = "3-2" if preset == "3-2" else "2-3"
+	if formation_preset == normalized:
+		return
+	formation_preset = normalized
+	formation_changed.emit()
+	SaveManager.save_game()
+
+
+func auto_fill_best_formation() -> void:
+	var owned_ids: Array[String] = []
+	for hid: Variant in owned_heroes.keys():
+		owned_ids.append(str(hid))
+	owned_ids.sort_custom(func(a: String, b: String) -> bool:
+		return get_hero_stats(a).power > get_hero_stats(b).power
+	)
+	var top_five: Array[String] = []
+	for i: int in range(mini(FORMATION_SIZE, owned_ids.size())):
+		top_five.append(owned_ids[i])
+
+	# Xếp Chiến Binh / Sát Thủ lên hàng trước, còn lại hàng sau
+	var front_count: int = FormationSynergy.get_front_slots(formation_preset).size()
+	top_five.sort_custom(func(a: String, b: String) -> bool:
+		var da: HeroDefinition = get_hero_definition(a)
+		var db: HeroDefinition = get_hero_definition(b)
+		var pa: int = 0 if (da != null and da.hero_class == GameEnums.HeroClass.WARRIOR) else (1 if (da != null and da.hero_class == GameEnums.HeroClass.ASSASSIN) else 2)
+		var pb: int = 0 if (db != null and db.hero_class == GameEnums.HeroClass.WARRIOR) else (1 if (db != null and db.hero_class == GameEnums.HeroClass.ASSASSIN) else 2)
+		if pa != pb:
+			return pa < pb
+		return get_hero_stats(a).power > get_hero_stats(b).power
+	)
+	formation = ["", "", "", "", ""]
+	for i: int in range(top_five.size()):
+		if i < front_count or i < FORMATION_SIZE:
+			formation[i] = top_five[i]
+	formation_changed.emit()
+	SaveManager.save_game()
+
+
+func add_resources(add_gold: int, add_exp: int, add_gems: int, add_tickets: int = 0) -> void:
+	gold = maxi(0, gold + add_gold)
+	exp_stone = maxi(0, exp_stone + add_exp)
+	gems = maxi(0, gems + add_gems)
+	summon_tickets = maxi(0, summon_tickets + add_tickets)
+	resources_changed.emit()
+
+
+func set_formation_slot(slot_index: int, hero_id: String) -> void:
+	if slot_index < 0 or slot_index >= FORMATION_SIZE:
+		return
+	if not hero_id.is_empty():
+		if not has_hero(hero_id):
+			return
+		# Nếu tướng đã nằm ở ô khác, hoán đổi vị trí
+		var existing_index: int = formation.find(hero_id)
+		if existing_index != -1 and existing_index != slot_index:
+			formation[existing_index] = formation[slot_index]
+	formation[slot_index] = hero_id
+	formation_changed.emit()
+
+
+func to_save_dict() -> Dictionary:
+	var heroes_serialized: Array = []
+	for hid: String in owned_heroes.keys():
+		var inst: HeroInstance = owned_heroes[hid] as HeroInstance
+		if inst != null:
+			heroes_serialized.append(inst.to_dict())
+
+	var equips_serialized: Array = []
+	for uid: String in equipments.keys():
+		var eq: EquipmentInstance = equipments[uid] as EquipmentInstance
+		if eq != null:
+			equips_serialized.append(eq.to_dict())
+
+	return {
+		"player_name": player_name,
+		"gold": gold,
+		"exp_stone": exp_stone,
+		"gems": gems,
+		"summon_tickets": summon_tickets,
+		"owned_heroes": heroes_serialized,
+		"formation": formation.duplicate(),
+		"formation_preset": formation_preset,
+		"equipments": equips_serialized,
+		"highest_stage_id": highest_stage_id,
+		"tower_floor": tower_floor,
+		"arena_points": arena_points,
+		"pity_counter": pity_counter,
+		"last_idle_claim_unix": last_idle_claim_unix,
+		"daily_quest_date": daily_quest_date,
+		"daily_quest_progress": daily_quest_progress.duplicate(true),
+		"daily_quest_claimed": daily_quest_claimed.duplicate(true),
+		"daily_milestone_claimed": daily_milestone_claimed.duplicate(),
+		"redeemed_codes": redeemed_codes.duplicate(),
+		"next_equipment_seq": next_equipment_seq,
+	}
+
+
+func load_from_save_dict(data: Dictionary) -> void:
+	player_name = str(data.get("player_name", "Linh Chủ"))
+	gold = maxi(0, int(data.get("gold", 0)))
+	exp_stone = maxi(0, int(data.get("exp_stone", 0)))
+	gems = maxi(0, int(data.get("gems", 0)))
+	summon_tickets = maxi(0, int(data.get("summon_tickets", 0)))
+
+	owned_heroes.clear()
+	var saved_heroes: Variant = data.get("owned_heroes", [])
+	if saved_heroes is Array:
+		for raw_h: Variant in saved_heroes:
+			if raw_h is Dictionary:
+				var inst: HeroInstance = HeroInstance.from_dict(raw_h)
+				if hero_defs.has(inst.hero_id):
+					owned_heroes[inst.hero_id] = inst
+
+	equipments.clear()
+	var saved_eq: Variant = data.get("equipments", [])
+	if saved_eq is Array:
+		for raw_eq: Variant in saved_eq:
+			if raw_eq is Dictionary:
+				var eq: EquipmentInstance = EquipmentInstance.from_dict(raw_eq)
+				if not eq.uid.is_empty():
+					equipments[eq.uid] = eq
+
+	formation = ["", "", "", "", ""]
+	var saved_form: Variant = data.get("formation", [])
+	if saved_form is Array:
+		for i: int in range(mini(FORMATION_SIZE, saved_form.size())):
+			var hid: String = str(saved_form[i])
+			if owned_heroes.has(hid):
+				formation[i] = hid
+	var saved_preset: String = str(data.get("formation_preset", "2-3"))
+	formation_preset = "3-2" if saved_preset == "3-2" else "2-3"
+
+	highest_stage_id = maxi(0, int(data.get("highest_stage_id", 0)))
+	tower_floor = maxi(1, int(data.get("tower_floor", 1)))
+	arena_points = maxi(0, int(data.get("arena_points", 1000)))
+	pity_counter = clampi(int(data.get("pity_counter", 0)), 0, 60)
+	last_idle_claim_unix = int(data.get("last_idle_claim_unix", int(Time.get_unix_time_from_system())))
+	if last_idle_claim_unix <= 0:
+		last_idle_claim_unix = int(Time.get_unix_time_from_system())
+
+	daily_quest_date = str(data.get("daily_quest_date", Time.get_date_string_from_system()))
+	var q_prog: Variant = data.get("daily_quest_progress", {})
+	daily_quest_progress = q_prog.duplicate(true) if q_prog is Dictionary else {}
+	var q_claim: Variant = data.get("daily_quest_claimed", {})
+	daily_quest_claimed = q_claim.duplicate(true) if q_claim is Dictionary else {}
+
+	daily_milestone_claimed.clear()
+	var m_claimed: Variant = data.get("daily_milestone_claimed", [])
+	if m_claimed is Array:
+		for v: Variant in m_claimed:
+			daily_milestone_claimed.append(int(v))
+
+	redeemed_codes.clear()
+	var r_codes: Variant = data.get("redeemed_codes", [])
+	if r_codes is Array:
+		for c: Variant in r_codes:
+			redeemed_codes.append(str(c).strip_edges().to_upper())
+
+	next_equipment_seq = maxi(1, int(data.get("next_equipment_seq", 1)))
+
+	# Phòng trường hợp save rỗng tướng
+	if owned_heroes.is_empty():
+		init_new_game()
+		return
+
+	emit_all_signals()

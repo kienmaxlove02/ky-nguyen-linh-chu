@@ -1,0 +1,93 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/components/gift_code_popup.gd" id="1_script"]
+
+[node name="GiftCodePopup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.8)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.82, 0.36, 1)
+theme_override_font_sizes/font_size = 25
+text = "MÃ PHẦN THƯỞNG (GIFT CODE)"
+
+[node name="CloseBtn" type="Button" parent="Center/Panel/VBox/Header"]
+custom_minimum_size = Vector2(90, 44)
+layout_mode = 2
+text = "Đóng"
+
+[node name="InputRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CodeInput" type="LineEdit" parent="Center/Panel/VBox/InputRow"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+placeholder_text = "Nhập mã (VD: LINHCHU2026)..."
+
+[node name="RedeemBtn" type="Button" parent="Center/Panel/VBox/InputRow"]
+custom_minimum_size = Vector2(140, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.6, 1)
+theme_override_font_sizes/font_size = 20
+text = "Đổi Mã"
+
+[node name="FeedbackLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = ""
+autowrap_mode = 3
+
+[node name="HintPanel" type="PanelContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="HintLabel" type="Label" parent="Center/Panel/VBox/HintPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.84, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "Danh sách mã..."
+autowrap_mode = 3
+
+[node name="HistoryLabel" type="Label" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+text = "Mã đã nhận: Chưa có."
+autowrap_mode = 3

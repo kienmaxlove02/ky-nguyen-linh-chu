@@ -1,0 +1,136 @@
+{
+    "ranks":  [
+                  {
+                      "id":  "rank_1",
+                      "name":  "Sắt II",
+                      "min_points":  800,
+                      "season_exp":  600,
+                      "season_gems":  200,
+                      "season_tickets":  0,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  250,
+                      "win_gems":  20
+                  },
+                  {
+                      "id":  "rank_2",
+                      "name":  "Sắt I",
+                      "min_points":  950,
+                      "season_exp":  675,
+                      "season_gems":  200,
+                      "season_tickets":  0,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  330,
+                      "win_gems":  25
+                  },
+                  {
+                      "id":  "rank_3",
+                      "name":  "Đồng",
+                      "min_points":  1100,
+                      "season_exp":  825,
+                      "season_gems":  200,
+                      "season_tickets":  0,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  410,
+                      "win_gems":  30
+                  },
+                  {
+                      "id":  "rank_4",
+                      "name":  "Bạc",
+                      "min_points":  1250,
+                      "season_exp":  1238,
+                      "season_gems":  240,
+                      "season_tickets":  0,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  490,
+                      "win_gems":  35
+                  },
+                  {
+                      "id":  "rank_5",
+                      "name":  "Vàng",
+                      "min_points":  1400,
+                      "season_exp":  1800,
+                      "season_gems":  280,
+                      "season_tickets":  0,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  570,
+                      "win_gems":  40
+                  },
+                  {
+                      "id":  "rank_6",
+                      "name":  "Bạch Kim",
+                      "min_points":  1550,
+                      "season_exp":  2250,
+                      "season_gems":  320,
+                      "season_tickets":  0,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  650,
+                      "win_gems":  45
+                  },
+                  {
+                      "id":  "rank_7",
+                      "name":  "Kim Cương",
+                      "min_points":  1700,
+                      "season_exp":  2850,
+                      "season_gems":  340,
+                      "season_tickets":  1,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  730,
+                      "win_gems":  50
+                  },
+                  {
+                      "id":  "rank_8",
+                      "name":  "Cao Thủ",
+                      "min_points":  1850,
+                      "season_exp":  4350,
+                      "season_gems":  360,
+                      "season_tickets":  2,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  810,
+                      "win_gems":  55
+                  },
+                  {
+                      "id":  "rank_9",
+                      "name":  "Thách Đấu",
+                      "min_points":  2000,
+                      "season_exp":  5400,
+                      "season_gems":  400,
+                      "season_tickets":  3,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  890,
+                      "win_gems":  60
+                  },
+                  {
+                      "id":  "rank_10",
+                      "name":  "Chuyên Gia",
+                      "min_points":  2150,
+                      "season_exp":  6300,
+                      "season_gems":  480,
+                      "season_tickets":  5,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  970,
+                      "win_gems":  65
+                  },
+                  {
+                      "id":  "rank_11",
+                      "name":  "Huyền Thoại",
+                      "min_points":  2300,
+                      "season_exp":  7950,
+                      "season_gems":  580,
+                      "season_tickets":  10,
+                      "win_points":  25,
+                      "lose_points":  -12,
+                      "win_gold":  1050,
+                      "win_gems":  70
+                  }
+              ]
+}

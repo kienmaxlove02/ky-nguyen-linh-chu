@@ -1,0 +1,40 @@
+{
+    "max_star":  6,
+    "rules":  [
+                  {
+                      "from_star":  1,
+                      "to_star":  2,
+                      "dupe_cost":  1,
+                      "gold_cost":  500,
+                      "max_level":  60
+                  },
+                  {
+                      "from_star":  2,
+                      "to_star":  3,
+                      "dupe_cost":  1,
+                      "gold_cost":  1000,
+                      "max_level":  80
+                  },
+                  {
+                      "from_star":  3,
+                      "to_star":  4,
+                      "dupe_cost":  2,
+                      "gold_cost":  1500,
+                      "max_level":  100
+                  },
+                  {
+                      "from_star":  4,
+                      "to_star":  5,
+                      "dupe_cost":  2,
+                      "gold_cost":  2000,
+                      "max_level":  120
+                  },
+                  {
+                      "from_star":  5,
+                      "to_star":  6,
+                      "dupe_cost":  3,
+                      "gold_cost":  3000,
+                      "max_level":  140
+                  }
+              ]
+}

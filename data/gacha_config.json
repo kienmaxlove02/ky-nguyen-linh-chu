@@ -1,0 +1,13 @@
+{
+  "single_gem_cost": 200,
+  "ten_gem_cost": 1800,
+  "single_ticket_cost": 1,
+  "ten_ticket_cost": 10,
+  "pity_ssr_limit": 60,
+  "rates": {
+    "R": 0.75,
+    "SR": 0.21,
+    "SSR": 0.04
+  },
+  "ten_pull_guarantee_min_rarity": "SR"
+}

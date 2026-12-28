@@ -1,0 +1,1508 @@
+{
+    "floors":  [
+                   {
+                       "floor":  1,
+                       "name":  "Tầng 1 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.75,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_fire_04",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.75,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.75,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  490,
+                       "reward_exp":  255,
+                       "reward_gems":  43,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  2,
+                       "name":  "Tầng 2 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_09",
+                                           "level":  2,
+                                           "star":  1,
+                                           "scale":  0.78,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_water_04",
+                                           "level":  2,
+                                           "star":  1,
+                                           "scale":  0.78,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_water_06",
+                                           "level":  2,
+                                           "star":  1,
+                                           "scale":  0.78,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  630,
+                       "reward_exp":  330,
+                       "reward_gems":  46,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  3,
+                       "name":  "Tầng 3 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_08",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_wind_04",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_wind_07",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_wind_10",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  770,
+                       "reward_exp":  405,
+                       "reward_gems":  49,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  4,
+                       "name":  "Tầng 4 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_wind_09",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.85,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_earth_08",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.85,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_earth_06",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.85,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_07",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.85,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  910,
+                       "reward_exp":  480,
+                       "reward_gems":  52,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  5,
+                       "name":  "Tầng 5 • Thủ Hộ Linh Tháp (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  10,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  7,
+                                           "star":  1,
+                                           "scale":  0.88,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  7,
+                                           "star":  1,
+                                           "scale":  0.88,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  7,
+                                           "star":  1,
+                                           "scale":  0.88,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  1550,
+                       "reward_exp":  805,
+                       "reward_gems":  225,
+                       "reward_tickets":  1,
+                       "reward_equip":  "eq_weapon_r2"
+                   },
+                   {
+                       "floor":  6,
+                       "name":  "Tầng 6 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  0.91,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  0.91,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  0.91,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_fire_07",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  0.91,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_fire_10",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  0.91,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  1190,
+                       "reward_exp":  630,
+                       "reward_gems":  58,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  7,
+                       "name":  "Tầng 7 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_08",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  0.94,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_fire_09",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  0.94,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_water_06",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  0.94,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_water_07",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  0.94,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_water_09",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  0.94,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  1330,
+                       "reward_exp":  705,
+                       "reward_gems":  61,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  8,
+                       "name":  "Tầng 8 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_05",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_water_08",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_wind_07",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_wind_10",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_03",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  1470,
+                       "reward_exp":  780,
+                       "reward_gems":  64,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  9,
+                       "name":  "Tầng 9 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_wind_08",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_wind_09",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_earth_06",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_earth_07",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_11",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  1610,
+                       "reward_exp":  855,
+                       "reward_gems":  67,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  10,
+                       "name":  "Tầng 10 • Thủ Hộ Linh Tháp (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  17,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_earth_10",
+                                           "level":  14,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  14,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  14,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  14,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2250,
+                       "reward_exp":  1180,
+                       "reward_gems":  250,
+                       "reward_tickets":  2,
+                       "reward_equip":  "eq_armor_sr"
+                   },
+                   {
+                       "floor":  11,
+                       "name":  "Tầng 11 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  15,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  15,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  15,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_fire_07",
+                                           "level":  15,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_fire_10",
+                                           "level":  15,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  1890,
+                       "reward_exp":  1005,
+                       "reward_gems":  73,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  12,
+                       "name":  "Tầng 12 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_06",
+                                           "level":  16,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_fire_08",
+                                           "level":  16,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_water_06",
+                                           "level":  16,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_water_07",
+                                           "level":  16,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_water_09",
+                                           "level":  16,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2030,
+                       "reward_exp":  1080,
+                       "reward_gems":  76,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  13,
+                       "name":  "Tầng 13 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_03",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_water_05",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_wind_07",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_wind_10",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_03",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2170,
+                       "reward_exp":  1155,
+                       "reward_gems":  79,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  14,
+                       "name":  "Tầng 14 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_wind_04",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.17,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_wind_08",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.17,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_earth_06",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.17,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_earth_07",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.17,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_11",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.17,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2310,
+                       "reward_exp":  1230,
+                       "reward_gems":  82,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  15,
+                       "name":  "Tầng 15 • Thủ Hộ Linh Tháp (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  24,
+                                           "star":  4,
+                                           "scale":  1.38,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_earth_09",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2950,
+                       "reward_exp":  1555,
+                       "reward_gems":  275,
+                       "reward_tickets":  1,
+                       "reward_equip":  "eq_helm_sr2"
+                   },
+                   {
+                       "floor":  16,
+                       "name":  "Tầng 16 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.23,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.23,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.23,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_fire_07",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.23,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_fire_10",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.23,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2590,
+                       "reward_exp":  1380,
+                       "reward_gems":  88,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  17,
+                       "name":  "Tầng 17 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  23,
+                                           "star":  3,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_fire_06",
+                                           "level":  23,
+                                           "star":  3,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_water_06",
+                                           "level":  23,
+                                           "star":  3,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_water_07",
+                                           "level":  23,
+                                           "star":  3,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_water_09",
+                                           "level":  23,
+                                           "star":  3,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2730,
+                       "reward_exp":  1455,
+                       "reward_gems":  91,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  18,
+                       "name":  "Tầng 18 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_09",
+                                           "level":  25,
+                                           "star":  3,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_water_03",
+                                           "level":  25,
+                                           "star":  3,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_wind_07",
+                                           "level":  25,
+                                           "star":  3,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_wind_10",
+                                           "level":  25,
+                                           "star":  3,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_03",
+                                           "level":  25,
+                                           "star":  3,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  2870,
+                       "reward_exp":  1530,
+                       "reward_gems":  94,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  19,
+                       "name":  "Tầng 19 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_08",
+                                           "level":  26,
+                                           "star":  3,
+                                           "scale":  1.33,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_wind_04",
+                                           "level":  26,
+                                           "star":  3,
+                                           "scale":  1.33,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_earth_06",
+                                           "level":  26,
+                                           "star":  3,
+                                           "scale":  1.33,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_earth_07",
+                                           "level":  26,
+                                           "star":  3,
+                                           "scale":  1.33,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_11",
+                                           "level":  26,
+                                           "star":  3,
+                                           "scale":  1.33,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3010,
+                       "reward_exp":  1605,
+                       "reward_gems":  97,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  20,
+                       "name":  "Tầng 20 • Thủ Hộ Linh Tháp (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_07",
+                                           "level":  31,
+                                           "star":  5,
+                                           "scale":  1.56,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_earth_08",
+                                           "level":  28,
+                                           "star":  4,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  28,
+                                           "star":  4,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  28,
+                                           "star":  4,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  28,
+                                           "star":  4,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3650,
+                       "reward_exp":  1930,
+                       "reward_gems":  300,
+                       "reward_tickets":  2,
+                       "reward_equip":  "eq_boots_ssr"
+                   },
+                   {
+                       "floor":  21,
+                       "name":  "Tầng 21 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_earth_10",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.39,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.39,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.39,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_fire_07",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.39,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_fire_10",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.39,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3290,
+                       "reward_exp":  1755,
+                       "reward_gems":  103,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  22,
+                       "name":  "Tầng 22 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.42,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.42,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_water_06",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.42,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_water_07",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.42,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_water_09",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.42,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3430,
+                       "reward_exp":  1830,
+                       "reward_gems":  106,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  23,
+                       "name":  "Tầng 23 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_08",
+                                           "level":  32,
+                                           "star":  4,
+                                           "scale":  1.46,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_fire_09",
+                                           "level":  32,
+                                           "star":  4,
+                                           "scale":  1.46,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_wind_07",
+                                           "level":  32,
+                                           "star":  4,
+                                           "scale":  1.46,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_wind_10",
+                                           "level":  32,
+                                           "star":  4,
+                                           "scale":  1.46,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_03",
+                                           "level":  32,
+                                           "star":  4,
+                                           "scale":  1.46,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3570,
+                       "reward_exp":  1905,
+                       "reward_gems":  109,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  24,
+                       "name":  "Tầng 24 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_05",
+                                           "level":  33,
+                                           "star":  4,
+                                           "scale":  1.49,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_water_08",
+                                           "level":  33,
+                                           "star":  4,
+                                           "scale":  1.49,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_earth_06",
+                                           "level":  33,
+                                           "star":  4,
+                                           "scale":  1.49,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_earth_07",
+                                           "level":  33,
+                                           "star":  4,
+                                           "scale":  1.49,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_11",
+                                           "level":  33,
+                                           "star":  4,
+                                           "scale":  1.49,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3710,
+                       "reward_exp":  1980,
+                       "reward_gems":  112,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  25,
+                       "name":  "Tầng 25 • Thủ Hộ Linh Tháp (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_11",
+                                           "level":  38,
+                                           "star":  5,
+                                           "scale":  1.75,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_wind_09",
+                                           "level":  35,
+                                           "star":  4,
+                                           "scale":  1.52,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  35,
+                                           "star":  4,
+                                           "scale":  1.52,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  35,
+                                           "star":  4,
+                                           "scale":  1.52,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  35,
+                                           "star":  4,
+                                           "scale":  1.52,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  4350,
+                       "reward_exp":  2305,
+                       "reward_gems":  325,
+                       "reward_tickets":  1,
+                       "reward_equip":  "eq_armor_ssr"
+                   },
+                   {
+                       "floor":  26,
+                       "name":  "Tầng 26 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_earth_09",
+                                           "level":  36,
+                                           "star":  5,
+                                           "scale":  1.55,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_earth_10",
+                                           "level":  36,
+                                           "star":  5,
+                                           "scale":  1.55,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_fire_05",
+                                           "level":  36,
+                                           "star":  5,
+                                           "scale":  1.55,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_fire_07",
+                                           "level":  36,
+                                           "star":  5,
+                                           "scale":  1.55,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_fire_10",
+                                           "level":  36,
+                                           "star":  5,
+                                           "scale":  1.55,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  3990,
+                       "reward_exp":  2130,
+                       "reward_gems":  118,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  27,
+                       "name":  "Tầng 27 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  37,
+                                           "star":  5,
+                                           "scale":  1.58,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  37,
+                                           "star":  5,
+                                           "scale":  1.58,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_water_06",
+                                           "level":  37,
+                                           "star":  5,
+                                           "scale":  1.58,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_water_07",
+                                           "level":  37,
+                                           "star":  5,
+                                           "scale":  1.58,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_water_09",
+                                           "level":  37,
+                                           "star":  5,
+                                           "scale":  1.58,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  4130,
+                       "reward_exp":  2205,
+                       "reward_gems":  121,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  28,
+                       "name":  "Tầng 28 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_fire_06",
+                                           "level":  39,
+                                           "star":  5,
+                                           "scale":  1.62,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_fire_08",
+                                           "level":  39,
+                                           "star":  5,
+                                           "scale":  1.62,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_wind_07",
+                                           "level":  39,
+                                           "star":  5,
+                                           "scale":  1.62,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_wind_10",
+                                           "level":  39,
+                                           "star":  5,
+                                           "scale":  1.62,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_03",
+                                           "level":  39,
+                                           "star":  5,
+                                           "scale":  1.62,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  4270,
+                       "reward_exp":  2280,
+                       "reward_gems":  124,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  29,
+                       "name":  "Tầng 29 • Thử Thách Linh Giới",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_03",
+                                           "level":  40,
+                                           "star":  5,
+                                           "scale":  1.65,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_water_05",
+                                           "level":  40,
+                                           "star":  5,
+                                           "scale":  1.65,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_earth_06",
+                                           "level":  40,
+                                           "star":  5,
+                                           "scale":  1.65,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_earth_07",
+                                           "level":  40,
+                                           "star":  5,
+                                           "scale":  1.65,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_earth_11",
+                                           "level":  40,
+                                           "star":  5,
+                                           "scale":  1.65,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  4410,
+                       "reward_exp":  2355,
+                       "reward_gems":  127,
+                       "reward_tickets":  0,
+                       "reward_equip":  ""
+                   },
+                   {
+                       "floor":  30,
+                       "name":  "Tầng 30 • Thủ Hộ Linh Tháp (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_water_05",
+                                           "level":  45,
+                                           "star":  6,
+                                           "scale":  1.93,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_wind_08",
+                                           "level":  42,
+                                           "star":  5,
+                                           "scale":  1.68,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  42,
+                                           "star":  5,
+                                           "scale":  1.68,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  42,
+                                           "star":  5,
+                                           "scale":  1.68,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  42,
+                                           "star":  5,
+                                           "scale":  1.68,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "reward_gold":  5050,
+                       "reward_exp":  2680,
+                       "reward_gems":  350,
+                       "reward_tickets":  2,
+                       "reward_equip":  "eq_weapon_ssr2"
+                   }
+               ]
+}

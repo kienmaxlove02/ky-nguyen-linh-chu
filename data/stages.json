@@ -1,0 +1,1628 @@
+{
+    "stages":  [
+                   {
+                       "id":  1,
+                       "code":  "1-1",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Cửa Ngõ Rừng Mây",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.65,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.65,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.65,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  390,
+                       "first_clear_exp":  195,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  92,
+                       "repeat_exp":  47
+                   },
+                   {
+                       "id":  2,
+                       "code":  "1-2",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Lối Mòn Phong Linh",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.75,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.75,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_moc_linh",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.75,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  500,
+                       "first_clear_exp":  250,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  114,
+                       "repeat_exp":  59
+                   },
+                   {
+                       "id":  3,
+                       "code":  "1-3",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Suối Bạc Sương Mù",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  1,
+                                           "star":  1,
+                                           "scale":  0.82,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  610,
+                       "first_clear_exp":  305,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  136,
+                       "repeat_exp":  71
+                   },
+                   {
+                       "id":  4,
+                       "code":  "1-4",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Bãi Đá Phục Kích",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  3,
+                                           "star":  1,
+                                           "scale":  0.9,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  3,
+                                           "star":  1,
+                                           "scale":  0.9,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  3,
+                                           "star":  1,
+                                           "scale":  0.9,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_moc_linh",
+                                           "level":  3,
+                                           "star":  1,
+                                           "scale":  0.9,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  720,
+                       "first_clear_exp":  360,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  158,
+                       "repeat_exp":  83
+                   },
+                   {
+                       "id":  5,
+                       "code":  "1-5",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Thủ Lĩnh Thạch Trụ (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  6,
+                                           "star":  2,
+                                           "scale":  1.12,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.95,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_moc_linh",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.95,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  4,
+                                           "star":  1,
+                                           "scale":  0.95,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1180,
+                       "first_clear_exp":  595,
+                       "first_clear_gems":  150,
+                       "first_clear_tickets":  1,
+                       "repeat_gold":  180,
+                       "repeat_exp":  95
+                   },
+                   {
+                       "id":  6,
+                       "code":  "1-6",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Rừng Trúc Dạ Ảnh",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_moc_linh",
+                                           "level":  5,
+                                           "star":  1,
+                                           "scale":  0.98,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  940,
+                       "first_clear_exp":  470,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  202,
+                       "repeat_exp":  107
+                   },
+                   {
+                       "id":  7,
+                       "code":  "1-7",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Đồi Hỏa Dương",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  6,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  6,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  6,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  6,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  6,
+                                           "star":  2,
+                                           "scale":  1.01,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1050,
+                       "first_clear_exp":  525,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  224,
+                       "repeat_exp":  119
+                   },
+                   {
+                       "id":  8,
+                       "code":  "1-8",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Thác Nguyệt Ảnh",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  7,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  7,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  7,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  7,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  7,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1160,
+                       "first_clear_exp":  580,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  246,
+                       "repeat_exp":  131
+                   },
+                   {
+                       "id":  9,
+                       "code":  "1-9",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Cổng Cổ Mộc",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  8,
+                                           "star":  2,
+                                           "scale":  1.07,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1270,
+                       "first_clear_exp":  635,
+                       "first_clear_gems":  60,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  268,
+                       "repeat_exp":  143
+                   },
+                   {
+                       "id":  10,
+                       "code":  "1-10",
+                       "chapter":  1,
+                       "chapter_name":  "Chương 1: Rừng Mây Khởi Nguyên",
+                       "name":  "Phượng Hỏa Đàn (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  11,
+                                           "star":  3,
+                                           "scale":  1.3,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  9,
+                                           "star":  2,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1730,
+                       "first_clear_exp":  870,
+                       "first_clear_gems":  300,
+                       "first_clear_tickets":  2,
+                       "repeat_gold":  290,
+                       "repeat_exp":  155
+                   },
+                   {
+                       "id":  11,
+                       "code":  "2-1",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Vách Đá Đỏ",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  10,
+                                           "star":  2,
+                                           "scale":  1.02,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  10,
+                                           "star":  2,
+                                           "scale":  1.02,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  10,
+                                           "star":  2,
+                                           "scale":  1.02,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  10,
+                                           "star":  2,
+                                           "scale":  1.02,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  10,
+                                           "star":  2,
+                                           "scale":  1.02,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1490,
+                       "first_clear_exp":  745,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  312,
+                       "repeat_exp":  167
+                   },
+                   {
+                       "id":  12,
+                       "code":  "2-2",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Đèo Gió Xoáy",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  11,
+                                           "star":  2,
+                                           "scale":  1.04,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1600,
+                       "first_clear_exp":  800,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  334,
+                       "repeat_exp":  179
+                   },
+                   {
+                       "id":  13,
+                       "code":  "2-3",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Hầm Mỏ Huyền Thạch",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.06,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.06,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.06,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.06,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  12,
+                                           "star":  2,
+                                           "scale":  1.06,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1710,
+                       "first_clear_exp":  855,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  356,
+                       "repeat_exp":  191
+                   },
+                   {
+                       "id":  14,
+                       "code":  "2-4",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Cầu Đứt Sông Hàn",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  13,
+                                           "star":  2,
+                                           "scale":  1.08,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  13,
+                                           "star":  2,
+                                           "scale":  1.08,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  13,
+                                           "star":  2,
+                                           "scale":  1.08,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  13,
+                                           "star":  2,
+                                           "scale":  1.08,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  13,
+                                           "star":  2,
+                                           "scale":  1.08,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  1820,
+                       "first_clear_exp":  910,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  378,
+                       "repeat_exp":  203
+                   },
+                   {
+                       "id":  15,
+                       "code":  "2-5",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Ưng Nhãn Đỉnh (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  16,
+                                           "star":  4,
+                                           "scale":  1.3,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  14,
+                                           "star":  3,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  14,
+                                           "star":  3,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  14,
+                                           "star":  3,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  14,
+                                           "star":  3,
+                                           "scale":  1.1,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2280,
+                       "first_clear_exp":  1145,
+                       "first_clear_gems":  150,
+                       "first_clear_tickets":  1,
+                       "repeat_gold":  400,
+                       "repeat_exp":  215
+                   },
+                   {
+                       "id":  16,
+                       "code":  "2-6",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Thung Lũng Dị Biến",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  15,
+                                           "star":  3,
+                                           "scale":  1.12,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  15,
+                                           "star":  3,
+                                           "scale":  1.12,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  15,
+                                           "star":  3,
+                                           "scale":  1.12,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  15,
+                                           "star":  3,
+                                           "scale":  1.12,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  15,
+                                           "star":  3,
+                                           "scale":  1.12,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2040,
+                       "first_clear_exp":  1020,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  422,
+                       "repeat_exp":  227
+                   },
+                   {
+                       "id":  17,
+                       "code":  "2-7",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Bức Tường Nham Thạch",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  16,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  16,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_hoa_cung",
+                                           "level":  16,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  16,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  16,
+                                           "star":  3,
+                                           "scale":  1.14,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2150,
+                       "first_clear_exp":  1075,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  444,
+                       "repeat_exp":  239
+                   },
+                   {
+                       "id":  18,
+                       "code":  "2-8",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Đầm Sương Lạnh",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  17,
+                                           "star":  3,
+                                           "scale":  1.16,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  17,
+                                           "star":  3,
+                                           "scale":  1.16,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  17,
+                                           "star":  3,
+                                           "scale":  1.16,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  17,
+                                           "star":  3,
+                                           "scale":  1.16,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  17,
+                                           "star":  3,
+                                           "scale":  1.16,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2260,
+                       "first_clear_exp":  1130,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  466,
+                       "repeat_exp":  251
+                   },
+                   {
+                       "id":  19,
+                       "code":  "2-9",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Thành Cổ Đổ Nát",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.18,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.18,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.18,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.18,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  18,
+                                           "star":  3,
+                                           "scale":  1.18,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2370,
+                       "first_clear_exp":  1185,
+                       "first_clear_gems":  70,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  488,
+                       "repeat_exp":  263
+                   },
+                   {
+                       "id":  20,
+                       "code":  "2-10",
+                       "chapter":  2,
+                       "chapter_name":  "Chương 2: Hẻm Núi Huyền Thạch",
+                       "name":  "Dạ Phong Đao Điện (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  21,
+                                           "star":  4,
+                                           "scale":  1.42,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  19,
+                                           "star":  3,
+                                           "scale":  1.2,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2830,
+                       "first_clear_exp":  1420,
+                       "first_clear_gems":  300,
+                       "first_clear_tickets":  2,
+                       "repeat_gold":  510,
+                       "repeat_exp":  275
+                   },
+                   {
+                       "id":  21,
+                       "code":  "3-1",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Rìa Khe Nứt",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.22,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.22,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.22,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.22,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  21,
+                                           "star":  3,
+                                           "scale":  1.22,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2590,
+                       "first_clear_exp":  1295,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  532,
+                       "repeat_exp":  287
+                   },
+                   {
+                       "id":  22,
+                       "code":  "3-2",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Biển Lửa Nguyên Sơ",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_am_dinh",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.24,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.24,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.24,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.24,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  22,
+                                           "star":  3,
+                                           "scale":  1.24,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2700,
+                       "first_clear_exp":  1350,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  554,
+                       "repeat_exp":  299
+                   },
+                   {
+                       "id":  23,
+                       "code":  "3-3",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Vòng Xoáy Lôi Phong",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  24,
+                                           "star":  4,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  24,
+                                           "star":  4,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  24,
+                                           "star":  4,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  24,
+                                           "star":  4,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  24,
+                                           "star":  4,
+                                           "scale":  1.26,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2810,
+                       "first_clear_exp":  1405,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  576,
+                       "repeat_exp":  311
+                   },
+                   {
+                       "id":  24,
+                       "code":  "3-4",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Hàn Tinh Phế Tích",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  25,
+                                           "star":  4,
+                                           "scale":  1.28,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  25,
+                                           "star":  4,
+                                           "scale":  1.28,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  25,
+                                           "star":  4,
+                                           "scale":  1.28,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  25,
+                                           "star":  4,
+                                           "scale":  1.28,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  25,
+                                           "star":  4,
+                                           "scale":  1.28,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  2920,
+                       "first_clear_exp":  1460,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  598,
+                       "repeat_exp":  323
+                   },
+                   {
+                       "id":  25,
+                       "code":  "3-5",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Băng Cung Tinh Tú (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  29,
+                                           "star":  5,
+                                           "scale":  1.53,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  27,
+                                           "star":  4,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  27,
+                                           "star":  4,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  27,
+                                           "star":  4,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  27,
+                                           "star":  4,
+                                           "scale":  1.3,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  3380,
+                       "first_clear_exp":  1695,
+                       "first_clear_gems":  150,
+                       "first_clear_tickets":  1,
+                       "repeat_gold":  620,
+                       "repeat_exp":  335
+                   },
+                   {
+                       "id":  26,
+                       "code":  "3-6",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Hành Lang Linh Hồn",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.32,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.32,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.32,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.32,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  29,
+                                           "star":  4,
+                                           "scale":  1.32,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  3140,
+                       "first_clear_exp":  1570,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  642,
+                       "repeat_exp":  347
+                   },
+                   {
+                       "id":  27,
+                       "code":  "3-7",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Đài Tế Hỏa Diễm",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.34,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.34,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.34,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.34,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  30,
+                                           "star":  4,
+                                           "scale":  1.34,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  3250,
+                       "first_clear_exp":  1625,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  664,
+                       "repeat_exp":  359
+                   },
+                   {
+                       "id":  28,
+                       "code":  "3-8",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Cổng Trời Vân Khung",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  32,
+                                           "star":  5,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  32,
+                                           "star":  5,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_thien_bang",
+                                           "level":  32,
+                                           "star":  5,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  32,
+                                           "star":  5,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  32,
+                                           "star":  5,
+                                           "scale":  1.36,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  3360,
+                       "first_clear_exp":  1680,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  686,
+                       "repeat_exp":  371
+                   },
+                   {
+                       "id":  29,
+                       "code":  "3-9",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Ngai Vàng Sụp Đổ",
+                       "is_boss":  false,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  33,
+                                           "star":  5,
+                                           "scale":  1.38,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  33,
+                                           "star":  5,
+                                           "scale":  1.38,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_lien_tiem",
+                                           "level":  33,
+                                           "star":  5,
+                                           "scale":  1.38,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  33,
+                                           "star":  5,
+                                           "scale":  1.38,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  33,
+                                           "star":  5,
+                                           "scale":  1.38,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  3470,
+                       "first_clear_exp":  1735,
+                       "first_clear_gems":  80,
+                       "first_clear_tickets":  0,
+                       "repeat_gold":  708,
+                       "repeat_exp":  383
+                   },
+                   {
+                       "id":  30,
+                       "code":  "3-10",
+                       "chapter":  3,
+                       "chapter_name":  "Chương 3: Khe Nứt Vân Khung",
+                       "name":  "Linh Chủ Xích Viêm (Boss)",
+                       "is_boss":  true,
+                       "enemies":  [
+                                       {
+                                           "slot":  0,
+                                           "hero_id":  "hero_viem_long",
+                                           "level":  37,
+                                           "star":  6,
+                                           "scale":  1.65,
+                                           "is_boss":  true
+                                       },
+                                       {
+                                           "slot":  1,
+                                           "hero_id":  "hero_thach_ve",
+                                           "level":  35,
+                                           "star":  5,
+                                           "scale":  1.4,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  2,
+                                           "hero_id":  "hero_linh_nguyet",
+                                           "level":  35,
+                                           "star":  5,
+                                           "scale":  1.4,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  3,
+                                           "hero_id":  "hero_xich_phap",
+                                           "level":  35,
+                                           "star":  5,
+                                           "scale":  1.4,
+                                           "is_boss":  false
+                                       },
+                                       {
+                                           "slot":  4,
+                                           "hero_id":  "hero_anh_vu",
+                                           "level":  35,
+                                           "star":  5,
+                                           "scale":  1.4,
+                                           "is_boss":  false
+                                       }
+                                   ],
+                       "first_clear_gold":  3930,
+                       "first_clear_exp":  1970,
+                       "first_clear_gems":  300,
+                       "first_clear_tickets":  2,
+                       "repeat_gold":  730,
+                       "repeat_exp":  395
+                   }
+               ]
+}

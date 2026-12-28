@@ -1,0 +1,117 @@
+extends Control
+
+signal arena_closed
+signal arena_battle_requested(opponent: Dictionary)
+
+var _opponents: Array[Dictionary] = []
+
+@onready var header_panel: PanelContainer = $VBox/HeaderPanel
+@onready var back_btn: Button = $VBox/HeaderPanel/Row/BackBtn
+@onready var rank_panel: PanelContainer = $VBox/RankPanel
+@onready var rank_label: Label = $VBox/RankPanel/VBox/RankLabel
+@onready var refresh_btn: Button = $VBox/RankPanel/VBox/RefreshBtn
+@onready var list_panel: PanelContainer = $VBox/ListPanel
+@onready var opp_vbox: VBoxContainer = $VBox/ListPanel/Scroll/OppVBox
+
+
+func _ready() -> void:
+	UiThemeHelper.apply_dark_hud_panel(header_panel, 10)
+	UiThemeHelper.apply_dark_hud_panel(rank_panel, 12)
+	UiThemeHelper.apply_parchment_panel(list_panel, 10)
+	UiThemeHelper.apply_bronze_button(back_btn)
+	UiThemeHelper.apply_bronze_button(refresh_btn)
+
+	back_btn.pressed.connect(func() -> void: arena_closed.emit())
+	refresh_btn.pressed.connect(_roll_opponents)
+	GameState.modes_progress_changed.connect(refresh_ui)
+	GameState.state_loaded.connect(refresh_ui)
+
+	_roll_opponents()
+
+
+func _roll_opponents() -> void:
+	_opponents = ArenaSystem.generate_ai_opponents()
+	refresh_ui()
+
+
+func refresh_ui() -> void:
+	var rinfo: Dictionary = ArenaSystem.get_rank_info(GameState.arena_points)
+	var next_pts: int = int(rinfo["next_points"])
+	var next_str: String = "Mốc thăng hạng kế tiếp: %d điểm" % next_pts if next_pts > 0 else "ĐÃ ĐẠT HẠNG CAO NHẤT: HUYỀN THOẠI!"
+	rank_label.text = (
+		"Hạng hiện tại: [%s]  •  Điểm: %d\n"
+		+ "%s\n"
+		+ "Thưởng mỗi trận thắng: +%d Vàng | +%d Ngọc | +120 EXP  (Đội ta: %d LC)"
+	) % [
+		str(rinfo["name"]),
+		GameState.arena_points,
+		next_str,
+		int(rinfo["win_gold"]),
+		int(rinfo["win_gems"]),
+		GameState.get_formation_power(),
+	]
+
+	for c: Node in opp_vbox.get_children():
+		c.queue_free()
+
+	for opp: Dictionary in _opponents:
+		opp_vbox.add_child(_build_opponent_card(opp))
+
+
+func _build_opponent_card(opp: Dictionary) -> PanelContainer:
+	var card: PanelContainer = PanelContainer.new()
+	UiThemeHelper.apply_parchment_card(card, 12)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	card.add_child(vbox)
+
+	var top_row: HBoxContainer = HBoxContainer.new()
+	vbox.add_child(top_row)
+
+	var name_lbl: Label = Label.new()
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.text = "%s  [%s]" % [str(opp["name"]), str(opp["tier_label"])]
+	name_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	name_lbl.add_theme_font_size_override("font_size", 20)
+	top_row.add_child(name_lbl)
+
+	var pts_lbl: Label = Label.new()
+	pts_lbl.text = "Điểm: %d (+%d)" % [int(opp["points"]), int(opp["win_points"])]
+	pts_lbl.add_theme_color_override("font_color", Color(0.64, 0.24, 0.14, 1.0))
+	pts_lbl.add_theme_font_size_override("font_size", 16)
+	top_row.add_child(pts_lbl)
+
+	var power_lbl: Label = Label.new()
+	power_lbl.text = "Lực Chiến AI: %d" % int(opp["power"])
+	power_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+	power_lbl.add_theme_font_size_override("font_size", 16)
+	vbox.add_child(power_lbl)
+
+	var names: Array[String] = []
+	var raw_roster: Variant = opp.get("roster", [])
+	if raw_roster is Array:
+		for raw_e: Variant in raw_roster:
+			if raw_e is Dictionary:
+				var def: HeroDefinition = GameState.get_hero_definition(str(raw_e.get("hero_id", "")))
+				if def != null:
+					names.append("%s (%s Lv.%d)" % [def.name, GameEnums.element_to_vi(def.element), int(raw_e.get("level", 1))])
+
+	var team_lbl: Label = Label.new()
+	team_lbl.text = "Đội AI: " + ", ".join(names)
+	team_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	team_lbl.add_theme_font_size_override("font_size", 14)
+	team_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(team_lbl)
+
+	var fight_btn: Button = Button.new()
+	fight_btn.custom_minimum_size = Vector2(0, 48)
+	fight_btn.add_theme_font_size_override("font_size", 18)
+	fight_btn.text = "THÁCH ĐẤU %s" % str(opp["name"]).to_upper()
+	fight_btn.disabled = GameState.get_formation_power() <= 0
+	UiThemeHelper.apply_teal_cta(fight_btn)
+	var opp_copy: Dictionary = opp.duplicate(true)
+	fight_btn.pressed.connect(func() -> void: arena_battle_requested.emit(opp_copy))
+	vbox.add_child(fight_btn)
+
+	return card

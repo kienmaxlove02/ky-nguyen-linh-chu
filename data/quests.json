@@ -1,0 +1,99 @@
+{
+  "daily_quests": [
+    {
+      "id": "q_campaign",
+      "title": "Chinh Phục Chiến Dịch",
+      "description": "Chiến thắng 2 trận Chiến Dịch bất kỳ.",
+      "target": 2,
+      "points": 20,
+      "gold": 500,
+      "exp_stone": 250,
+      "gems": 50,
+      "tickets": 0
+    },
+    {
+      "id": "q_idle",
+      "title": "Thu Hoạch Treo Máy",
+      "description": "Nhận thưởng Rương Treo Máy 1 lần.",
+      "target": 1,
+      "points": 20,
+      "gold": 400,
+      "exp_stone": 250,
+      "gems": 40,
+      "tickets": 0
+    },
+    {
+      "id": "q_upgrade",
+      "title": "Bồi Dưỡng Linh Tướng",
+      "description": "Lên cấp hoặc Nâng sao Linh Tướng 2 lần.",
+      "target": 2,
+      "points": 20,
+      "gold": 350,
+      "exp_stone": 400,
+      "gems": 50,
+      "tickets": 0
+    },
+    {
+      "id": "q_summon",
+      "title": "Gọi Hồn Linh Tướng",
+      "description": "Thực hiện Triệu Hồi 1 lần (x1 hoặc x10).",
+      "target": 1,
+      "points": 20,
+      "gold": 300,
+      "exp_stone": 200,
+      "gems": 80,
+      "tickets": 0
+    },
+    {
+      "id": "q_tower",
+      "title": "Leo Tháp Linh Giới",
+      "description": "Vượt 1 tầng Tháp Linh Giới.",
+      "target": 1,
+      "points": 20,
+      "gold": 600,
+      "exp_stone": 300,
+      "gems": 60,
+      "tickets": 0
+    },
+    {
+      "id": "q_arena",
+      "title": "Luận Võ Đấu Trường",
+      "description": "Hoàn thành 1 trận Đấu Trường AI (thắng hoặc thua).",
+      "target": 1,
+      "points": 20,
+      "gold": 600,
+      "exp_stone": 300,
+      "gems": 60,
+      "tickets": 0
+    }
+  ],
+  "milestones": [
+    {
+      "points": 40,
+      "title": "Rương Đồng (40đ)",
+      "gold": 1000,
+      "exp_stone": 500,
+      "gems": 100,
+      "tickets": 0,
+      "equip_id": ""
+    },
+    {
+      "points": 80,
+      "title": "Rương Bạc (80đ)",
+      "gold": 2000,
+      "exp_stone": 1000,
+      "gems": 200,
+      "tickets": 1,
+      "equip_id": ""
+    },
+    {
+      "points": 100,
+      "title": "Rương Vàng (100đ)",
+      "gold": 3500,
+      "exp_stone": 1500,
+      "gems": 400,
+      "tickets": 2,
+      "equip_id": "eq_weapon_sr"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "gift_codes": [
+    {
+      "code": "LINHCHU2026",
+      "title": "Quà Khai Mở Kỷ Nguyên",
+      "gold": 3000,
+      "exp_stone": 1500,
+      "gems": 600,
+      "summon_tickets": 3,
+      "equipments": [],
+      "hero_dupes": {}
+    },
+    {
+      "code": "TANTHU",
+      "title": "Hành Trang Tân Thủ",
+      "gold": 2000,
+      "exp_stone": 1200,
+      "gems": 300,
+      "summon_tickets": 1,
+      "equipments": ["eq_weapon_sr", "eq_armor_sr"],
+      "hero_dupes": {}
+    },
+    {
+      "code": "VANKHUNG",
+      "title": "Lộc Trời Vân Khung",
+      "gold": 1500,
+      "exp_stone": 800,
+      "gems": 500,
+      "summon_tickets": 2,
+      "equipments": ["eq_boots_sr"],
+      "hero_dupes": {}
+    },
+    {
+      "code": "NANGSAO",
+      "title": "Quà Thử Nghiệm Nâng Sao",
+      "gold": 2500,
+      "exp_stone": 0,
+      "gems": 200,
+      "summon_tickets": 0,
+      "equipments": [],
+      "hero_dupes": {
+        "hero_thach_ve": 2,
+        "hero_hoa_cung": 2
+      }
+    },
+    {
+      "code": "LINHCHUSSR",
+      "title": "Bảo Rương Chí Tôn",
+      "gold": 5000,
+      "exp_stone": 2500,
+      "gems": 1200,
+      "summon_tickets": 5,
+      "equipments": ["eq_weapon_ssr"],
+      "hero_dupes": {}
+    }
+  ]
+}
