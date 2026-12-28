@@ -1,5 +1,6 @@
 extends Control
 
+@onready var popup_panel: PanelContainer = $Center/Panel
 @onready var close_btn: Button = $Center/Panel/VBox/Header/CloseBtn
 @onready var code_input: LineEdit = $Center/Panel/VBox/InputRow/CodeInput
 @onready var redeem_btn: Button = $Center/Panel/VBox/InputRow/RedeemBtn
@@ -10,6 +11,8 @@ extends Control
 
 func _ready() -> void:
 	visible = false
+	UiThemeHelper.apply_bronze_button(close_btn)
+	UiThemeHelper.apply_teal_cta(redeem_btn)
 	close_btn.pressed.connect(func() -> void: visible = false)
 	redeem_btn.pressed.connect(_on_redeem_pressed)
 	code_input.text_submitted.connect(func(_t: String) -> void: _on_redeem_pressed())
@@ -19,8 +22,8 @@ func open_popup() -> void:
 	code_input.text = ""
 	feedback_label.text = "Nhập mã phần thưởng và bấm 'Đổi Mã' (không phân biệt hoa/thường)."
 	feedback_label.add_theme_color_override("font_color", Color(0.8, 0.86, 0.95, 1.0))
-	visible = true
 	_refresh_lists()
+	UiThemeHelper.pop_in_popup(self, popup_panel)
 	code_input.grab_focus()
 
 

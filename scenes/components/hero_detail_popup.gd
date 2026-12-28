@@ -52,7 +52,16 @@ func _ready() -> void:
 	UiThemeHelper.apply_bronze_button(auto_equip_btn)
 	UiThemeHelper.apply_teal_cta(star_up_btn)
 	UiThemeHelper.apply_bronze_button(rune_cycle_btn)
-	UiThemeHelper.apply_parchment_panel(star_panel, 10)
+	UiThemeHelper.apply_bronze_button(weapon_btn)
+	UiThemeHelper.apply_bronze_button(armor_btn)
+	UiThemeHelper.apply_bronze_button(helm_btn)
+	UiThemeHelper.apply_bronze_button(boots_btn)
+	UiThemeHelper.apply_parchment_panel(star_panel, 8)
+	UiThemeHelper.apply_dark_hud_panel($RootHBox/RightCol/SetPanel, 8)
+	UiThemeHelper.apply_dark_hud_panel(rune_panel, 8)
+	UiThemeHelper.apply_dark_hud_panel($RootHBox/LeftCol/StatsPanel, 10)
+	UiThemeHelper.apply_dark_hud_panel($RootHBox/LeftCol/SkillPanel, 10)
+	equip_picker.z_index = 60
 	star_title_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	star_cost_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
 
@@ -82,8 +91,8 @@ func show_hero_in_list(hero_id: String, id_list: Array[String]) -> void:
 		_hero_cycle_list = [hero_id]
 	current_hero_id = hero_id
 	feedback_label.text = ""
-	visible = true
 	refresh()
+	UiThemeHelper.pop_in_popup(self, $RootHBox)
 
 
 func _step_hero(delta_idx: int) -> void:
@@ -111,6 +120,7 @@ func refresh() -> void:
 	elem_backdrop.set_backdrop("element", bg_key, el_col)
 
 	showcase_sil.setup(def.id, def.element, def.hero_class, def.rarity, false)
+	showcase_sil.set_idle_animation(true)
 	name_label.text = "%s (%s)" % [def.name, GameEnums.rarity_to_string(def.rarity)]
 	name_label.add_theme_color_override("font_color", GameEnums.rarity_color(def.rarity))
 
@@ -175,6 +185,7 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 		level_cost_label.text = "Lên Lv.%d: %d Vàng  |  %d Đá EXP" % [inst.level + 1, int(lv_check["gold_cost"]), int(lv_check["exp_cost"])]
 		level_up_btn.disabled = not bool(lv_check["ok"])
 		level_up5_btn.disabled = not bool(lv_check["ok"])
+	UiThemeHelper.set_red_dot(level_up_btn, not level_up_btn.disabled, 14.0, -3.0, 3.0)
 
 	var st_check: Dictionary = UpgradeSystem.can_star_up(current_hero_id)
 	if inst.star >= HeroInstance.MAX_STAR:
@@ -187,11 +198,19 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 		]
 		star_up_btn.text = "Nâng %d★ → %d★" % [inst.star, inst.star + 1]
 		star_up_btn.disabled = not bool(st_check["ok"])
+	UiThemeHelper.set_red_dot(star_up_btn, not star_up_btn.disabled, 15.0, -4.0, 3.0)
 
 	_apply_slot_button(weapon_btn, inst, GameEnums.EquipSlot.WEAPON)
 	_apply_slot_button(armor_btn, inst, GameEnums.EquipSlot.ARMOR)
 	_apply_slot_button(helm_btn, inst, GameEnums.EquipSlot.HELM)
 	_apply_slot_button(boots_btn, inst, GameEnums.EquipSlot.BOOTS)
+
+	var has_open_gear: bool = false
+	for sl: GameEnums.EquipSlot in [GameEnums.EquipSlot.WEAPON, GameEnums.EquipSlot.ARMOR, GameEnums.EquipSlot.HELM, GameEnums.EquipSlot.BOOTS]:
+		if inst.get_equipped_uid(sl).is_empty() and not GameState.get_unequipped_for_slot(sl).is_empty():
+			has_open_gear = true
+			break
+	UiThemeHelper.set_red_dot(auto_equip_btn, has_open_gear, 14.0, -3.0, 3.0)
 
 	# Cập nhật ô Cổ Ngữ (Rune)
 	if inst.rune_id.is_empty() or not GameState.rune_defs.has(inst.rune_id):
@@ -246,12 +265,33 @@ func _on_level_up(times: int) -> void:
 	var res: Dictionary = UpgradeSystem.level_up_hero(current_hero_id, times)
 	_set_feedback(str(res["message"]), bool(res["ok"]))
 	refresh()
+	if bool(res["ok"]):
+		_play_upgrade_pulse()
 
 
 func _on_star_up() -> void:
 	var res: Dictionary = UpgradeSystem.star_up_hero(current_hero_id)
 	_set_feedback(str(res["message"]), bool(res["ok"]))
 	refresh()
+	if bool(res["ok"]):
+		_play_upgrade_pulse()
+
+
+func _play_upgrade_pulse() -> void:
+	if not is_inside_tree():
+		return
+	var def: HeroDefinition = GameState.get_hero_definition(current_hero_id)
+	var el_col: Color = GameEnums.element_color(def.element) if def != null else Color(1.0, 0.85, 0.35, 1.0)
+	showcase_sil.pivot_offset = showcase_sil.size * 0.5
+	showcase_sil.set_skill_glow(1.0, el_col)
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(showcase_sil, "scale", Vector2(1.12, 1.12), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().set_parallel(true)
+	tw.tween_property(showcase_sil, "scale", Vector2.ONE, 0.18)
+	tw.tween_method(func(v: float) -> void:
+		showcase_sil.set_skill_glow(v, el_col)
+	, 1.0, 0.0, 0.36)
 
 
 func _on_unequip_all() -> void:

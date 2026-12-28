@@ -108,6 +108,8 @@ func refresh_ui() -> void:
 		GameState.owned_heroes.size(),
 		GameState.hero_defs.size(),
 	]
+	var can_pull_any: bool = GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost()
+	UiThemeHelper.set_red_dot(summon_btn, can_pull_any, 20.0, -8.0, 8.0)
 
 	var rank_info: Dictionary = ArenaSystem.get_rank_info(GameState.arena_points)
 	arena_btn.text = "⚔ ĐẤU TRƯỜNG AI\nHạng: %s\nĐiểm: %d" % [
@@ -164,15 +166,14 @@ func _refresh_idle_chest() -> void:
 	var p: Dictionary = IdleManager.preview_rewards()
 	var elapsed_str: String = IdleManager.format_duration(int(p["elapsed_sec"]))
 	var has_loot: bool = int(p["gold"]) > 0 or int(p["equip_rolls"]) > 0
-	var badge: String = " (!)" if has_loot else ""
 	idle_btn.icon = GameState.get_ui_icon("idle_chest_open" if has_loot else "idle_chest_closed")
 	idle_btn.expand_icon = true
-	idle_btn.text = "RƯƠNG TREO MÁY%s\n%s / 12:00:00\n+%d Vàng | +%d EXP" % [
-		badge,
+	idle_btn.text = "RƯƠNG TREO MÁY\n%s / 12:00:00\n+%d Vàng | +%d EXP" % [
 		elapsed_str,
 		int(p["gold"]),
 		int(p["exp_stone"]),
 	]
+	UiThemeHelper.set_red_dot(idle_btn, has_loot, 20.0, -8.0, 8.0)
 
 
 func _on_prev_stage_pressed() -> void:

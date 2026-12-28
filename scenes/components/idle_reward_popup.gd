@@ -1,5 +1,6 @@
 extends Control
 
+@onready var popup_panel: PanelContainer = $Center/Panel
 @onready var close_btn: Button = $Center/Panel/VBox/Header/CloseBtn
 @onready var stage_label: Label = $Center/Panel/VBox/StageLabel
 @onready var progress_bar: ProgressBar = $Center/Panel/VBox/ProgressBar
@@ -16,6 +17,11 @@ var _tick_accum: float = 0.0
 
 func _ready() -> void:
 	visible = false
+	UiThemeHelper.apply_teal_cta(claim_btn)
+	UiThemeHelper.apply_bronze_button(close_btn)
+	UiThemeHelper.apply_bronze_button(sim_1h_btn)
+	UiThemeHelper.apply_bronze_button(sim_6h_btn)
+	UiThemeHelper.apply_bronze_button(sim_12h_btn)
 	close_btn.pressed.connect(func() -> void: visible = false)
 	claim_btn.pressed.connect(_on_claim_pressed)
 	sim_1h_btn.pressed.connect(func() -> void: _simulate_hours(1))
@@ -34,8 +40,8 @@ func _process(delta: float) -> void:
 
 func open_popup() -> void:
 	result_label.text = ""
-	visible = true
 	refresh()
+	UiThemeHelper.pop_in_popup(self, popup_panel)
 
 
 func refresh() -> void:

@@ -201,14 +201,122 @@ layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
+[node name="SkipFlipBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/BtnRow"]
+visible = false
+custom_minimum_size = Vector2(180, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Bỏ qua lật"
+
 [node name="AgainBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/BtnRow"]
-custom_minimum_size = Vector2(240, 50)
+custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Quay Tiếp"
 
 [node name="CloseResultBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/BtnRow"]
-custom_minimum_size = Vector2(200, 50)
+custom_minimum_size = Vector2(200, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Đóng"
+
+[node name="SummonAnimOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AnimBg" type="ColorRect" parent="SummonAnimOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.02, 0.06, 0.94)
+
+[node name="CenterWrap" type="CenterContainer" parent="SummonAnimOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CircleStage" type="Control" parent="SummonAnimOverlay/CenterWrap"]
+custom_minimum_size = Vector2(420, 420)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LightPillar" type="TextureRect" parent="SummonAnimOverlay/CenterWrap/CircleStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="MagicRing" type="TextureRect" parent="SummonAnimOverlay/CenterWrap/CircleStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="MagicOrb" type="TextureRect" parent="SummonAnimOverlay/CenterWrap/CircleStage"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.24
+anchor_top = 0.24
+anchor_right = 0.76
+anchor_bottom = 0.76
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="RarityFlash" type="ColorRect" parent="SummonAnimOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.85, 0.3, 0)
+
+[node name="RevealLabel" type="Label" parent="SummonAnimOverlay"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.76
+anchor_right = 0.9
+anchor_bottom = 0.88
+theme_override_colors/font_color = Color(1, 0.94, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.02, 0.04, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "✦ KÍCH HOẠT TRẬN PHÁP TRIỆU HỒI ✦"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SkipAnimBtn" type="Button" parent="SummonAnimOverlay"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.84
+anchor_top = 0.05
+anchor_right = 0.97
+anchor_bottom = 0.13
+custom_minimum_size = Vector2(130, 52)
+theme_override_font_sizes/font_size = 18
+text = "Bỏ qua ⏭"

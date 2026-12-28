@@ -5,6 +5,7 @@ signal equipment_changed
 var _hero_id: String = ""
 var _slot: GameEnums.EquipSlot = GameEnums.EquipSlot.WEAPON
 
+@onready var popup_panel: PanelContainer = $Center/Panel
 @onready var title_label: Label = $Center/Panel/VBox/Header/TitleLabel
 @onready var close_btn: Button = $Center/Panel/VBox/Header/CloseBtn
 @onready var unequip_btn: Button = $Center/Panel/VBox/UnequipBtn
@@ -14,6 +15,8 @@ var _slot: GameEnums.EquipSlot = GameEnums.EquipSlot.WEAPON
 
 func _ready() -> void:
 	visible = false
+	UiThemeHelper.apply_bronze_button(close_btn)
+	UiThemeHelper.apply_bronze_button(unequip_btn)
 	close_btn.pressed.connect(func() -> void: visible = false)
 	unequip_btn.pressed.connect(_on_unequip_pressed)
 
@@ -21,8 +24,8 @@ func _ready() -> void:
 func open_for(hero_id: String, slot: GameEnums.EquipSlot) -> void:
 	_hero_id = hero_id
 	_slot = slot
-	visible = true
 	_refresh()
+	UiThemeHelper.pop_in_popup(self, popup_panel)
 
 
 func _refresh() -> void:

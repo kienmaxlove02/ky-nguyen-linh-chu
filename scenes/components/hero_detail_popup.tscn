@@ -217,32 +217,32 @@ text = ""
 horizontal_alignment = 1
 
 [node name="RightCol" type="VBoxContainer" parent="RootHBox"]
-custom_minimum_size = Vector2(236, 0)
+custom_minimum_size = Vector2(264, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="StarPanel" type="PanelContainer" parent="RootHBox/RightCol"]
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/StarPanel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="StarTitle" type="Label" parent="RootHBox/RightCol/StarPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "TIẾN HÓA SAO"
 horizontal_alignment = 1
 
 [node name="StarCostLabel" type="Label" parent="RootHBox/RightCol/StarPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Bản sao..."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="StarUpBtn" type="Button" parent="RootHBox/RightCol/StarPanel/VBox"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Nâng Sao"
@@ -253,19 +253,19 @@ size_flags_vertical = 3
 
 [node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/SetPanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="SetTitle" type="Label" parent="RootHBox/RightCol/SetPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.4, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "BỘ TRANG BỊ (SET BONUS)"
 horizontal_alignment = 1
 
 [node name="SetInfoLabel" type="Label" parent="RootHBox/RightCol/SetPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.96, 0.74, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "..."
 autowrap_mode = 3
 
@@ -274,12 +274,12 @@ layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="RootHBox/RightCol/RunePanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="RuneHeader" type="Label" parent="RootHBox/RightCol/RunePanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "CỔ NGỮ (RUNE)"
 horizontal_alignment = 1
 
@@ -288,7 +288,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="RuneIcon" type="TextureRect" parent="RootHBox/RightCol/RunePanel/VBox/RuneRow"]
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
 size_flags_vertical = 4
 expand_mode = 1
@@ -297,14 +297,14 @@ stretch_mode = 5
 [node name="RuneLabel" type="Label" parent="RootHBox/RightCol/RunePanel/VBox/RuneRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Chưa gắn Cổ Ngữ"
 autowrap_mode = 3
 
 [node name="RuneCycleBtn" type="Button" parent="RootHBox/RightCol/RunePanel/VBox"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Đổi Cổ Ngữ (8 loại)"
 
 [node name="EquipPickerPopup" parent="." instance=ExtResource("4_picker")]

@@ -7,6 +7,7 @@ var _element_filter: int = -1
 var _sort_mode: int = 0 # 0 = LC, 1 = Cấp, 2 = Bậc
 var _visible_hero_ids: Array[String] = []
 
+@onready var root_hbox: HBoxContainer = $RootHBox
 @onready var main_panel: PanelContainer = $RootHBox/MainParchment
 @onready var owned_btn: Button = $RootHBox/LeftRibbon/OwnedBtn
 @onready var all_btn: Button = $RootHBox/LeftRibbon/AllBtn
@@ -38,7 +39,14 @@ func _ready() -> void:
 
 	GameState.heroes_changed.connect(refresh_list)
 	GameState.state_loaded.connect(refresh_list)
+	detail_popup.z_index = 50
+	detail_popup.visibility_changed.connect(_on_detail_visibility_changed)
 	refresh_list()
+
+
+func _on_detail_visibility_changed() -> void:
+	if root_hbox != null and detail_popup != null:
+		root_hbox.visible = not detail_popup.visible
 
 
 func _set_mode(only_owned: bool) -> void:

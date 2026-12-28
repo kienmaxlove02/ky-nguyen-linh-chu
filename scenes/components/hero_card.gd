@@ -34,17 +34,22 @@ func setup(hero_def: HeroDefinition, hero_inst: HeroInstance, stats: StatCalcula
 	silhouette.setup(hero_def.id, hero_def.element, hero_def.hero_class, hero_def.rarity, false)
 	name_label.text = hero_def.name
 
+	UiThemeHelper.apply_rarity_frame(select_button, hero_def.rarity, 6.0)
+
 	if hero_inst != null:
 		lv_label.text = "Lv.%d" % hero_inst.level
 		lv_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72, 1.0))
 		var dup: String = " (+%d)" % hero_inst.dupes if hero_inst.dupes > 0 else ""
 		stars_label.text = "%s  LC:%d%s" % ["★".repeat(hero_inst.star), stats.power, dup]
 		stars_label.add_theme_color_override("font_color", Color(0.98, 0.84, 0.32, 1.0))
+		var star_ready: bool = bool(UpgradeSystem.can_star_up(hero_def.id).get("ok", false))
+		UiThemeHelper.set_red_dot(select_button, star_ready, 16.0, -2.0, 2.0)
 	else:
 		lv_label.text = "Khóa"
 		lv_label.add_theme_color_override("font_color", Color(0.65, 0.62, 0.58, 1.0))
 		stars_label.text = "%s  %s" % ["★".repeat(GameEnums.rarity_base_star(hero_def.rarity)), GameEnums.class_badge(hero_def.hero_class)]
 		stars_label.add_theme_color_override("font_color", Color(0.72, 0.68, 0.62, 1.0))
+		UiThemeHelper.set_red_dot(select_button, false)
 
 
 func _on_select_pressed() -> void:

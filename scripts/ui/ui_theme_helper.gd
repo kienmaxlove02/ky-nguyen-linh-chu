@@ -15,6 +15,9 @@ const COL_TEAL_PRESS: Color = Color(0.10, 0.48, 0.46, 1.0)
 const COL_BRONZE_BTN: Color = Color(0.68, 0.50, 0.24, 1.0)
 const COL_BRONZE_HOVER: Color = Color(0.78, 0.59, 0.30, 1.0)
 
+const RED_DOT_NODE_NAME: String = "_ContractRedDot"
+const RARITY_FRAME_NODE_NAME: String = "_ContractRarityFrame"
+
 
 static func make_panel_style(bg: Color, border: Color, radius: int = 12, border_w: int = 2, pad: int = 12) -> StyleBoxFlat:
 	var s: StyleBoxFlat = StyleBoxFlat.new()
@@ -32,6 +35,73 @@ static func make_panel_style(bg: Color, border: Color, radius: int = 12, border_
 	return s
 
 
+static func make_9slice_style(tex: Texture2D, margin_h: float, margin_v: float, pad_h: float, pad_v: float, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var s: StyleBoxTexture = StyleBoxTexture.new()
+	s.texture = tex
+	s.texture_margin_left = margin_h
+	s.texture_margin_right = margin_h
+	s.texture_margin_top = margin_v
+	s.texture_margin_bottom = margin_v
+	s.content_margin_left = pad_h
+	s.content_margin_right = pad_h
+	s.content_margin_top = pad_v
+	s.content_margin_bottom = pad_v
+	s.modulate_color = tint
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	return s
+
+
+static func apply_press_bounce(btn: BaseButton) -> void:
+	if btn == null or btn.has_meta("_press_bounce_wired"):
+		return
+	btn.set_meta("_press_bounce_wired", true)
+	btn.button_down.connect(func() -> void:
+		if not is_instance_valid(btn) or btn.disabled or not btn.is_inside_tree():
+			return
+		var tree: SceneTree = btn.get_tree()
+		if tree != null:
+			var am: Node = tree.root.get_node_or_null("AudioManager")
+			if am != null and am.has_method("play_click"):
+				am.call("play_click")
+		btn.pivot_offset = btn.size * 0.5
+		var prev: Tween = btn.get_meta("_press_tw", null) as Tween
+		if prev != null and prev.is_valid():
+			prev.kill()
+		var tw: Tween = btn.create_tween()
+		btn.set_meta("_press_tw", tw)
+		tw.tween_property(btn, "scale", Vector2(0.94, 0.94), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	)
+	var release_fn: Callable = func() -> void:
+		if not is_instance_valid(btn) or not btn.is_inside_tree():
+			return
+		btn.pivot_offset = btn.size * 0.5
+		var prev: Tween = btn.get_meta("_press_tw", null) as Tween
+		if prev != null and prev.is_valid():
+			prev.kill()
+		var tw: Tween = btn.create_tween()
+		btn.set_meta("_press_tw", tw)
+		tw.tween_property(btn, "scale", Vector2.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	btn.button_up.connect(release_fn)
+	btn.mouse_exited.connect(release_fn)
+
+
+static func pop_in_popup(overlay: Control, content_panel: Control = null) -> void:
+	if overlay == null:
+		return
+	overlay.visible = true
+	if not overlay.is_inside_tree():
+		return
+	overlay.modulate.a = 0.0
+	var tw: Tween = overlay.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(overlay, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if content_panel != null:
+		content_panel.pivot_offset = content_panel.size * 0.5
+		content_panel.scale = Vector2(0.88, 0.88)
+		tw.tween_property(content_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 static func apply_building_button(btn: Button, accent: Color) -> void:
 	var bg_n: Color = Color(accent.r * 0.24 + 0.08, accent.g * 0.24 + 0.06, accent.b * 0.24 + 0.05, 0.94)
 	var bg_h: Color = bg_n.lightened(0.14)
@@ -40,6 +110,7 @@ static func apply_building_button(btn: Button, accent: Color) -> void:
 	btn.add_theme_stylebox_override("pressed", make_panel_style(bg_n.darkened(0.15), Color(1.0, 0.84, 0.36, 1.0), 16, 3, 10))
 	btn.add_theme_stylebox_override("focus", make_panel_style(bg_h, Color(1.0, 0.90, 0.48, 1.0), 16, 3, 10))
 	btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88, 1.0))
+	apply_press_bounce(btn)
 
 
 static func apply_parchment_panel(panel: PanelContainer, pad: int = 12) -> void:
@@ -57,24 +128,112 @@ static func apply_parchment_card(panel: PanelContainer, pad: int = 10) -> void:
 
 
 static func apply_dark_hud_panel(panel: PanelContainer, pad: int = 10) -> void:
-	panel.add_theme_stylebox_override(
-		"panel",
-		make_panel_style(COL_DARK_WOOD, COL_GOLD_BORDER, 10, 2, pad)
-	)
+	var tex: Texture2D = AssetContract.get_ui_texture("panel_dark")
+	if tex != null:
+		panel.add_theme_stylebox_override(
+			"panel",
+			make_9slice_style(tex, 24.0, 16.0, float(pad + 6), float(pad), Color.WHITE)
+		)
+	else:
+		panel.add_theme_stylebox_override(
+			"panel",
+			make_panel_style(COL_DARK_WOOD, COL_GOLD_BORDER, 10, 2, pad)
+		)
 
 
 static func apply_teal_cta(btn: Button) -> void:
-	btn.add_theme_stylebox_override("normal", make_panel_style(COL_TEAL_TOP, Color(0.95, 0.88, 0.66, 1.0), 10, 2, 10))
-	btn.add_theme_stylebox_override("hover", make_panel_style(COL_TEAL_HOVER, Color(1.0, 0.94, 0.72, 1.0), 10, 2, 10))
-	btn.add_theme_stylebox_override("pressed", make_panel_style(COL_TEAL_PRESS, Color(0.98, 0.86, 0.50, 1.0), 10, 2, 10))
-	btn.add_theme_stylebox_override("focus", make_panel_style(COL_TEAL_HOVER, Color(1.0, 0.94, 0.72, 1.0), 10, 2, 10))
+	var tex: Texture2D = AssetContract.get_ui_texture("btn_primary")
+	var compact: bool = btn.custom_minimum_size.x > 0.0 and btn.custom_minimum_size.x < 110.0
+	var mh: float = 16.0 if compact else 28.0
+	var mv: float = 14.0 if compact else 20.0
+	var ph: float = 8.0 if compact else 14.0
+	var pv: float = 6.0 if compact else 10.0
+	if tex != null:
+		btn.add_theme_stylebox_override("normal", make_9slice_style(tex, mh, mv, ph, pv, Color.WHITE))
+		btn.add_theme_stylebox_override("hover", make_9slice_style(tex, mh, mv, ph, pv, Color(1.10, 1.10, 1.06, 1.0)))
+		btn.add_theme_stylebox_override("pressed", make_9slice_style(tex, mh, mv, ph, pv, Color(0.84, 0.84, 0.84, 1.0)))
+		btn.add_theme_stylebox_override("focus", make_9slice_style(tex, mh, mv, ph, pv, Color(1.06, 1.06, 1.02, 1.0)))
+		btn.add_theme_stylebox_override("disabled", make_9slice_style(tex, mh, mv, ph, pv, Color(0.55, 0.55, 0.55, 0.78)))
+	else:
+		btn.add_theme_stylebox_override("normal", make_panel_style(COL_TEAL_TOP, Color(0.95, 0.88, 0.66, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("hover", make_panel_style(COL_TEAL_HOVER, Color(1.0, 0.94, 0.72, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("pressed", make_panel_style(COL_TEAL_PRESS, Color(0.98, 0.86, 0.50, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("focus", make_panel_style(COL_TEAL_HOVER, Color(1.0, 0.94, 0.72, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("disabled", make_panel_style(Color(0.24, 0.34, 0.34, 0.75), Color(0.58, 0.54, 0.45, 0.75), 10, 2, int(pv)))
 	btn.add_theme_color_override("font_color", Color(1.0, 0.99, 0.96, 1.0))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.85, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.75, 0.75, 0.75, 0.82))
+	apply_press_bounce(btn)
 
 
 static func apply_bronze_button(btn: Button) -> void:
-	btn.add_theme_stylebox_override("normal", make_panel_style(COL_BRONZE_BTN, Color(0.92, 0.80, 0.54, 1.0), 10, 2, 8))
-	btn.add_theme_stylebox_override("hover", make_panel_style(COL_BRONZE_HOVER, Color(1.0, 0.88, 0.60, 1.0), 10, 2, 8))
-	btn.add_theme_stylebox_override("pressed", make_panel_style(Color(0.52, 0.37, 0.16, 1.0), Color(0.98, 0.86, 0.50, 1.0), 10, 2, 8))
-	btn.add_theme_stylebox_override("focus", make_panel_style(COL_BRONZE_HOVER, Color(1.0, 0.88, 0.60, 1.0), 10, 2, 8))
+	var tex: Texture2D = AssetContract.get_ui_texture("btn_secondary")
+	var compact: bool = btn.custom_minimum_size.x > 0.0 and btn.custom_minimum_size.x < 110.0
+	var mh: float = 16.0 if compact else 28.0
+	var mv: float = 14.0 if compact else 18.0
+	var ph: float = 8.0 if compact else 12.0
+	var pv: float = 6.0 if compact else 8.0
+	if tex != null:
+		btn.add_theme_stylebox_override("normal", make_9slice_style(tex, mh, mv, ph, pv, Color.WHITE))
+		btn.add_theme_stylebox_override("hover", make_9slice_style(tex, mh, mv, ph, pv, Color(1.10, 1.08, 1.04, 1.0)))
+		btn.add_theme_stylebox_override("pressed", make_9slice_style(tex, mh, mv, ph, pv, Color(0.84, 0.82, 0.80, 1.0)))
+		btn.add_theme_stylebox_override("focus", make_9slice_style(tex, mh, mv, ph, pv, Color(1.06, 1.05, 1.02, 1.0)))
+		btn.add_theme_stylebox_override("disabled", make_9slice_style(tex, mh, mv, ph, pv, Color(0.55, 0.55, 0.55, 0.78)))
+	else:
+		btn.add_theme_stylebox_override("normal", make_panel_style(COL_BRONZE_BTN, Color(0.92, 0.80, 0.54, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("hover", make_panel_style(COL_BRONZE_HOVER, Color(1.0, 0.88, 0.60, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("pressed", make_panel_style(Color(0.52, 0.37, 0.16, 1.0), Color(0.98, 0.86, 0.50, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("focus", make_panel_style(COL_BRONZE_HOVER, Color(1.0, 0.88, 0.60, 1.0), 10, 2, int(pv)))
+		btn.add_theme_stylebox_override("disabled", make_panel_style(Color(0.36, 0.30, 0.22, 0.75), Color(0.55, 0.48, 0.38, 0.75), 10, 2, int(pv)))
 	btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.75, 0.72, 0.68, 0.82))
+	apply_press_bounce(btn)
+
+
+static func set_red_dot(target: Control, show_dot: bool, dot_size: float = 16.0, offset_x: float = -3.0, offset_y: float = 3.0) -> void:
+	if target == null:
+		return
+	var dot: TextureRect = target.get_node_or_null(RED_DOT_NODE_NAME) as TextureRect
+	if not show_dot:
+		if dot != null:
+			dot.visible = false
+		return
+	if dot == null:
+		dot = TextureRect.new()
+		dot.name = RED_DOT_NODE_NAME
+		dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		dot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		target.add_child(dot)
+	dot.texture = AssetContract.get_red_dot_texture()
+	dot.offset_left = offset_x - dot_size
+	dot.offset_right = offset_x
+	dot.offset_top = offset_y
+	dot.offset_bottom = offset_y + dot_size
+	dot.visible = true
+
+
+static func apply_rarity_frame(target: Control, rarity: GameEnums.Rarity, bleed: float = 0.0) -> void:
+	if target == null:
+		return
+	var tex: Texture2D = AssetContract.get_rarity_frame(rarity)
+	var frame: TextureRect = target.get_node_or_null(RARITY_FRAME_NODE_NAME) as TextureRect
+	if tex == null:
+		if frame != null:
+			frame.visible = false
+		return
+	if frame == null:
+		frame = TextureRect.new()
+		frame.name = RARITY_FRAME_NODE_NAME
+		frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame.stretch_mode = TextureRect.STRETCH_SCALE
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+		target.add_child(frame)
+	frame.offset_left = -bleed
+	frame.offset_right = bleed
+	frame.offset_top = -bleed
+	frame.offset_bottom = bleed
+	frame.texture = tex
+	frame.visible = true

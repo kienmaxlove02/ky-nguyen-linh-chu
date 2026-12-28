@@ -1,14 +1,24 @@
 extends Control
 
 signal battle_closed
+signal battle_shortcut_requested(tab_name: String)
 
 const UNIT_VIEW_SCENE: PackedScene = preload("res://scenes/components/battle_unit_view.tscn")
 
 var _speed_mult: float = 1.0
 var _playback_token: int = 0
 var _shake_tween: Tween = null
+var _zoom_tween: Tween = null
+var _flash_tween: Tween = null
+var _dimmer_tween: Tween = null
+var _cutin_tween: Tween = null
+var _hero_cutin_tween: Tween = null
+var _skill_tweens: Array[Tween] = []
+var _arena_origin_x: float = 0.0
+var _arena_origin_captured: bool = false
 var _battle_result: Dictionary = {}
 var _unit_views: Dictionary = {} # unit_id -> Control (BattleUnitView)
+var _unit_meta: Dictionary = {} # unit_id -> {hero_id, name, element, hero_class, rarity, team, target_type, effect_type}
 var _log_lines: Array[String] = []
 var _current_stage_id: int = 1
 var _custom_config: Dictionary = {}
@@ -22,6 +32,7 @@ var _is_campaign: bool = true
 @onready var title_label: Label = $MainVBox/HeaderPanel/HeaderRow/CenterBox/TitleLabel
 @onready var round_label: Label = $MainVBox/HeaderPanel/HeaderRow/CenterBox/RoundLabel
 @onready var elem_help_btn: Button = $MainVBox/HeaderPanel/HeaderRow/ElemHelpBtn
+@onready var audio_btn: Button = $MainVBox/HeaderPanel/HeaderRow/AudioBtn
 @onready var speed_btn: Button = $MainVBox/HeaderPanel/HeaderRow/SpeedBtn
 @onready var skip_btn: Button = $MainVBox/HeaderPanel/HeaderRow/SkipBtn
 @onready var retreat_btn: Button = $MainVBox/HeaderPanel/HeaderRow/RetreatBtn
@@ -29,13 +40,24 @@ var _is_campaign: bool = true
 @onready var arena_area: HBoxContainer = $MainVBox/ArenaArea
 @onready var player_back_col: VBoxContainer = $MainVBox/ArenaArea/PlayerBackCol
 @onready var player_front_col: VBoxContainer = $MainVBox/ArenaArea/PlayerFrontCol
-@onready var center_banner: PanelContainer = $MainVBox/ArenaArea/CenterSpacer/CenterBanner
-@onready var skill_banner_label: Label = $MainVBox/ArenaArea/CenterSpacer/CenterBanner/SkillBannerLabel
+@onready var center_banner: PanelContainer = $CenterBanner
+@onready var skill_banner_label: Label = $CenterBanner/SkillBannerLabel
+@onready var impact_flash: ColorRect = $ImpactFlash
 @onready var enemy_front_col: VBoxContainer = $MainVBox/ArenaArea/EnemyFrontCol
 @onready var enemy_back_col: VBoxContainer = $MainVBox/ArenaArea/EnemyBackCol
 
+@onready var bottom_bar: PanelContainer = $MainVBox/BottomBar
 @onready var aura_badge_label: Label = $MainVBox/BottomBar/Row/AuraBadgeLabel
 @onready var log_label: Label = $MainVBox/BottomBar/Row/LogLabel
+@onready var skill_dimmer: ColorRect = $SkillDimmer
+@onready var vfx_layer: BattleVfxLayer = $VfxLayer
+
+@onready var hero_cast_cut_in: Control = $HeroCastCutIn
+@onready var hero_cast_band: PanelContainer = $HeroCastCutIn/Band
+@onready var hero_cast_portrait: TextureRect = $HeroCastCutIn/Band/Row/CastPortrait
+@onready var hero_cast_hero_title: Label = $HeroCastCutIn/Band/Row/TextCol/HeroTitle
+@onready var hero_cast_skill_title: Label = $HeroCastCutIn/Band/Row/TextCol/SkillTitle
+
 @onready var elem_help_popup: PanelContainer = $ElemHelpPopup
 @onready var summoner_cut_in: Control = $SummonerCutIn
 @onready var cut_in_tex: TextureRect = $SummonerCutIn/CutInTex
@@ -45,7 +67,12 @@ var _is_campaign: bool = true
 @onready var result_panel: PanelContainer = $ResultOverlay/Center/Panel
 @onready var result_title: Label = $ResultOverlay/Center/Panel/VBox/ResultTitle
 @onready var result_detail: Label = $ResultOverlay/Center/Panel/VBox/ResultDetail
-@onready var reward_label: Label = $ResultOverlay/Center/Panel/VBox/RewardPanel/RewardLabel
+@onready var reward_panel: PanelContainer = $ResultOverlay/Center/Panel/VBox/RewardPanel
+@onready var reward_label: Label = $ResultOverlay/Center/Panel/VBox/RewardPanel/RewardVBox/RewardLabel
+@onready var reward_cards_row: HBoxContainer = $ResultOverlay/Center/Panel/VBox/RewardPanel/RewardVBox/RewardCardsRow
+@onready var defeat_shortcut_row: HBoxContainer = $ResultOverlay/Center/Panel/VBox/DefeatShortcutRow
+@onready var go_heroes_btn: Button = $ResultOverlay/Center/Panel/VBox/DefeatShortcutRow/GoHeroesBtn
+@onready var go_formation_btn: Button = $ResultOverlay/Center/Panel/VBox/DefeatShortcutRow/GoFormationBtn
 @onready var next_btn: Button = $ResultOverlay/Center/Panel/VBox/BtnRow/NextBtn
 @onready var retry_btn: Button = $ResultOverlay/Center/Panel/VBox/BtnRow/RetryBtn
 @onready var home_btn: Button = $ResultOverlay/Center/Panel/VBox/BtnRow/HomeBtn
@@ -56,11 +83,36 @@ func _ready() -> void:
 	summoner_portrait.texture = GameState.get_hero_portrait_texture("summoner_main")
 	cut_in_tex.texture = GameState.get_hero_portrait_texture("summoner_ult_cutin")
 	summoner_cut_in.visible = false
+	hero_cast_cut_in.visible = false
+	skill_dimmer.visible = false
+
+	# Phân tầng z_index: thường (0) < SkillDimmer (25) < tướng tung chiêu/lao tới (45) < VFX (60) < Flash/Banner (65) < CutIn (70+) < Result (90)
+	skill_dimmer.z_index = 25
+	vfx_layer.z_index = 60
+	impact_flash.z_index = 64
+	center_banner.z_index = 66
+	hero_cast_cut_in.z_index = 70
+	elem_help_popup.z_index = 75
+	summoner_cut_in.z_index = 80
+	result_overlay.z_index = 90
+
 	UiThemeHelper.apply_dark_hud_panel(header_panel, 8)
+	UiThemeHelper.apply_dark_hud_panel(bottom_bar, 6)
+	UiThemeHelper.apply_dark_hud_panel(center_banner, 8)
+	UiThemeHelper.apply_dark_hud_panel(elem_help_popup, 12)
+	UiThemeHelper.apply_bronze_button(elem_help_btn)
+	UiThemeHelper.apply_bronze_button(audio_btn)
+	UiThemeHelper.apply_bronze_button(speed_btn)
+	UiThemeHelper.apply_bronze_button(skip_btn)
+	UiThemeHelper.apply_bronze_button(retreat_btn)
+
 	UiThemeHelper.apply_parchment_panel(result_panel, 16)
+	UiThemeHelper.apply_dark_hud_panel(reward_panel, 10)
 	UiThemeHelper.apply_teal_cta(next_btn)
 	UiThemeHelper.apply_bronze_button(retry_btn)
 	UiThemeHelper.apply_bronze_button(home_btn)
+	UiThemeHelper.apply_bronze_button(go_heroes_btn)
+	UiThemeHelper.apply_bronze_button(go_formation_btn)
 
 	result_detail.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 
@@ -74,15 +126,55 @@ func _ready() -> void:
 	summoner_bar.add_theme_stylebox_override("fill", s_fill)
 
 	elem_help_btn.pressed.connect(func() -> void: elem_help_popup.visible = not elem_help_popup.visible)
+	audio_btn.pressed.connect(func() -> void: AudioManager.toggle_mute())
+	AudioManager.settings_changed.connect(_sync_battle_audio_btn)
+	_sync_battle_audio_btn()
 	speed_btn.pressed.connect(_on_speed_pressed)
 	skip_btn.pressed.connect(_on_skip_pressed)
 	retreat_btn.pressed.connect(_on_home_pressed)
 	next_btn.pressed.connect(_on_next_pressed)
 	retry_btn.pressed.connect(_on_retry_pressed)
 	home_btn.pressed.connect(_on_home_pressed)
+	go_heroes_btn.pressed.connect(func() -> void:
+		_playback_token += 1
+		_clear_overlays_and_vfx()
+		battle_shortcut_requested.emit("heroes")
+	)
+	go_formation_btn.pressed.connect(func() -> void:
+		_playback_token += 1
+		_clear_overlays_and_vfx()
+		battle_shortcut_requested.emit("formation")
+	)
 	result_overlay.visible = false
 	elem_help_popup.visible = false
 	_update_speed_button()
+	call_deferred("_capture_arena_origin")
+
+
+func _capture_arena_origin() -> void:
+	if arena_area != null:
+		_arena_origin_x = arena_area.position.x
+		_arena_origin_captured = true
+
+
+func _exit_tree() -> void:
+	if AudioManager != null and AudioManager.settings_changed.is_connected(_sync_battle_audio_btn):
+		AudioManager.settings_changed.disconnect(_sync_battle_audio_btn)
+
+
+func _sync_battle_audio_btn() -> void:
+	if audio_btn != null and is_instance_valid(audio_btn):
+		audio_btn.text = "🔇" if AudioManager.muted else "🔊"
+
+
+func _play_class_attack_sfx(hc: GameEnums.HeroClass) -> void:
+	match hc:
+		GameEnums.HeroClass.WARRIOR, GameEnums.HeroClass.ASSASSIN:
+			AudioManager.play_sfx("sfx_slash")
+		GameEnums.HeroClass.ARCHER:
+			AudioManager.play_sfx("sfx_arrow")
+		_:
+			AudioManager.play_sfx("sfx_magic")
 
 
 func start_campaign_stage(stage_id: int) -> void:
@@ -115,10 +207,71 @@ func start_custom_battle(config: Dictionary) -> void:
 	_run_and_play(header_text, p_units, e_units)
 
 
+func _clear_overlays_and_vfx() -> void:
+	if vfx_layer != null:
+		vfx_layer.clear_all()
+	for tw: Tween in _skill_tweens:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_skill_tweens.clear()
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+		_shake_tween = null
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+		_zoom_tween = null
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+		_flash_tween = null
+	if impact_flash != null:
+		impact_flash.visible = false
+	if arena_area != null:
+		arena_area.scale = Vector2.ONE
+		if _arena_origin_captured:
+			arena_area.position.x = _arena_origin_x
+	if _dimmer_tween != null and _dimmer_tween.is_valid():
+		_dimmer_tween.kill()
+		_dimmer_tween = null
+	if skill_dimmer != null:
+		skill_dimmer.visible = false
+		skill_dimmer.modulate.a = 0.0
+	if _cutin_tween != null and _cutin_tween.is_valid():
+		_cutin_tween.kill()
+		_cutin_tween = null
+	if _hero_cutin_tween != null and _hero_cutin_tween.is_valid():
+		_hero_cutin_tween.kill()
+		_hero_cutin_tween = null
+	summoner_cut_in.visible = false
+	hero_cast_cut_in.visible = false
+	hero_cast_cut_in.position.x = 0.0
+	for uid: Variant in _unit_views.keys():
+		var view: Control = _unit_views[uid] as Control
+		if view != null and is_instance_valid(view):
+			view.call("set_active_turn", false)
+			view.call("reset_action_state")
+
+
+func _set_skill_dimmer(active: bool, speed_mult: float) -> void:
+	if skill_dimmer == null or not is_inside_tree():
+		return
+	if _dimmer_tween != null and _dimmer_tween.is_valid():
+		_dimmer_tween.kill()
+	var dur: float = 0.12 / maxf(1.0, speed_mult)
+	if active:
+		skill_dimmer.visible = true
+		_dimmer_tween = create_tween()
+		_dimmer_tween.tween_property(skill_dimmer, "modulate:a", 1.0, dur)
+	else:
+		_dimmer_tween = create_tween()
+		_dimmer_tween.tween_property(skill_dimmer, "modulate:a", 0.0, dur)
+		_dimmer_tween.tween_callback(func() -> void: skill_dimmer.visible = false)
+
+
 func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_units: Array[BattleUnit]) -> void:
 	_playback_token += 1
 	var my_token: int = _playback_token
 
+	_clear_overlays_and_vfx()
 	result_overlay.visible = false
 	elem_help_popup.visible = false
 	skip_btn.disabled = false
@@ -136,11 +289,12 @@ func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_u
 	var engine: BattleEngine = BattleEngine.new()
 	_battle_result = engine.run_battle(player_units, enemy_units)
 	_build_board(_battle_result["initial_snapshots"])
-	_play_events_async(my_token)
+	_play_groups_async(my_token)
 
 
 func _build_board(initial_snapshots: Array) -> void:
 	_unit_views.clear()
+	_unit_meta.clear()
 	for col: VBoxContainer in [player_back_col, player_front_col, enemy_front_col, enemy_back_col]:
 		for child: Node in col.get_children():
 			child.queue_free()
@@ -150,14 +304,31 @@ func _build_board(initial_snapshots: Array) -> void:
 		if raw_snap is Dictionary:
 			var snap: Dictionary = raw_snap
 			snap_by_key["%d_%d" % [int(snap["team"]), int(snap["slot"])]] = snap
+			var hid: String = str(snap.get("hero_id", ""))
+			var t_type: GameEnums.SkillTarget = GameEnums.SkillTarget.FRONT_SINGLE
+			var e_type: GameEnums.SkillEffectType = GameEnums.SkillEffectType.DAMAGE
+			var hdef: HeroDefinition = GameState.get_hero_definition(hid)
+			if hdef != null:
+				var sdef: SkillDefinition = GameState.get_skill_definition(hdef.skill_id)
+				if sdef != null:
+					t_type = sdef.target_type
+					e_type = sdef.effect_type
+			_unit_meta[str(snap["unit_id"])] = {
+				"hero_id": hid,
+				"name": str(snap.get("name", "")),
+				"element": int(snap["element"]) as GameEnums.Element,
+				"hero_class": int(snap["hero_class"]) as GameEnums.HeroClass,
+				"rarity": int(snap["rarity"]) as GameEnums.Rarity,
+				"team": int(snap["team"]),
+				"target_type": t_type,
+				"effect_type": e_type,
+			}
 
-	# Đội Ta bên TRÁI: Hàng sau ngoài trái, Hàng trước sát giữa sân
 	var p_back: Array[int] = FormationSynergy.get_back_slots(GameState.formation_preset)
 	var p_front: Array[int] = FormationSynergy.get_front_slots(GameState.formation_preset)
 	_populate_col(player_back_col, 0, p_back, snap_by_key)
 	_populate_col(player_front_col, 0, p_front, snap_by_key)
 
-	# Đội Địch bên PHẢI: Hàng trước sát giữa sân, Hàng sau ngoài phải
 	var e_front: Array[int] = [0, 1]
 	var e_back: Array[int] = [2, 3, 4]
 	_populate_col(enemy_front_col, 1, e_front, snap_by_key)
@@ -177,101 +348,546 @@ func _populate_col(container: VBoxContainer, team_id: int, slots: Array[int], sn
 			view.call("setup_empty", slot_idx, team_id == 1)
 
 
-func _play_events_async(token: int) -> void:
-	var events_list: Array = _battle_result.get("events", [])
-	await get_tree().create_timer(0.32 / _speed_mult).timeout
-	if token != _playback_token:
-		return
+func _get_unit_global_center(uid: String) -> Vector2:
+	var view: Control = _unit_views.get(uid, null) as Control
+	if view == null or not is_instance_valid(view):
+		return vfx_layer.global_position + vfx_layer.size * 0.5
+	return view.call("get_vfx_center_global") as Vector2
 
-	for raw_ev: Variant in events_list:
-		if token != _playback_token:
+
+func _get_unit_vfx_pos(uid: String) -> Vector2:
+	return _get_unit_global_center(uid) - vfx_layer.global_position
+
+
+func _get_targets_global_centroid(tids: Array[String]) -> Vector2:
+	if tids.is_empty():
+		return vfx_layer.global_position + vfx_layer.size * 0.5
+	var sum_pos: Vector2 = Vector2.ZERO
+	var cnt: int = 0
+	for tid: String in tids:
+		if _unit_views.has(tid):
+			sum_pos += _get_unit_global_center(tid)
+			cnt += 1
+	if cnt == 0:
+		return vfx_layer.global_position + vfx_layer.size * 0.5
+	return sum_pos / float(cnt)
+
+
+func _get_unit_element(uid: String, fallback: GameEnums.Element = GameEnums.Element.FIRE) -> GameEnums.Element:
+	if _unit_meta.has(uid):
+		return _unit_meta[uid]["element"] as GameEnums.Element
+	return fallback
+
+
+func _get_unit_class(uid: String) -> GameEnums.HeroClass:
+	if _unit_meta.has(uid):
+		return _unit_meta[uid]["hero_class"] as GameEnums.HeroClass
+	return GameEnums.HeroClass.WARRIOR
+
+
+func _get_unit_skill_target(uid: String) -> GameEnums.SkillTarget:
+	if _unit_meta.has(uid):
+		return _unit_meta[uid]["target_type"] as GameEnums.SkillTarget
+	return GameEnums.SkillTarget.FRONT_SINGLE
+
+
+static func classify_skill_pattern(target_type: GameEnums.SkillTarget) -> String:
+	match target_type:
+		GameEnums.SkillTarget.ALL_ENEMIES, GameEnums.SkillTarget.ALL_ALLIES:
+			return "ALL"
+		GameEnums.SkillTarget.FRONT_ROW, GameEnums.SkillTarget.BACK_ROW:
+			return "ROW"
+		GameEnums.SkillTarget.RANDOM_TWO_ENEMIES, GameEnums.SkillTarget.RANDOM_THREE_ENEMIES, GameEnums.SkillTarget.RANDOM_FOUR_ENEMIES:
+			return "RANDOM"
+		_:
+			return "SINGLE"
+
+
+func _is_melee_class(hc: GameEnums.HeroClass) -> bool:
+	return hc == GameEnums.HeroClass.WARRIOR or hc == GameEnums.HeroClass.ASSASSIN
+
+
+func _wait_scaled(sec_at_x1: float, token: int) -> bool:
+	if sec_at_x1 <= 0.0:
+		return token == _playback_token and is_inside_tree()
+	await get_tree().create_timer(sec_at_x1 / maxf(1.0, _speed_mult)).timeout
+	return token == _playback_token and is_inside_tree()
+
+
+func _play_groups_async(token: int) -> void:
+	var groups: Array[BattleDirector.ActionGroup] = BattleDirector.build_groups(_battle_result.get("events", []))
+	if not await _wait_scaled(0.28, token):
+		return
+	if not _arena_origin_captured:
+		_capture_arena_origin()
+
+	for group: BattleDirector.ActionGroup in groups:
+		if token != _playback_token or not is_inside_tree():
 			return
-		var ev: BattleEvent = raw_ev as BattleEvent
-		if ev == null:
-			continue
-		var wait_sec: float = _apply_event_to_ui(ev)
-		if wait_sec > 0.0:
-			await get_tree().create_timer(wait_sec / _speed_mult).timeout
-			if token != _playback_token:
+		match group.kind:
+			BattleDirector.ActionGroup.Kind.BATTLE_START:
+				if group.lead_event != null and not group.lead_event.log_text.is_empty():
+					_append_log(group.lead_event.log_text)
+				if not await _wait_scaled(0.18, token):
+					return
+			BattleDirector.ActionGroup.Kind.ROUND_START:
+				var r_ev: BattleEvent = group.lead_event
+				if r_ev != null:
+					round_label.text = "Hiệp %d / %d" % [r_ev.round_num, BattleEngine.MAX_ROUNDS]
+					skill_banner_label.text = "HIỆP %d" % r_ev.round_num
+					_pulse_banner(Color(0.96, 0.88, 0.54, 1.0))
+					if not r_ev.log_text.is_empty():
+						_append_log(r_ev.log_text)
+				if not await _wait_scaled(0.22, token):
+					return
+			BattleDirector.ActionGroup.Kind.UNIT_TURN:
+				if not await _play_unit_turn_group(group, token):
+					return
+			BattleDirector.ActionGroup.Kind.SUMMONER_TURN:
+				if not await _play_summoner_turn_group(group, token):
+					return
+			BattleDirector.ActionGroup.Kind.BATTLE_END:
+				if group.lead_event != null and not group.lead_event.log_text.is_empty():
+					_append_log(group.lead_event.log_text)
+				_show_battle_result()
 				return
 
 
-func _apply_event_to_ui(ev: BattleEvent) -> float:
+func _play_unit_turn_group(group: BattleDirector.ActionGroup, token: int) -> bool:
+	var lead: BattleEvent = group.lead_event
+	if lead == null:
+		return true
+
+	summoner_bar.value = float(lead.summoner_rage)
+	summoner_label.text = "Linh Chủ Nộ: %d/100" % lead.summoner_rage
+
+	var actor_view: Control = _unit_views.get(lead.actor_id, null) as Control
+	var actor_el: GameEnums.Element = _get_unit_element(lead.actor_id)
+	var actor_hc: GameEnums.HeroClass = _get_unit_class(lead.actor_id)
+
+	if actor_view != null:
+		actor_view.call("update_rage", lead.actor_rage)
+		actor_view.call("set_active_turn", true)
+	if not lead.log_text.is_empty():
+		_append_log(lead.log_text)
+
+	# Trường hợp bị Choáng mất lượt
+	if group.is_stun_skip():
+		if actor_view != null:
+			actor_view.call("play_stunned_shake", _speed_mult)
+			actor_view.call("spawn_floating_text", "Choáng!", Color(1.0, 0.86, 0.30, 1.0), false, _speed_mult)
+		var ok_s: bool = await _wait_scaled(0.26, token)
+		if actor_view != null and is_instance_valid(actor_view):
+			actor_view.call("set_active_turn", false)
+		if not ok_s:
+			return false
+		return await _resolve_burn_ticks(group, token)
+
+	if lead.is_skill:
+		var ok_skill: bool = await _play_active_skill_group(group, actor_view, actor_el, actor_hc, token)
+		if actor_view != null and is_instance_valid(actor_view):
+			actor_view.call("set_active_turn", false)
+		if not ok_skill:
+			return false
+	else:
+		var ok_basic: bool = await _play_basic_attack_group(group, actor_view, actor_el, actor_hc, token)
+		if actor_view != null and is_instance_valid(actor_view):
+			actor_view.call("set_active_turn", false)
+		if not ok_basic:
+			return false
+
+	return await _resolve_burn_ticks(group, token)
+
+
+func _play_basic_attack_group(
+	group: BattleDirector.ActionGroup,
+	actor_view: Control,
+	actor_el: GameEnums.Element,
+	actor_hc: GameEnums.HeroClass,
+	token: int
+) -> bool:
+	var lead: BattleEvent = group.lead_event
+	var actor_vfx_pos: Vector2 = _get_unit_vfx_pos(lead.actor_id)
+
+	if _is_melee_class(actor_hc) and not group.damage_events.is_empty():
+		var tid: String = group.damage_events[0].target_id
+		var strike_global: Vector2 = _get_unit_global_center(tid)
+		var impact_cb: Callable = func() -> void:
+			if token != _playback_token or not is_inside_tree():
+				return
+			_play_class_attack_sfx(actor_hc)
+			vfx_layer.play_melee_strike(actor_vfx_pos, _get_unit_vfx_pos(tid), actor_hc, actor_el, false, _speed_mult)
+			_resolve_group_impacts(group, actor_el)
+
+		if actor_view != null:
+			var p_tex: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
+			var is_enemy: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
+			vfx_layer.play_dash_afterimages(actor_vfx_pos, _get_unit_vfx_pos(tid), p_tex, is_enemy, actor_el, 0.18 / maxf(1.0, _speed_mult))
+			actor_view.call("play_melee_dash_to", strike_global, false, _speed_mult, impact_cb)
+		else:
+			impact_cb.call()
+		return await _wait_scaled(0.54, token)
+
+	# Đánh thường tầm xa: Cung Thủ tên cong parabol, Pháp Sư / Mục Sư cầu phép (~0.50s ở x1)
+	if actor_view != null:
+		actor_view.call("play_ranged_cast", false, _speed_mult)
+	if not await _wait_scaled(0.08, token):
+		return false
+
+	var travel_x1: float = 0.20
+	var travel_dur: float = travel_x1 / maxf(1.0, _speed_mult)
+	if not group.damage_events.is_empty():
+		_play_class_attack_sfx(actor_hc)
+		var dst_pos: Vector2 = _get_unit_vfx_pos(group.damage_events[0].target_id)
+		if actor_hc == GameEnums.HeroClass.ARCHER:
+			vfx_layer.play_curved_arrow(actor_vfx_pos, dst_pos, actor_el, false, travel_dur)
+		else:
+			vfx_layer.play_magic_orb(actor_vfx_pos, dst_pos, actor_el, false, travel_dur)
+		if not await _wait_scaled(travel_x1, token):
+			return false
+
+	_resolve_group_impacts(group, actor_el)
+	return await _wait_scaled(0.20, token)
+
+
+func _play_active_skill_group(
+	group: BattleDirector.ActionGroup,
+	actor_view: Control,
+	actor_el: GameEnums.Element,
+	actor_hc: GameEnums.HeroClass,
+	token: int
+) -> bool:
+	var lead: BattleEvent = group.lead_event
+	var actor_vfx_pos: Vector2 = _get_unit_vfx_pos(lead.actor_id)
+	var target_type: GameEnums.SkillTarget = _get_unit_skill_target(lead.actor_id)
+	var pattern: String = classify_skill_pattern(target_type)
+	var spd: float = maxf(1.0, _speed_mult)
+
+	# 1. Tối nền + phóng to người tung + hiện tên chiêu (không lặp tên khi có SSR cut-in)
+	_set_skill_dimmer(true, spd)
+	if actor_view != null:
+		actor_view.call("set_cast_spotlight", true, spd)
+	vfx_layer.play_cast_aura(actor_vfx_pos, actor_el, spd)
+	AudioManager.play_sfx("sfx_magic", 0.05, 1.0)
+
+	var showed_ssr: bool = false
+	if _unit_meta.has(lead.actor_id):
+		var meta: Dictionary = _unit_meta[lead.actor_id]
+		var rar: GameEnums.Rarity = meta["rarity"] as GameEnums.Rarity
+		var hid: String = str(meta["hero_id"])
+		if rar == GameEnums.Rarity.SSR or AssetContract.has_cast_pose(hid):
+			_play_hero_cast_cutin(meta, lead.skill_name)
+			showed_ssr = true
+
+	if not showed_ssr:
+		skill_banner_label.text = "★ %s ★" % lead.skill_name
+		_pulse_banner(GameEnums.element_color(actor_el).lightened(0.28))
+
+	# Tối ưu thời lượng ở x2/x3 để tổng tuyệt kỹ giữ <= 1.2s ở x1
+	var spotlight_wait: float = 0.30 if showed_ssr else 0.16
+	if not await _wait_scaled(spotlight_wait, token):
+		return false
+
+	var is_heal_only: bool = group.damage_events.is_empty() and not group.heal_events.is_empty()
+	var effect_target_ids: Array[String] = _collect_primary_target_ids(group)
+	var target_vfx_positions: Array[Vector2] = []
+	for tid: String in effect_target_ids:
+		target_vfx_positions.append(_get_unit_vfx_pos(tid))
+
+	# 2. Thực thi theo 4 mẫu SkillTarget
+	match pattern:
+		"ALL":
+			# Mẫu 1: Mưa / sóng toàn sân
+			if actor_view != null:
+				actor_view.call("play_ranged_cast", true, spd)
+			var travel_x1: float = 0.24
+			vfx_layer.play_skill_rain_wave(actor_vfx_pos, target_vfx_positions, actor_el, is_heal_only, travel_x1 / spd, spd)
+			if not await _wait_scaled(travel_x1, token):
+				return false
+			_resolve_group_impacts(group, actor_el)
+			_set_skill_dimmer(false, spd)
+			if not await _wait_scaled(0.24, token):
+				return false
+
+		"ROW":
+			# Mẫu 2: Quét ngang/dọc trọn hàng trước hoặc hàng sau
+			if _is_melee_class(actor_hc) and not group.damage_events.is_empty():
+				var row_centroid_global: Vector2 = _get_targets_global_centroid(effect_target_ids)
+				var impact_cb: Callable = func() -> void:
+					if token != _playback_token or not is_inside_tree():
+						return
+					vfx_layer.play_skill_row_sweep(actor_vfx_pos, target_vfx_positions, actor_el, 0.20 / spd, spd)
+					_resolve_group_impacts(group, actor_el)
+					_set_skill_dimmer(false, spd)
+				if actor_view != null:
+					var p_tex_r: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
+					var is_en_r: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
+					vfx_layer.play_dash_afterimages(actor_vfx_pos, row_centroid_global - vfx_layer.global_position, p_tex_r, is_en_r, actor_el, 0.18 / spd)
+					actor_view.call("play_melee_dash_to", row_centroid_global, true, spd, impact_cb)
+				else:
+					impact_cb.call()
+				if not await _wait_scaled(0.54, token):
+					return false
+			else:
+				if actor_view != null:
+					actor_view.call("play_ranged_cast", true, spd)
+				var row_travel: float = 0.22
+				vfx_layer.play_skill_row_sweep(actor_vfx_pos, target_vfx_positions, actor_el, row_travel / spd, spd)
+				if not await _wait_scaled(row_travel, token):
+					return false
+				_resolve_group_impacts(group, actor_el)
+				_set_skill_dimmer(false, spd)
+				if not await _wait_scaled(0.24, token):
+					return false
+
+		"RANDOM":
+			# Mẫu 3: Nhiều tia liên tiếp cách nhau 0.08s
+			if actor_view != null:
+				actor_view.call("play_ranged_cast", true, spd)
+			if not await _play_random_staggered_skill(group, actor_vfx_pos, actor_hc, actor_el, token):
+				return false
+			_set_skill_dimmer(false, spd)
+			if not await _wait_scaled(0.22, token):
+				return false
+
+		_:
+			# Mẫu 4 (SINGLE): Tụ lực + tia/đòn lớn vào 1 mục tiêu
+			var primary_tid: String = group.get_primary_target_id()
+			var primary_vfx: Vector2 = _get_unit_vfx_pos(primary_tid)
+			if _is_melee_class(actor_hc) and not group.damage_events.is_empty():
+				var strike_global: Vector2 = _get_unit_global_center(primary_tid)
+				var impact_cb_s: Callable = func() -> void:
+					if token != _playback_token or not is_inside_tree():
+						return
+					vfx_layer.play_skill_single_focus(actor_vfx_pos, primary_vfx, actor_hc, actor_el, 0.22 / spd, spd)
+					_resolve_group_impacts(group, actor_el)
+					_set_skill_dimmer(false, spd)
+				if actor_view != null:
+					var p_tex_s: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
+					var is_en_s: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
+					vfx_layer.play_dash_afterimages(actor_vfx_pos, primary_vfx, p_tex_s, is_en_s, actor_el, 0.18 / spd)
+					actor_view.call("play_melee_dash_to", strike_global, true, spd, impact_cb_s)
+				else:
+					impact_cb_s.call()
+				if not await _wait_scaled(0.54, token):
+					return false
+			else:
+				if actor_view != null:
+					actor_view.call("play_ranged_cast", true, spd)
+				var focus_travel: float = 0.24
+				vfx_layer.play_skill_single_focus(actor_vfx_pos, primary_vfx, actor_hc, actor_el, focus_travel / spd, spd)
+				if not await _wait_scaled(focus_travel, token):
+					return false
+				_resolve_group_impacts(group, actor_el)
+				_set_skill_dimmer(false, spd)
+				if not await _wait_scaled(0.24, token):
+					return false
+
+	if actor_view != null and is_instance_valid(actor_view):
+		actor_view.call("set_cast_spotlight", false, spd)
+	return true
+
+
+func _play_random_staggered_skill(
+	group: BattleDirector.ActionGroup,
+	actor_vfx_pos: Vector2,
+	actor_hc: GameEnums.HeroClass,
+	actor_el: GameEnums.Element,
+	token: int
+) -> bool:
+	var spd: float = maxf(1.0, _speed_mult)
+	var stagger_x1: float = 0.08
+	var bolt_travel_x1: float = 0.14
+	var bolt_travel_dur: float = bolt_travel_x1 / spd
+
+	# Bản đồ UNIT_DIE theo target_id để tướng ngã đúng lúc tia của nó chạm tới
+	var die_by_tid: Dictionary = {}
+	for die_ev: BattleEvent in group.action_die_events:
+		die_by_tid[die_ev.target_id] = die_ev
+
+	var fired_count: int = group.damage_events.size()
+	if fired_count == 0:
+		_resolve_group_impacts(group, actor_el)
+		return true
+
+	for idx: int in range(fired_count):
+		if token != _playback_token or not is_inside_tree():
+			return false
+		var d_ev: BattleEvent = group.damage_events[idx]
+		var dst_pos: Vector2 = _get_unit_vfx_pos(d_ev.target_id)
+		_play_class_attack_sfx(actor_hc)
+		vfx_layer.play_skill_random_bolt(actor_vfx_pos, dst_pos, actor_hc, actor_el, bolt_travel_dur)
+
+		var captured_ev: BattleEvent = d_ev
+		var captured_die: BattleEvent = die_by_tid.get(d_ev.target_id, null) as BattleEvent
+		var hit_tw: Tween = create_tween()
+		_skill_tweens.append(hit_tw)
+		hit_tw.tween_interval(bolt_travel_dur)
+		hit_tw.tween_callback(func() -> void:
+			if token != _playback_token or not is_inside_tree():
+				return
+			_apply_single_damage_event(captured_ev, actor_el)
+			AudioManager.play_sfx("sfx_hit", 0.06, 2.5 if captured_ev.is_crit else 0.0)
+			if captured_ev.is_crit:
+				_shake_arena(5.5)
+			if captured_die != null:
+				_apply_single_die_event(captured_die)
+		)
+
+		if idx < fired_count - 1:
+			if not await _wait_scaled(stagger_x1, token):
+				return false
+
+	# Chờ tia cuối cùng chạm đích
+	if not await _wait_scaled(bolt_travel_x1 + 0.02, token):
+		return false
+
+	# Áp dụng các hồi máu / hiệu ứng phụ kèm theo kỹ năng
+	_apply_heals_and_statuses(group, actor_el)
+	return true
+
+
+func _collect_primary_target_ids(group: BattleDirector.ActionGroup) -> Array[String]:
+	var out: Array[String] = []
+	for d_ev: BattleEvent in group.damage_events:
+		if not out.has(d_ev.target_id):
+			out.append(d_ev.target_id)
+	if out.is_empty():
+		for h_ev: BattleEvent in group.heal_events:
+			if not out.has(h_ev.target_id):
+				out.append(h_ev.target_id)
+	if out.is_empty():
+		for st_ev: BattleEvent in group.status_events:
+			if not out.has(st_ev.target_id):
+				out.append(st_ev.target_id)
+	return out
+
+
+func _play_summoner_turn_group(group: BattleDirector.ActionGroup, token: int) -> bool:
+	var lead: BattleEvent = group.lead_event
+	if lead == null:
+		return true
+
+	summoner_bar.value = 0.0
+	summoner_label.text = "Linh Chủ Nộ: 0/100"
+	skill_banner_label.text = "⚡ %s ⚡" % lead.skill_name
+	_pulse_banner(GameEnums.element_color(GameEnums.Element.WATER).lightened(0.32))
+	if not lead.log_text.is_empty():
+		_append_log(lead.log_text)
+	_set_skill_dimmer(true, _speed_mult)
+	_play_summoner_cutin(lead.skill_name)
+	vfx_layer.play_cast_aura(vfx_layer.size * 0.5, GameEnums.Element.FIRE, _speed_mult)
+
+	if not await _wait_scaled(0.42, token):
+		return false
+
+	var enemy_positions: Array[Vector2] = []
+	for d_ev: BattleEvent in group.damage_events:
+		enemy_positions.append(_get_unit_vfx_pos(d_ev.target_id))
+	vfx_layer.play_skill_rain_wave(vfx_layer.size * 0.5, enemy_positions, GameEnums.Element.FIRE, false, 0.18 / maxf(1.0, _speed_mult), _speed_mult)
+	if not await _wait_scaled(0.18, token):
+		return false
+
+	_resolve_group_impacts(group, GameEnums.Element.FIRE)
+	_set_skill_dimmer(false, _speed_mult)
+	_shake_arena(7.0)
+	return await _wait_scaled(0.30, token)
+
+
+func _apply_single_damage_event(ev: BattleEvent, actor_el: GameEnums.Element) -> void:
+	var target_view: Control = _unit_views.get(ev.target_id, null) as Control
+	if target_view == null or not is_instance_valid(target_view):
+		return
+	var target_pos: Vector2 = _get_unit_vfx_pos(ev.target_id)
+	vfx_layer.play_impact_vfx(target_pos, actor_el, ev.is_crit, ev.is_skill, _speed_mult)
+	target_view.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, true)
+	target_view.call("play_hit_flash", ev.is_crit, _speed_mult)
+
+	var txt: String = "-%d" % ev.amount
+	if ev.is_crit:
+		txt = "CRIT -%d!" % ev.amount
+	elif ev.elem_advantage > 0:
+		txt = "-%d (Khắc)" % ev.amount
+	var col: Color = Color(1.0, 0.84, 0.24, 1.0) if ev.is_crit else (
+		GameEnums.element_color(actor_el).lightened(0.28) if ev.elem_advantage > 0 else Color(0.99, 0.96, 0.94, 1.0)
+	)
+	target_view.call("spawn_floating_text", txt, col, ev.is_crit or ev.is_skill, _speed_mult)
 	if not ev.log_text.is_empty():
 		_append_log(ev.log_text)
 
-	match ev.type:
-		BattleEvent.Type.BATTLE_START:
-			return 0.22
-		BattleEvent.Type.ROUND_START:
-			round_label.text = "Hiệp %d / %d" % [ev.round_num, BattleEngine.MAX_ROUNDS]
-			skill_banner_label.text = "HIỆP %d" % ev.round_num
-			return 0.26
-		BattleEvent.Type.UNIT_ACTION:
-			summoner_bar.value = float(ev.summoner_rage)
-			summoner_label.text = "Linh Chủ Nộ: %d/100" % ev.summoner_rage
-			var actor_view: Control = _unit_views.get(ev.actor_id, null) as Control
-			if actor_view != null:
-				actor_view.call("update_rage", ev.actor_rage)
-				actor_view.call("play_attack_lunge", ev.is_skill, _speed_mult)
-			if ev.is_skill:
-				skill_banner_label.text = "★ %s ★" % ev.skill_name
-				_pulse_banner(Color(1.0, 0.88, 0.36, 1.0))
-				return 0.38
-			return 0.20
-		BattleEvent.Type.SUMMONER_SKILL:
-			summoner_bar.value = 0.0
-			summoner_label.text = "Linh Chủ Nộ: 0/100"
-			skill_banner_label.text = "⚡ %s ⚡" % ev.skill_name
-			_pulse_banner(Color(0.34, 0.96, 0.92, 1.0))
-			_play_summoner_cutin(ev.skill_name)
-			_shake_arena(10.0)
-			return 0.72
-		BattleEvent.Type.DAMAGE:
-			var target_view: Control = _unit_views.get(ev.target_id, null) as Control
-			if target_view != null:
-				target_view.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, true)
-				target_view.call("play_hit_flash", ev.is_crit, _speed_mult)
-				if ev.is_crit:
-					_shake_arena(6.0)
-				var txt: String = "-%d" % ev.amount
-				if ev.is_crit:
-					txt = "CRIT -%d!" % ev.amount
-				elif ev.elem_advantage > 0:
-					txt = "-%d (Khắc)" % ev.amount
-				var col: Color = Color(1.0, 0.82, 0.22, 1.0) if ev.is_crit else (
-					Color(1.0, 0.52, 0.32, 1.0) if ev.elem_advantage > 0 else Color(0.99, 0.96, 0.94, 1.0)
-				)
-				target_view.call("spawn_floating_text", txt, col, ev.is_crit, _speed_mult)
-			return 0.22
-		BattleEvent.Type.HEAL:
-			var heal_view: Control = _unit_views.get(ev.target_id, null) as Control
-			if heal_view != null:
-				heal_view.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, true)
-				heal_view.call("spawn_floating_text", "+%d" % ev.amount, Color(0.34, 0.96, 0.56, 1.0), false, _speed_mult)
-			return 0.20
-		BattleEvent.Type.STATUS_APPLY:
-			var st_view: Control = _unit_views.get(ev.target_id, null) as Control
-			if st_view != null:
-				st_view.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, true)
-				st_view.call("spawn_floating_text", "+%s" % BattleEngine.status_label(ev.status_type), Color(0.54, 0.86, 1.0, 1.0), false, _speed_mult)
-			return 0.14
-		BattleEvent.Type.BURN_TICK:
-			var burn_view: Control = _unit_views.get(ev.target_id, null) as Control
-			if burn_view != null:
-				burn_view.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, true)
-				burn_view.call("spawn_floating_text", "-%d" % ev.amount, Color(1.0, 0.45, 0.20, 1.0), false, _speed_mult)
-			return 0.16
-		BattleEvent.Type.UNIT_DIE:
-			var dead_view: Control = _unit_views.get(ev.target_id, null) as Control
-			if dead_view != null:
-				dead_view.call("mark_dead")
-			return 0.18
-		BattleEvent.Type.BATTLE_END:
-			_show_battle_result()
-			return 0.0
-		_:
-			return 0.0
+
+func _apply_single_die_event(die_ev: BattleEvent) -> void:
+	var dead_view: Control = _unit_views.get(die_ev.target_id, null) as Control
+	if dead_view == null or not is_instance_valid(dead_view):
+		return
+	vfx_layer.play_death_vfx(_get_unit_vfx_pos(die_ev.target_id), _get_unit_element(die_ev.target_id), _speed_mult)
+	dead_view.call("mark_dead", true, _speed_mult)
+	if not die_ev.log_text.is_empty():
+		_append_log(die_ev.log_text)
+
+
+func _apply_heals_and_statuses(group: BattleDirector.ActionGroup, actor_el: GameEnums.Element) -> void:
+	for h_ev: BattleEvent in group.heal_events:
+		var heal_view: Control = _unit_views.get(h_ev.target_id, null) as Control
+		if heal_view == null or not is_instance_valid(heal_view):
+			continue
+		vfx_layer.play_heal_vfx(_get_unit_vfx_pos(h_ev.target_id), actor_el, _speed_mult)
+		heal_view.call("update_vitals", h_ev.target_hp, h_ev.target_max_hp, h_ev.target_shield, h_ev.target_rage, h_ev.target_status_tags, true)
+		heal_view.call("spawn_floating_text", "+%d" % h_ev.amount, Color(0.34, 0.96, 0.56, 1.0), false, _speed_mult)
+
+	for st_ev: BattleEvent in group.status_events:
+		var st_view: Control = _unit_views.get(st_ev.target_id, null) as Control
+		if st_view == null or not is_instance_valid(st_view):
+			continue
+		vfx_layer.play_status_vfx(_get_unit_vfx_pos(st_ev.target_id), actor_el, _speed_mult)
+		st_view.call("update_vitals", st_ev.target_hp, st_ev.target_max_hp, st_ev.target_shield, st_ev.target_rage, st_ev.target_status_tags, true)
+		st_view.call("spawn_floating_text", "+%s" % BattleEngine.status_label(st_ev.status_type), GameEnums.element_color(actor_el).lightened(0.35), false, _speed_mult)
+
+
+func _resolve_group_impacts(group: BattleDirector.ActionGroup, actor_el: GameEnums.Element) -> void:
+	var any_crit: bool = false
+	var any_skill_hit: bool = false
+
+	for ev: BattleEvent in group.damage_events:
+		_apply_single_damage_event(ev, actor_el)
+		if ev.is_crit:
+			any_crit = true
+		if ev.is_skill:
+			any_skill_hit = true
+
+	if not group.damage_events.is_empty():
+		AudioManager.play_sfx("sfx_hit", 0.06, 2.5 if any_crit else 0.0)
+	if any_crit:
+		_shake_arena(7.5)
+		_zoom_punch_arena(1.045)
+		_flash_impact(Color(1.0, 0.90, 0.55, 0.24))
+	elif any_skill_hit:
+		_shake_arena(4.5)
+		_zoom_punch_arena(1.028)
+		var ec: Color = GameEnums.element_color(actor_el)
+		_flash_impact(Color(ec.r, ec.g, ec.b, 0.18))
+
+	_apply_heals_and_statuses(group, actor_el)
+
+	for die_ev: BattleEvent in group.action_die_events:
+		_apply_single_die_event(die_ev)
+
+
+func _resolve_burn_ticks(group: BattleDirector.ActionGroup, token: int) -> bool:
+	if group.burn_events.is_empty():
+		return true
+	for b_ev: BattleEvent in group.burn_events:
+		var burn_view: Control = _unit_views.get(b_ev.target_id, null) as Control
+		if burn_view == null or not is_instance_valid(burn_view):
+			continue
+		vfx_layer.play_impact_vfx(_get_unit_vfx_pos(b_ev.target_id), GameEnums.Element.FIRE, false, false, _speed_mult)
+		burn_view.call("update_vitals", b_ev.target_hp, b_ev.target_max_hp, b_ev.target_shield, b_ev.target_rage, b_ev.target_status_tags, true)
+		burn_view.call("spawn_floating_text", "-%d" % b_ev.amount, GameEnums.element_color(GameEnums.Element.FIRE).lightened(0.20), false, _speed_mult)
+		if not b_ev.log_text.is_empty():
+			_append_log(b_ev.log_text)
+	for bd_ev: BattleEvent in group.burn_die_events:
+		_apply_single_die_event(bd_ev)
+	return await _wait_scaled(0.16, token)
 
 
 func _append_log(line: String) -> void:
@@ -286,25 +902,35 @@ func _show_battle_result() -> void:
 	var won: bool = int(_battle_result.get("winner_team", 1)) == 0
 	var rounds: int = int(_battle_result.get("rounds", 0))
 
+	for child: Node in reward_cards_row.get_children():
+		child.queue_free()
+	reward_cards_row.visible = false
+	defeat_shortcut_row.visible = not won
+
 	if won:
 		result_title.text = "CHIẾN THẮNG!"
 		result_title.add_theme_color_override("font_color", Color(0.76, 0.48, 0.06, 1.0))
+		AudioManager.play_sfx("sfx_victory", 0.0, 1.0)
 	else:
 		result_title.text = "THẤT BẠI"
 		result_title.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
+		AudioManager.play_sfx("sfx_defeat", 0.0, 0.0)
 
 	result_detail.text = "Kết thúc sau %d / %d hiệp." % [rounds, BattleEngine.MAX_ROUNDS]
 
+	var reward_items: Array[Dictionary] = []
 	if _is_campaign:
 		if won:
 			var reward: Dictionary = GameState.record_campaign_victory(_current_stage_id)
-			var header_r: String = "THƯỞNG VƯỢT LẦN ĐẦU:" if bool(reward["is_first_clear"]) else "THƯỞNG ĐÁNH LẠI:"
-			var parts: Array[String] = ["+%d Vàng" % int(reward["gold"]), "+%d Đá EXP" % int(reward["exp_stone"])]
+			reward_label.text = "THƯỞNG VƯỢT LẦN ĐẦU" if bool(reward["is_first_clear"]) else "THƯỞNG ĐÁNH LẠI"
+			if int(reward["gold"]) > 0:
+				reward_items.append({"icon": "currency_gold", "name": "Vàng", "amount": "+%d" % int(reward["gold"]), "col": Color(0.98, 0.84, 0.36, 1.0)})
+			if int(reward["exp_stone"]) > 0:
+				reward_items.append({"icon": "currency_exp", "name": "Đá EXP", "amount": "+%d" % int(reward["exp_stone"]), "col": Color(0.56, 0.94, 0.72, 1.0)})
 			if int(reward["gems"]) > 0:
-				parts.append("+%d Ngọc Linh" % int(reward["gems"]))
+				reward_items.append({"icon": "currency_gem", "name": "Ngọc Linh", "amount": "+%d" % int(reward["gems"]), "col": Color(0.78, 0.66, 1.0, 1.0)})
 			if int(reward["tickets"]) > 0:
-				parts.append("+%d Vé Triệu Hồi" % int(reward["tickets"]))
-			reward_label.text = "%s\n%s" % [header_r, "   |   ".join(parts)]
+				reward_items.append({"icon": "currency_ticket", "name": "Vé Triệu Hồi", "amount": "+%d" % int(reward["tickets"]), "col": Color(0.98, 0.74, 0.44, 1.0)})
 			next_btn.visible = _current_stage_id < GameState.get_total_stages()
 		else:
 			reward_label.text = "Gợi ý: Hãy nâng cấp tướng, mặc trang bị đủ bộ hoặc đổi đội hình 2-3 / 3-2!"
@@ -320,7 +946,69 @@ func _show_battle_result() -> void:
 			reward_label.text = "Trận đấu kết thúc."
 		next_btn.visible = won and bool(_custom_config.get("can_next", false))
 
-	result_overlay.visible = true
+	UiThemeHelper.pop_in_popup(result_overlay, result_panel)
+
+	if won and is_inside_tree():
+		# Tiêu đề CHIẾN THẮNG đập vào mạnh mẽ
+		result_title.pivot_offset = result_title.size * 0.5
+		result_title.scale = Vector2(2.05, 2.05)
+		result_title.modulate.a = 0.0
+		var slam_tw: Tween = create_tween()
+		slam_tw.set_parallel(true)
+		slam_tw.tween_property(result_title, "modulate:a", 1.0, 0.14)
+		slam_tw.tween_property(result_title, "scale", Vector2(0.94, 0.94), 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		slam_tw.chain().tween_property(result_title, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	if not reward_items.is_empty():
+		reward_cards_row.visible = true
+		for idx: int in range(reward_items.size()):
+			var item: Dictionary = reward_items[idx]
+			var tile: PanelContainer = _make_reward_tile(item)
+			reward_cards_row.add_child(tile)
+			if is_inside_tree():
+				tile.modulate.a = 0.0
+				tile.scale = Vector2(0.6, 0.6)
+				tile.pivot_offset = Vector2(60.0, 44.0)
+				var t_tw: Tween = create_tween()
+				t_tw.tween_interval(0.18 + float(idx) * 0.09)
+				t_tw.set_parallel(true)
+				t_tw.tween_property(tile, "modulate:a", 1.0, 0.16)
+				t_tw.tween_property(tile, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _make_reward_tile(item: Dictionary) -> PanelContainer:
+	var tile: PanelContainer = PanelContainer.new()
+	tile.custom_minimum_size = Vector2(124.0, 88.0)
+	tile.add_theme_stylebox_override(
+		"panel",
+		UiThemeHelper.make_panel_style(Color(0.16, 0.13, 0.10, 0.96), item["col"] as Color, 10, 2, 8)
+	)
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 3)
+	tile.add_child(vb)
+
+	var ic: TextureRect = TextureRect.new()
+	ic.custom_minimum_size = Vector2(34.0, 34.0)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture = GameState.get_ui_icon(str(item["icon"]))
+	vb.add_child(ic)
+
+	var amt: Label = Label.new()
+	amt.text = str(item["amount"])
+	amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	amt.add_theme_font_size_override("font_size", 18)
+	amt.add_theme_color_override("font_color", item["col"] as Color)
+	vb.add_child(amt)
+
+	var nm: Label = Label.new()
+	nm.text = str(item["name"])
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.add_theme_font_size_override("font_size", 13)
+	nm.add_theme_color_override("font_color", Color(0.92, 0.88, 0.80, 1.0))
+	vb.add_child(nm)
+	return tile
 
 
 func _on_speed_pressed() -> void:
@@ -339,6 +1027,7 @@ func _update_speed_button() -> void:
 
 func _on_skip_pressed() -> void:
 	_playback_token += 1
+	_clear_overlays_and_vfx()
 	var events_list: Array = _battle_result.get("events", [])
 	for raw_ev: Variant in events_list:
 		var ev: BattleEvent = raw_ev as BattleEvent
@@ -353,7 +1042,7 @@ func _on_skip_pressed() -> void:
 		elif ev.type == BattleEvent.Type.UNIT_DIE:
 			var dv: Control = _unit_views.get(ev.target_id, null) as Control
 			if dv != null:
-				dv.call("mark_dead")
+				dv.call("mark_dead", false, 1.0)
 	_show_battle_result()
 
 
@@ -373,43 +1062,130 @@ func _on_retry_pressed() -> void:
 
 func _on_home_pressed() -> void:
 	_playback_token += 1
+	_clear_overlays_and_vfx()
 	battle_closed.emit()
 
 
 func _pulse_banner(col: Color) -> void:
 	if not is_inside_tree():
 		return
+	center_banner.visible = true
+	center_banner.modulate.a = 1.0
 	center_banner.pivot_offset = center_banner.size * 0.5
 	skill_banner_label.add_theme_color_override("font_color", col)
-	var dur: float = 0.14 / maxf(1.0, _speed_mult)
+	var spd: float = maxf(1.0, _speed_mult)
+	var dur: float = 0.12 / spd
 	var tw: Tween = create_tween()
 	tw.tween_property(center_banner, "scale", Vector2(1.08, 1.12), dur)
 	tw.tween_property(center_banner, "scale", Vector2.ONE, dur)
+	tw.tween_interval(0.55 / spd)
+	tw.tween_property(center_banner, "modulate:a", 0.0, 0.18 / spd)
 
 
 func _shake_arena(intensity: float) -> void:
 	if not is_inside_tree():
 		return
+	if not _arena_origin_captured:
+		_capture_arena_origin()
 	if _shake_tween != null and _shake_tween.is_valid():
 		_shake_tween.kill()
-	arena_area.position.x = 0.0
-	var dur: float = 0.045 / maxf(1.0, _speed_mult)
+	arena_area.position.x = _arena_origin_x
+	var dur: float = 0.04 / maxf(1.0, _speed_mult)
 	_shake_tween = create_tween()
-	_shake_tween.tween_property(arena_area, "position:x", intensity, dur)
-	_shake_tween.tween_property(arena_area, "position:x", -intensity, dur)
-	_shake_tween.tween_property(arena_area, "position:x", 0.0, dur)
+	_shake_tween.tween_property(arena_area, "position:x", _arena_origin_x + intensity, dur)
+	_shake_tween.tween_property(arena_area, "position:x", _arena_origin_x - intensity, dur)
+	_shake_tween.tween_property(arena_area, "position:x", _arena_origin_x, dur)
+
+
+func _zoom_punch_arena(target_scale: float) -> void:
+	if not is_inside_tree() or arena_area == null:
+		return
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	arena_area.pivot_offset = arena_area.size * 0.5
+	var spd: float = maxf(1.0, _speed_mult)
+	_zoom_tween = create_tween()
+	_zoom_tween.tween_property(arena_area, "scale", Vector2(target_scale, target_scale), 0.07 / spd).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_zoom_tween.tween_property(arena_area, "scale", Vector2.ONE, 0.15 / spd).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _flash_impact(flash_col: Color) -> void:
+	if not is_inside_tree() or impact_flash == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	impact_flash.visible = true
+	impact_flash.color = flash_col
+	var dur: float = 0.16 / maxf(1.0, _speed_mult)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(impact_flash, "color:a", 0.0, dur)
+	_flash_tween.tween_callback(func() -> void: impact_flash.visible = false)
+
+
+func _play_hero_cast_cutin(meta: Dictionary, skill_name: String) -> void:
+	if not is_inside_tree():
+		return
+	if _hero_cutin_tween != null and _hero_cutin_tween.is_valid():
+		_hero_cutin_tween.kill()
+
+	var el: GameEnums.Element = meta["element"] as GameEnums.Element
+	var el_col: Color = GameEnums.element_color(el)
+	var hid: String = str(meta["hero_id"])
+	var rar: GameEnums.Rarity = meta["rarity"] as GameEnums.Rarity
+
+	var band_style: StyleBoxFlat = UiThemeHelper.make_panel_style(
+		Color(el_col.r * 0.22 + 0.05, el_col.g * 0.22 + 0.04, el_col.b * 0.22 + 0.05, 0.90),
+		el_col.lightened(0.25),
+		14,
+		3,
+		12
+	)
+	hero_cast_band.add_theme_stylebox_override("panel", band_style)
+
+	hero_cast_portrait.texture = AssetContract.get_cast_pose_texture(hid)
+	hero_cast_portrait.flip_h = int(meta["team"]) == 1
+	hero_cast_hero_title.text = "%s • %s (%s)" % [GameEnums.rarity_to_string(rar), str(meta["name"]).to_upper(), GameEnums.element_to_vi(el)]
+	hero_cast_hero_title.add_theme_color_override("font_color", el_col.lightened(0.35))
+	hero_cast_skill_title.text = "★ %s ★" % skill_name.to_upper()
+
+	hero_cast_cut_in.visible = true
+	hero_cast_cut_in.modulate = Color(1, 1, 1, 0)
+	var start_x: float = -70.0 if int(meta["team"]) == 0 else 70.0
+	hero_cast_cut_in.position.x = start_x
+
+	# Rút ngắn gọn hơn nữa ở tốc độ x2/x3 để không cản nhịp trận
+	var spd: float = maxf(1.0, _speed_mult)
+	var hold_base: float = 0.14 if spd >= 2.0 else 0.18
+	var in_dur: float = 0.10 / spd
+	var hold_dur: float = hold_base / spd
+	var out_dur: float = 0.10 / spd
+
+	_hero_cutin_tween = create_tween()
+	_hero_cutin_tween.set_parallel(true)
+	_hero_cutin_tween.tween_property(hero_cast_cut_in, "modulate:a", 1.0, in_dur)
+	_hero_cutin_tween.tween_property(hero_cast_cut_in, "position:x", 0.0, in_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hero_cutin_tween.chain().tween_interval(hold_dur)
+	_hero_cutin_tween.chain().set_parallel(true)
+	_hero_cutin_tween.tween_property(hero_cast_cut_in, "modulate:a", 0.0, out_dur)
+	_hero_cutin_tween.tween_property(hero_cast_cut_in, "position:x", -start_x * 0.5, out_dur)
+	_hero_cutin_tween.chain().tween_callback(func() -> void:
+		hero_cast_cut_in.visible = false
+		hero_cast_cut_in.position.x = 0.0
+	)
 
 
 func _play_summoner_cutin(skill_name: String) -> void:
 	if not is_inside_tree() or cut_in_tex.texture == null:
 		return
+	if _cutin_tween != null and _cutin_tween.is_valid():
+		_cutin_tween.kill()
 	cut_in_label.text = "⚡ %s ⚡" % skill_name.to_upper()
 	summoner_cut_in.visible = true
 	summoner_cut_in.modulate = Color(1, 1, 1, 0)
-	var dur: float = 0.22 / maxf(1.0, _speed_mult)
-	var hold: float = 0.34 / maxf(1.0, _speed_mult)
-	var tw: Tween = create_tween()
-	tw.tween_property(summoner_cut_in, "modulate:a", 1.0, dur)
-	tw.tween_interval(hold)
-	tw.tween_property(summoner_cut_in, "modulate:a", 0.0, dur)
-	tw.tween_callback(func() -> void: summoner_cut_in.visible = false)
+	var dur: float = 0.16 / maxf(1.0, _speed_mult)
+	var hold: float = 0.24 / maxf(1.0, _speed_mult)
+	_cutin_tween = create_tween()
+	_cutin_tween.tween_property(summoner_cut_in, "modulate:a", 1.0, dur)
+	_cutin_tween.tween_interval(hold)
+	_cutin_tween.tween_property(summoner_cut_in, "modulate:a", 0.0, dur)
+	_cutin_tween.tween_callback(func() -> void: summoner_cut_in.visible = false)

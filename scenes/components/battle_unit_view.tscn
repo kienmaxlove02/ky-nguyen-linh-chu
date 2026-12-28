@@ -1,10 +1,11 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/battle_unit_view.gd" id="1_script"]
 [ext_resource type="Script" path="res://scripts/ui/hero_silhouette.gd" id="2_sil"]
+[ext_resource type="Script" path="res://scripts/ui/stun_halo.gd" id="3_stun"]
 
 [node name="BattleUnitView" type="Control"]
-custom_minimum_size = Vector2(180, 146)
+custom_minimum_size = Vector2(204, 160)
 layout_mode = 3
 anchors_preset = 0
 size_flags_horizontal = 3
@@ -26,6 +27,7 @@ theme_override_constants/separation = 2
 
 [node name="TopLine" type="HBoxContainer" parent="VBox/Overhead"]
 layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="LvLabel" type="Label" parent="VBox/Overhead/TopLine"]
 layout_mode = 2
@@ -35,33 +37,67 @@ theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
 text = "Lv.1 Hỏa"
 
-[node name="StatusLabel" type="Label" parent="VBox/Overhead/TopLine"]
+[node name="StatusIconRow" type="HBoxContainer" parent="VBox/Overhead/TopLine"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
-theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 12
-text = ""
-horizontal_alignment = 2
+theme_override_constants/separation = 3
+alignment = 2
 
-[node name="HpBar" type="ProgressBar" parent="VBox/Overhead"]
+[node name="HpBarWrap" type="Control" parent="VBox/Overhead"]
 custom_minimum_size = Vector2(0, 11)
 layout_mode = 2
+
+[node name="HpDelayBar" type="ProgressBar" parent="VBox/Overhead/HpBarWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="HpBar" type="ProgressBar" parent="VBox/Overhead/HpBarWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 max_value = 100.0
 value = 100.0
 show_percentage = false
 
 [node name="RageBar" type="ProgressBar" parent="VBox/Overhead"]
-custom_minimum_size = Vector2(0, 7)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 max_value = 100.0
 value = 50.0
 show_percentage = false
 
-[node name="Silhouette" type="Control" parent="VBox"]
+[node name="SpriteHolder" type="Control" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="Silhouette" type="Control" parent="VBox/SpriteHolder"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("2_sil")
+
+[node name="StunHalo" type="Control" parent="VBox/SpriteHolder"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_stun")
 
 [node name="NameLabel" type="Label" parent="VBox"]
 layout_mode = 2
