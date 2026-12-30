@@ -8,6 +8,7 @@ extends Control
 ## - Hào quang trạng thái trên thân: Khiên pha lê (Shield), Lửa thiêu đốt (Burn), Độc tố (Poison)
 
 const UNIT_FX_SHADER: Shader = preload("res://shaders/unit_fx.gdshader")
+const VFX_ADD_SHADER: Shader = preload("res://shaders/vfx_additive.gdshader")
 
 var hero_id: String = ""
 var element: GameEnums.Element = GameEnums.Element.FIRE
@@ -23,6 +24,7 @@ var _attack_pose_tex: Texture2D = null
 var _cast_pose_tex: Texture2D = null
 var _hurt_pose_tex: Texture2D = null
 var _sprite_rect: TextureRect = null
+var _shield_dome_rect: TextureRect = null
 var _fx_mat: ShaderMaterial = null
 
 var _pose_mode: String = "idle" # "idle" | "attack" | "cast" | "hurt"
@@ -70,6 +72,27 @@ func _ensure_sprite_node() -> void:
 		_fx_mat.set_shader_parameter("squash_y", 0.0)
 		_fx_mat.set_shader_parameter("dissolve", 0.0)
 		_sprite_rect.material = _fx_mat
+	if _shield_dome_rect == null:
+		_shield_dome_rect = get_node_or_null("ShieldDomeFx") as TextureRect
+	if _shield_dome_rect == null:
+		_shield_dome_rect = TextureRect.new()
+		_shield_dome_rect.name = "ShieldDomeFx"
+		_shield_dome_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_shield_dome_rect.offset_left = -8.0
+		_shield_dome_rect.offset_right = 8.0
+		_shield_dome_rect.offset_top = -8.0
+		_shield_dome_rect.offset_bottom = 8.0
+		_shield_dome_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_shield_dome_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_shield_dome_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_shield_dome_rect.visible = false
+		var smat: ShaderMaterial = ShaderMaterial.new()
+		smat.shader = VFX_ADD_SHADER
+		smat.set_shader_parameter("tint_color", Color(0.55, 0.94, 1.0, 1.0))
+		smat.set_shader_parameter("intensity", 1.15)
+		smat.set_shader_parameter("alpha_mult", 0.72)
+		_shield_dome_rect.material = smat
+		add_child(_shield_dome_rect)
 
 
 func setup(p_hero_id: String, p_el: GameEnums.Element, p_class: GameEnums.HeroClass, p_rarity: GameEnums.Rarity, p_boss: bool = false, p_flip_x: bool = false) -> void:
@@ -198,6 +221,13 @@ func set_status_auras(tags: Array[String], has_shield: bool) -> void:
 	_has_shield_aura = has_shield or tags.has("Khiên")
 	_has_burn_aura = tags.has("Đốt")
 	_has_poison_aura = tags.has("Độc")
+	_ensure_sprite_node()
+	if _shield_dome_rect != null:
+		if _has_shield_aura and show_battle_frame and not _is_dead and AssetContract.has_vfx_texture("vfx_shield_dome"):
+			_shield_dome_rect.texture = AssetContract.get_vfx_texture("vfx_shield_dome")
+			_shield_dome_rect.visible = true
+		else:
+			_shield_dome_rect.visible = false
 	_update_processing()
 	queue_redraw()
 
@@ -219,6 +249,8 @@ func set_dead_state(dead: bool) -> void:
 		_has_shield_aura = false
 		_has_burn_aura = false
 		_has_poison_aura = false
+		if _shield_dome_rect != null:
+			_shield_dome_rect.visible = false
 		_sync_sprite_texture()
 	_update_processing()
 	queue_redraw()

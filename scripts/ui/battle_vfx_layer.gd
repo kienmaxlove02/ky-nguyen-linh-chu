@@ -302,10 +302,13 @@ func play_skill_row_sweep(
 	var top_pt: Vector2 = Vector2(center.x, min_y)
 	var bot_pt: Vector2 = Vector2(center.x, max_y)
 
-	# Tia dẫn từ người tung tới tâm hàng + vệt chém quét dọc toàn bộ hàng
+	# Tia dẫn từ người tung tới tâm hàng + vệt chém quét dọc toàn bộ hàng + hiệu ứng đặc trưng theo hệ
 	_spawn_beam(from_pos, center, col, maxf(0.18, travel_dur * 1.15), 1.65)
 	_spawn_beam(top_pt, bot_pt, col, maxf(0.22, travel_dur * 1.3), 1.95)
 	_spawn_sweep_slash(top_pt, bot_pt, col, maxf(0.16, travel_dur))
+	var elem_vfx: String = _element_signature_vfx(element)
+	if AssetContract.has_vfx_texture(elem_vfx):
+		_spawn_burst(elem_vfx, center, 110.0, 310.0, Color.WHITE, maxf(0.26, travel_dur * 1.35), 1.6, 0.0, 0.0)
 	emit_charge_particles(center, col, spd)
 
 
@@ -350,6 +353,9 @@ func play_skill_single_focus(
 		_:
 			_spawn_beam(from_pos, to_pos, col, maxf(0.26, travel_dur * 1.4), 2.1)
 			play_magic_orb(from_pos, to_pos, element, true, travel_dur)
+	var single_elem: String = _element_signature_vfx(element)
+	if AssetContract.has_vfx_texture(single_elem):
+		_spawn_burst(single_elem, to_pos, 95.0, 250.0, Color.WHITE, maxf(0.24, travel_dur * 1.3), 1.55, 0.0, 0.0)
 
 
 # === CÁC HÀM VFX CƠ BẢN ===
@@ -550,8 +556,11 @@ func play_impact_vfx(
 func play_heal_vfx(target_pos: Vector2, element: GameEnums.Element, speed_mult: float) -> void:
 	var col: Color = GameEnums.element_color(element)
 	var spd: float = maxf(1.0, speed_mult)
-	_spawn_burst("ring", target_pos + Vector2(0.0, 22.0), 46.0, 148.0, col, 0.34 / spd, 1.55, 0.0, 0.0)
-	_spawn_burst("orb", target_pos, 48.0, 118.0, col, 0.30 / spd, 1.35, 0.0, 0.0)
+	if AssetContract.has_vfx_texture("vfx_holy_pillar"):
+		_spawn_burst("vfx_holy_pillar", target_pos - Vector2(0.0, 12.0), 76.0, 185.0, Color.WHITE, 0.36 / spd, 1.55, 0.0, 0.0)
+	else:
+		_spawn_burst("ring", target_pos + Vector2(0.0, 22.0), 46.0, 148.0, col, 0.34 / spd, 1.55, 0.0, 0.0)
+		_spawn_burst("orb", target_pos, 48.0, 118.0, col, 0.30 / spd, 1.35, 0.0, 0.0)
 	emit_charge_particles(target_pos, col, spd)
 
 
