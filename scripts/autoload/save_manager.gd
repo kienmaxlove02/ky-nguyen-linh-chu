@@ -3,7 +3,7 @@ extends Node
 const SAVE_PATH: String = "user://save_data.json"
 const BACKUP_SAVE_PATH: String = "user://save_data.bak"
 const TEMP_SAVE_PATH: String = "user://save_data.tmp"
-const SCHEMA_VERSION: int = 2
+const SCHEMA_VERSION: int = 3
 
 var last_save_timestamp: int = 0
 var has_loaded_existing_save: bool = false
@@ -130,6 +130,43 @@ func _migrate_payload(payload: Dictionary) -> Dictionary:
 			var pts: int = int(state_data.get("arena_points", 1000))
 			state_data["arena_highest_rank_index"] = int(ArenaSystem.get_rank_info(pts).get("index", 0))
 		payload["schema_version"] = 2
+		ver = 2
+
+	if ver < 3:
+		# Migration từ v2 -> v3: chuyển Cổ Ngữ đang gắn thành vật phẩm sở hữu, quy đổi bản sao thừa của tướng 6★ sang Mảnh Linh Hồn, thêm mùa giải Đấu Trường
+		if not state_data.has("hero_shards"):
+			state_data["hero_shards"] = 0
+		var owned_runes_map: Dictionary = {}
+		if state_data.get("owned_runes", null) is Dictionary:
+			owned_runes_map = (state_data["owned_runes"] as Dictionary).duplicate(true)
+		var saved_h: Variant = state_data.get("owned_heroes", [])
+		if saved_h is Array:
+			for raw_h: Variant in saved_h:
+				if not (raw_h is Dictionary):
+					continue
+				var hd: Dictionary = raw_h
+				var rid: String = str(hd.get("rune_id", ""))
+				if not rid.is_empty():
+					owned_runes_map[rid] = int(owned_runes_map.get(rid, 0)) + 1
+				var st: int = int(hd.get("star", 1))
+				var dupes: int = int(hd.get("dupes", 0))
+				if st >= HeroInstance.MAX_STAR and dupes > 0:
+					var hdef: HeroDefinition = GameState.get_hero_definition(str(hd.get("hero_id", "")))
+					var rar: GameEnums.Rarity = hdef.rarity if hdef != null else GameEnums.Rarity.R
+					state_data["hero_shards"] = int(state_data["hero_shards"]) + dupes * GameState.shards_for_6star_dupe(rar)
+					hd["dupes"] = 0
+		if owned_runes_map.is_empty():
+			owned_runes_map["rune_fire_atk"] = 1
+			owned_runes_map["rune_water_hp"] = 1
+		state_data["owned_runes"] = owned_runes_map
+		var m_date: String = str(state_data.get("max_seen_date", Time.get_date_string_from_system()))
+		if not state_data.has("arena_season_id"):
+			state_data["arena_season_id"] = ArenaSystem.compute_season_id_from_date(m_date)
+		if not state_data.has("arena_season_claimed_id"):
+			state_data["arena_season_claimed_id"] = ""
+		if not state_data.has("arena_season_matches"):
+			state_data["arena_season_matches"] = 0
+		payload["schema_version"] = 3
 
 	payload["state"] = state_data
 	return payload

@@ -15,6 +15,7 @@ var bonus_spd: int = 0
 var bonus_crit: float = 0.0
 var bonus_crit_dmg: float = 0.0
 var equipped_hero_id: String = ""
+var locked: bool = false
 
 
 func to_dict() -> Dictionary:
@@ -32,6 +33,7 @@ func to_dict() -> Dictionary:
 		"bonus_crit": bonus_crit,
 		"bonus_crit_dmg": bonus_crit_dmg,
 		"equipped_hero_id": equipped_hero_id,
+		"locked": locked,
 	}
 
 
@@ -50,4 +52,5 @@ static func from_dict(data: Dictionary) -> EquipmentInstance:
 	item.bonus_crit = float(data.get("bonus_crit", 0.0))
 	item.bonus_crit_dmg = float(data.get("bonus_crit_dmg", 0.0))
 	item.equipped_hero_id = str(data.get("equipped_hero_id", ""))
+	item.locked = bool(data.get("locked", false))
 	return item

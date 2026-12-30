@@ -16,10 +16,10 @@ static func can_level_up(hero_id: String) -> Dictionary:
 	var gold_cost: int = StatCalculator.level_up_gold_cost(inst.level)
 	var exp_cost: int = StatCalculator.level_up_exp_cost(inst.level)
 	if GameState.gold < gold_cost:
-		return {"ok": false, "reason": "Thiếu Vàng (cần %d)." % gold_cost, "gold_cost": gold_cost, "exp_cost": exp_cost}
+		return {"ok": false, "reason": "Thiếu Vàng (cần %d)." % gold_cost, "shortage": "gold", "gold_cost": gold_cost, "exp_cost": exp_cost}
 	if GameState.exp_stone < exp_cost:
-		return {"ok": false, "reason": "Thiếu Đá EXP (cần %d)." % exp_cost, "gold_cost": gold_cost, "exp_cost": exp_cost}
-	return {"ok": true, "reason": "", "gold_cost": gold_cost, "exp_cost": exp_cost}
+		return {"ok": false, "reason": "Thiếu Đá EXP (cần %d)." % exp_cost, "shortage": "exp", "gold_cost": gold_cost, "exp_cost": exp_cost}
+	return {"ok": true, "reason": "", "shortage": "", "gold_cost": gold_cost, "exp_cost": exp_cost}
 
 
 static func level_up_hero(hero_id: String, times: int = 1) -> Dictionary:
@@ -80,6 +80,7 @@ static func can_star_up(hero_id: String) -> Dictionary:
 		return {
 			"ok": false,
 			"reason": "Cần %d bản sao trùng (đang có %d)." % [dupe_cost, inst.dupes],
+			"shortage": "dupes",
 			"dupe_cost": dupe_cost,
 			"gold_cost": gold_cost,
 		}
@@ -87,10 +88,11 @@ static func can_star_up(hero_id: String) -> Dictionary:
 		return {
 			"ok": false,
 			"reason": "Thiếu Vàng (cần %d)." % gold_cost,
+			"shortage": "gold",
 			"dupe_cost": dupe_cost,
 			"gold_cost": gold_cost,
 		}
-	return {"ok": true, "reason": "", "dupe_cost": dupe_cost, "gold_cost": gold_cost}
+	return {"ok": true, "reason": "", "shortage": "", "dupe_cost": dupe_cost, "gold_cost": gold_cost}
 
 
 static func star_up_hero(hero_id: String) -> Dictionary:
@@ -205,12 +207,30 @@ static func auto_equip_best(hero_id: String) -> Dictionary:
 	return {"ok": false, "changed": 0, "message": "Không có trang bị chưa mặc nào mạnh hơn hiện tại."}
 
 
+static func toggle_equipment_lock(item_uid: String) -> Dictionary:
+	if not GameState.equipments.has(item_uid):
+		return {"ok": false, "locked": false, "message": "Trang bị không tồn tại."}
+	var item: EquipmentInstance = GameState.equipments[item_uid] as EquipmentInstance
+	if item == null:
+		return {"ok": false, "locked": false, "message": "Trang bị không hợp lệ."}
+	item.locked = not item.locked
+	GameState.inventory_changed.emit()
+	SaveManager.save_game()
+	return {
+		"ok": true,
+		"locked": item.locked,
+		"message": "Đã khóa %s." % item.name if item.locked else "Đã mở khóa %s." % item.name,
+	}
+
+
 static func sell_equipment(item_uid: String) -> Dictionary:
 	if not GameState.equipments.has(item_uid):
 		return {"ok": false, "gold": 0, "message": "Trang bị không tồn tại."}
 	var item: EquipmentInstance = GameState.equipments[item_uid] as EquipmentInstance
 	if item == null:
 		return {"ok": false, "gold": 0, "message": "Trang bị không hợp lệ."}
+	if item.locked:
+		return {"ok": false, "gold": 0, "message": "Trang bị đang bị khóa! Hãy mở khóa trước khi bán."}
 	if not item.equipped_hero_id.is_empty():
 		return {"ok": false, "gold": 0, "message": "Hãy gỡ trang bị khỏi tướng trước khi bán."}
 
@@ -223,3 +243,30 @@ static func sell_equipment(item_uid: String) -> Dictionary:
 	GameState.inventory_changed.emit()
 	SaveManager.save_game()
 	return {"ok": true, "gold": price, "message": "Đã bán %s nhận +%d Vàng." % [item_name, price]}
+
+
+static func bulk_sell_unequipped_by_rarity(max_rarity: GameEnums.Rarity) -> Dictionary:
+	var to_sell: Array[String] = []
+	var total_gold: int = 0
+	for uid_v: Variant in GameState.equipments.keys():
+		var uid: String = str(uid_v)
+		var item: EquipmentInstance = GameState.equipments[uid] as EquipmentInstance
+		if item == null or item.locked or not item.equipped_hero_id.is_empty():
+			continue
+		if int(item.rarity) <= int(max_rarity):
+			to_sell.append(uid)
+			var def: EquipmentDefinition = GameState.get_equipment_definition(item.template_id)
+			total_gold += def.sell_gold if def != null else 100
+	if to_sell.is_empty():
+		return {"ok": false, "count": 0, "gold": 0, "message": "Không có trang bị bậc %s trở xuống chưa mặc & chưa khóa." % GameEnums.rarity_to_string(max_rarity)}
+	for uid: String in to_sell:
+		GameState.equipments.erase(uid)
+	GameState.add_resources(total_gold, 0, 0, 0)
+	GameState.inventory_changed.emit()
+	SaveManager.save_game()
+	return {
+		"ok": true,
+		"count": to_sell.size(),
+		"gold": total_gold,
+		"message": "Đã bán nhanh %d trang bị nhận +%d Vàng!" % [to_sell.size(), total_gold],
+	}

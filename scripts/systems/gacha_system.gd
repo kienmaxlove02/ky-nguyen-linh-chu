@@ -113,6 +113,7 @@ static func perform_summon(count: int, prefer_tickets: bool = true) -> Dictionar
 			"element": hdef.element if hdef != null else GameEnums.Element.FIRE,
 			"hero_class": hdef.hero_class if hdef != null else GameEnums.HeroClass.WARRIOR,
 			"is_new": bool(add_res["is_new"]),
+			"converted_shards": int(add_res.get("converted_shards", 0)),
 			"triggered_pity": triggered_pity,
 		})
 

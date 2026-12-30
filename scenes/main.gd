@@ -26,6 +26,14 @@ var _reset_confirm_btn: Button = null
 var _reset_step: int = 1
 var _exit_confirm_overlay: Control = null
 var _exit_confirm_panel: PanelContainer = null
+var _shortage_overlay: Control = null
+var _shortage_panel: PanelContainer = null
+var _shortage_msg_label: Label = null
+var _shortage_btn_box: VBoxContainer = null
+var _return_battle_btn: Button = null
+var _return_battle_ctx: Dictionary = {}
+var _last_known_power: int = -1
+var _power_toast_tween: Tween = null
 
 var _pending_mode: String = "" # "campaign", "tower", "arena"
 var _pending_stage_or_floor: int = 1
@@ -109,7 +117,9 @@ func _ready() -> void:
 	GameState.resources_changed.connect(_on_resources_changed)
 	GameState.heroes_changed.connect(_refresh_top_bar_meta)
 	GameState.formation_changed.connect(_refresh_top_bar_meta)
+	GameState.inventory_changed.connect(_refresh_top_bar_meta)
 	GameState.quests_changed.connect(_refresh_top_bar_meta)
+	GameState.resource_shortage_requested.connect(_open_shortage_guide)
 
 	_apply_safe_area()
 	get_viewport().size_changed.connect(_apply_safe_area)
@@ -118,6 +128,8 @@ func _ready() -> void:
 	_setup_audio_controls()
 	_build_reset_confirm_dialog()
 	_build_exit_confirm_dialog()
+	_build_shortage_guide_dialog()
+	_build_return_battle_pill()
 	AudioManager.play_bgm("bgm_lobby", 0.35)
 
 	_on_state_loaded()
@@ -347,6 +359,9 @@ func _handle_back_request() -> void:
 	if _reset_confirm_overlay != null and _reset_confirm_overlay.visible:
 		_reset_confirm_overlay.visible = false
 		return
+	if _shortage_overlay != null and _shortage_overlay.visible:
+		_shortage_overlay.visible = false
+		return
 	if shop_popup != null and shop_popup.visible:
 		shop_popup.visible = false
 		return
@@ -383,9 +398,13 @@ func _close_active_tab_popup() -> bool:
 	if gift_p != null and gift_p.visible:
 		gift_p.visible = false
 		return true
-	# HeroListScreen popups (EquipPicker trước rồi HeroDetailPopup)
+	# HeroListScreen popups (RunePicker / EquipPicker trước rồi HeroDetailPopup)
 	var detail_p: Control = _current_screen.get_node_or_null("HeroDetailPopup") as Control
 	if detail_p != null and detail_p.visible:
+		var rune_p: Control = detail_p.get_node_or_null("RunePickerOverlay") as Control
+		if rune_p != null and rune_p.visible:
+			rune_p.visible = false
+			return true
 		var picker_p: Control = detail_p.get_node_or_null("EquipPickerPopup") as Control
 		if picker_p != null and picker_p.visible:
 			picker_p.visible = false
@@ -394,6 +413,9 @@ func _close_active_tab_popup() -> bool:
 			detail_p.call("_on_close_pressed")
 		else:
 			detail_p.visible = false
+		return true
+	# InventoryScreen popups
+	if _current_screen.has_method("close_top_popup") and bool(_current_screen.call("close_top_popup")):
 		return true
 	# SummonScreen overlays
 	var s_anim: Control = _current_screen.get_node_or_null("SummonAnimOverlay") as Control
@@ -461,6 +483,7 @@ func _on_state_loaded() -> void:
 	_disp_exp = GameState.exp_stone
 	_disp_gems = GameState.gems
 	_disp_tickets = GameState.summon_tickets
+	_last_known_power = GameState.get_formation_power()
 	gold_label.text = "%d" % _disp_gold
 	exp_label.text = "%d" % _disp_exp
 	gem_label.text = "%d" % _disp_gems
@@ -602,15 +625,56 @@ func _flush_pending_fly_rewards() -> void:
 
 func _refresh_top_bar_meta() -> void:
 	player_badge.text = "%s • Ải %d/%d" % [GameState.player_name, GameState.highest_stage_id, GameState.get_total_stages()]
-	power_label.text = "LC: %d" % GameState.get_formation_power()
+	var cur_power: int = GameState.get_formation_power()
+	power_label.text = "LC: %d" % cur_power
+	if _last_known_power >= 0 and cur_power != _last_known_power and main_layout.visible:
+		_show_power_delta_toast(cur_power - _last_known_power)
+	_last_known_power = cur_power
 
 	var can_pull_any: bool = GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost()
 	btn_summon.text = "Triệu Hồi"
 	btn_quest.text = "Nhiệm Vụ"
+	UiThemeHelper.set_red_dot(btn_heroes, GameState.has_any_hero_actionable_upgrade(), 16.0, -4.0, 3.0)
+	UiThemeHelper.set_red_dot(btn_inventory, GameState.has_unseen_inventory or GameState.has_better_unequipped_gear(), 16.0, -4.0, 3.0)
 	UiThemeHelper.set_red_dot(btn_summon, can_pull_any, 16.0, -4.0, 3.0)
 	UiThemeHelper.set_red_dot(btn_quest, QuestSystem.has_claimable_anything(), 16.0, -4.0, 3.0)
 	var first_rech_ready: bool = OS.is_debug_build() and not GameState.redeemed_codes.has("SHOP_ONCE_FIRST_RECHARGE")
 	UiThemeHelper.set_red_dot(shop_btn, first_rech_ready, 14.0, -3.0, 3.0)
+
+
+func _show_power_delta_toast(delta: int) -> void:
+	if _fx_overlay == null or not is_inside_tree() or delta == 0:
+		return
+	var prev_toast: Node = _fx_overlay.get_node_or_null("PowerDeltaToast")
+	if prev_toast != null:
+		prev_toast.queue_free()
+	if _power_toast_tween != null and _power_toast_tween.is_valid():
+		_power_toast_tween.kill()
+
+	var lbl: Label = Label.new()
+	lbl.name = "PowerDeltaToast"
+	var up: bool = delta > 0
+	lbl.text = "⚔ Lực Chiến %s%d" % ["+" if up else "", delta]
+	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", Color(0.36, 0.98, 0.58, 1.0) if up else Color(1.0, 0.44, 0.40, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 1.0))
+	lbl.add_theme_constant_override("outline_size", 5)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var anchor_pos: Vector2 = power_label.get_global_rect().get_center() - _fx_overlay.global_position
+	lbl.position = Vector2(maxf(20.0, anchor_pos.x - 90.0), maxf(54.0, anchor_pos.y + 18.0))
+	_fx_overlay.add_child(lbl)
+
+	_power_toast_tween = create_tween()
+	if _power_toast_tween == null:
+		lbl.queue_free()
+		return
+	_power_toast_tween.set_parallel(true)
+	_power_toast_tween.tween_property(lbl, "position:y", lbl.position.y - 26.0, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_power_toast_tween.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(0.55)
+	_power_toast_tween.chain().tween_callback(func() -> void:
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
 
 
 func switch_tab(tab_name: String) -> void:
@@ -644,10 +708,14 @@ func switch_tab(tab_name: String) -> void:
 			next_screen = FORMATION_SCREEN_SCENE.instantiate() as Control
 		"summon":
 			next_screen = SUMMON_SCREEN_SCENE.instantiate() as Control
+			next_screen.connect("inspect_hero_requested", _open_hero_detail_by_id)
+			next_screen.connect("deploy_hero_requested", _quick_deploy_hero)
 		"inventory":
 			next_screen = INVENTORY_SCREEN_SCENE.instantiate() as Control
+			next_screen.connect("inspect_hero_requested", _open_hero_detail_by_id)
 		"quest":
 			next_screen = QUEST_SCREEN_SCENE.instantiate() as Control
+			next_screen.connect("quest_navigate_requested", _on_quest_navigate)
 		_:
 			next_screen = HOME_SCREEN_SCENE.instantiate() as Control
 
@@ -700,6 +768,8 @@ func _update_nav_buttons() -> void:
 func _sync_layout_visibility() -> void:
 	var has_overlay: bool = _battle_screen != null or _prebattle_screen != null or _mode_screen != null
 	main_layout.visible = not has_overlay
+	if _return_battle_btn != null:
+		_return_battle_btn.visible = (not has_overlay) and (not _return_battle_ctx.is_empty())
 	if main_layout.visible:
 		call_deferred("_flush_pending_fly_rewards")
 
@@ -947,6 +1017,26 @@ func _on_battle_closed() -> void:
 
 
 func _on_battle_shortcut(tab_name: String) -> void:
+	# Lưu ngữ cảnh ải/tầng vừa thua để người chơi bấm 1 chạm quay lại đúng trận sau khi nâng cấp
+	if not _pending_mode.is_empty():
+		var lbl: String = "↩ Quay lại Ải %d" % _pending_stage_or_floor
+		if _pending_mode == "campaign":
+			var sdef: StageDefinition = GameState.get_stage_definition(_pending_stage_or_floor)
+			if sdef != null:
+				lbl = "↩ Quay lại Ải %s" % sdef.code
+		elif _pending_mode == "tower":
+			lbl = "↩ Quay lại Tháp Tầng %d" % _pending_stage_or_floor
+		elif _pending_mode == "arena":
+			lbl = "↩ Quay lại Đấu Trường"
+		_return_battle_ctx = {
+			"mode": _pending_mode,
+			"stage_or_floor": _pending_stage_or_floor,
+			"opponent": _pending_arena_opponent.duplicate(true),
+			"label": lbl,
+		}
+		if _return_battle_btn != null:
+			_return_battle_btn.text = lbl
+
 	if _battle_screen != null:
 		if _battle_screen.get_parent() != null:
 			_battle_screen.get_parent().remove_child(_battle_screen)
@@ -961,6 +1051,197 @@ func _on_battle_shortcut(tab_name: String) -> void:
 	AudioManager.play_bgm("bgm_lobby", 0.35)
 	_refresh_top_bar_meta()
 	switch_tab(tab_name)
+
+
+func _build_return_battle_pill() -> void:
+	_return_battle_btn = Button.new()
+	_return_battle_btn.name = "ReturnBattlePill"
+	_return_battle_btn.visible = false
+	_return_battle_btn.z_index = 105
+	_return_battle_btn.custom_minimum_size = Vector2(210.0, 42.0)
+	_return_battle_btn.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_return_battle_btn.anchor_left = 0.5
+	_return_battle_btn.anchor_right = 0.5
+	_return_battle_btn.offset_left = -115.0
+	_return_battle_btn.offset_right = 115.0
+	_return_battle_btn.offset_top = 66.0
+	_return_battle_btn.offset_bottom = 108.0
+	_return_battle_btn.add_theme_font_size_override("font_size", 15)
+	UiThemeHelper.apply_teal_cta(_return_battle_btn)
+	_return_battle_btn.pressed.connect(_on_return_battle_pressed)
+	add_child(_return_battle_btn)
+
+
+func _on_return_battle_pressed() -> void:
+	var ctx: Dictionary = _return_battle_ctx.duplicate(true)
+	_return_battle_ctx.clear()
+	if _return_battle_btn != null:
+		_return_battle_btn.visible = false
+	var mode: String = str(ctx.get("mode", ""))
+	match mode:
+		"campaign":
+			open_campaign_prebattle(int(ctx.get("stage_or_floor", GameState.get_next_campaign_stage_id())))
+		"tower":
+			open_tower_mode()
+			open_tower_prebattle(int(ctx.get("stage_or_floor", TowerSystem.get_current_floor())))
+		"arena":
+			open_arena_mode()
+
+
+func _open_hero_detail_by_id(hero_id: String) -> void:
+	switch_tab("heroes")
+	if _current_screen != null and _current_screen.has_method("open_hero_detail"):
+		_current_screen.call("open_hero_detail", hero_id)
+
+
+func _quick_deploy_hero(hero_id: String) -> void:
+	if GameState.has_hero(hero_id) and not GameState.formation.has(hero_id):
+		var empty_slot: int = GameState.formation.find("")
+		if empty_slot != -1:
+			GameState.set_formation_slot(empty_slot, hero_id)
+	switch_tab("formation")
+
+
+func _on_quest_navigate(quest_id: String) -> void:
+	match quest_id:
+		"q_campaign":
+			switch_tab("home")
+			open_campaign_prebattle(GameState.get_next_campaign_stage_id())
+		"q_idle":
+			switch_tab("home")
+			if _current_screen != null:
+				var idle_p: Control = _current_screen.get_node_or_null("IdleRewardPopup") as Control
+				if idle_p != null and idle_p.has_method("open_popup"):
+					idle_p.call("open_popup")
+		"q_upgrade":
+			switch_tab("heroes")
+		"q_summon":
+			switch_tab("summon")
+		"q_tower":
+			switch_tab("home")
+			open_tower_mode()
+		"q_arena":
+			switch_tab("home")
+			open_arena_mode()
+		_:
+			switch_tab("home")
+
+
+func _build_shortage_guide_dialog() -> void:
+	_shortage_overlay = Control.new()
+	_shortage_overlay.name = "ResourceShortageOverlay"
+	_shortage_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shortage_overlay.visible = false
+	_shortage_overlay.z_index = 122
+	add_child(_shortage_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.04, 0.78)
+	_shortage_overlay.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shortage_overlay.add_child(center)
+
+	_shortage_panel = PanelContainer.new()
+	_shortage_panel.custom_minimum_size = Vector2(520.0, 0.0)
+	UiThemeHelper.apply_parchment_panel(_shortage_panel, 16)
+	center.add_child(_shortage_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	_shortage_panel.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "THIẾU TÀI NGUYÊN — NƠI KIẾM NHANH"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_font_size_override("font_size", 20)
+	ttl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	vb.add_child(ttl)
+
+	_shortage_msg_label = Label.new()
+	_shortage_msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shortage_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shortage_msg_label.add_theme_font_size_override("font_size", 15)
+	_shortage_msg_label.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
+	vb.add_child(_shortage_msg_label)
+
+	_shortage_btn_box = VBoxContainer.new()
+	_shortage_btn_box.add_theme_constant_override("separation", 8)
+	vb.add_child(_shortage_btn_box)
+
+	var close_b: Button = Button.new()
+	close_b.custom_minimum_size = Vector2(0, 44)
+	close_b.text = "Đóng"
+	UiThemeHelper.apply_bronze_button(close_b)
+	close_b.pressed.connect(func() -> void: _shortage_overlay.visible = false)
+	vb.add_child(close_b)
+
+
+func _open_shortage_guide(resource_key: String, reason: String) -> void:
+	if _shortage_overlay == null:
+		return
+	_shortage_msg_label.text = reason
+	for c: Node in _shortage_btn_box.get_children():
+		_shortage_btn_box.remove_child(c)
+		c.queue_free()
+
+	var destinations: Array[Dictionary] = []
+	match resource_key:
+		"gold", "exp":
+			destinations = [
+				{"label": "Nhận Rương Treo Máy (Vàng & Đá EXP)", "action": "idle"},
+				{"label": "Đánh Chiến Dịch (Thưởng Vàng & EXP)", "action": "campaign"},
+				{"label": "Leo Tháp Linh Giới", "action": "tower"},
+				{"label": "Đổi tại Cửa Hàng Ngọc Linh", "action": "shop"},
+			]
+		"gems":
+			destinations = [
+				{"label": "Nhận thưởng Nhiệm Vụ Ngày (+Ngọc)", "action": "quest"},
+				{"label": "Đấu Trường AI (+Ngọc & Quà Mùa Giải)", "action": "arena"},
+				{"label": "Leo Tháp Linh Giới (+Ngọc & Vé)", "action": "tower"},
+			]
+		"dupes", "shards":
+			destinations = [
+				{"label": "Đến Đài Triệu Hồi (Nhận thêm Bản sao / Mảnh 6★)", "action": "summon"},
+				{"label": "Đổi Mảnh tại Cửa Hàng", "action": "shop"},
+			]
+		_:
+			destinations = [
+				{"label": "Nhận Rương Treo Máy", "action": "idle"},
+				{"label": "Làm Nhiệm Vụ Ngày", "action": "quest"},
+			]
+
+	for dest: Dictionary in destinations:
+		var b: Button = Button.new()
+		b.custom_minimum_size = Vector2(0, 44)
+		b.text = "Đi tới → " + str(dest["label"])
+		b.add_theme_font_size_override("font_size", 15)
+		UiThemeHelper.apply_teal_cta(b)
+		var act_key: String = str(dest["action"])
+		b.pressed.connect(func() -> void:
+			_shortage_overlay.visible = false
+			shop_popup.visible = false
+			match act_key:
+				"idle":
+					_on_quest_navigate("q_idle")
+				"campaign":
+					_on_quest_navigate("q_campaign")
+				"tower":
+					_on_quest_navigate("q_tower")
+				"arena":
+					_on_quest_navigate("q_arena")
+				"quest":
+					switch_tab("quest")
+				"summon":
+					switch_tab("summon")
+				"shop":
+					shop_popup.call("open_popup")
+		)
+		_shortage_btn_box.add_child(b)
+
+	UiThemeHelper.pop_in_popup(_shortage_overlay, _shortage_panel)
 
 
 func _calc_units_power(units: Array[BattleUnit]) -> int:

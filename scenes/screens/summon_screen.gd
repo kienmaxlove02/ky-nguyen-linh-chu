@@ -1,5 +1,8 @@
 extends Control
 
+signal inspect_hero_requested(hero_id: String)
+signal deploy_hero_requested(hero_id: String)
+
 const VFX_ADD_SHADER: Shader = preload("res://shaders/vfx_additive.gdshader")
 
 @onready var altar_panel: PanelContainer = $RootHBox/LeftCol/AltarPanel
@@ -206,6 +209,7 @@ func _do_summon(count: int) -> void:
 		if result_overlay.visible:
 			result_header.text = err_msg
 			result_header.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
+		GameState.resource_shortage_requested.emit("gems", err_msg)
 		return
 
 	feedback_label.text = str(res["message"])
@@ -391,10 +395,10 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 		var card: PanelContainer = PanelContainer.new()
 		if is_single:
 			card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			card.custom_minimum_size = Vector2(236.0, 224.0)
+			card.custom_minimum_size = Vector2(246.0, 248.0)
 		else:
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.custom_minimum_size = Vector2(180.0, 198.0)
+			card.custom_minimum_size = Vector2(180.0, 224.0)
 		var bg_c: Color = Color(0.26, 0.20, 0.08, 1.0) if r == GameEnums.Rarity.SSR else (
 			Color(0.20, 0.14, 0.28, 1.0) if r == GameEnums.Rarity.SR else Color(0.15, 0.19, 0.26, 1.0)
 		)
@@ -438,14 +442,44 @@ func _show_results(res: Dictionary, animate_flip: bool, token: int) -> void:
 		vb.add_child(name_lbl)
 
 		var sub_lbl: Label = Label.new()
-		var own_tag: String = "MỚI!" if bool(entry["is_new"]) else "+1 Bản sao"
+		var conv_shards: int = int(entry.get("converted_shards", 0))
+		var own_tag: String = "MỚI!" if bool(entry["is_new"]) else ("+%d Mảnh 6★" % conv_shards if conv_shards > 0 else "+1 Bản sao")
 		sub_lbl.text = "%s • %s" % [GameEnums.class_to_vi(hc), own_tag]
 		sub_lbl.add_theme_color_override("font_color", Color(0.48, 0.96, 0.64, 1.0) if bool(entry["is_new"]) else Color(0.95, 0.84, 0.56, 1.0))
-		sub_lbl.add_theme_font_size_override("font_size", 13)
+		sub_lbl.add_theme_font_size_override("font_size", 12)
 		sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sub_lbl.clip_text = true
 		sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		vb.add_child(sub_lbl)
+
+		# Nút tắt từ kết quả triệu hồi -> Xem chi tiết hoặc Cho vào đội ngay
+		var act_row: HBoxContainer = HBoxContainer.new()
+		act_row.add_theme_constant_override("separation", 4)
+		vb.add_child(act_row)
+		var hid_copy: String = str(entry["hero_id"])
+		var btn_view: Button = Button.new()
+		btn_view.custom_minimum_size = Vector2(0, 28)
+		btn_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_view.text = "Xem"
+		btn_view.add_theme_font_size_override("font_size", 11)
+		UiThemeHelper.apply_bronze_button(btn_view)
+		btn_view.pressed.connect(func() -> void:
+			_on_close_result()
+			inspect_hero_requested.emit(hid_copy)
+		)
+		act_row.add_child(btn_view)
+
+		var btn_team: Button = Button.new()
+		btn_team.custom_minimum_size = Vector2(0, 28)
+		btn_team.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_team.text = "Đội"
+		btn_team.add_theme_font_size_override("font_size", 11)
+		UiThemeHelper.apply_teal_cta(btn_team)
+		btn_team.pressed.connect(func() -> void:
+			_on_close_result()
+			deploy_hero_requested.emit(hid_copy)
+		)
+		act_row.add_child(btn_team)
 
 		# Khung hiếm theo hợp đồng asset
 		UiThemeHelper.apply_rarity_frame(holder, r, 8.0)

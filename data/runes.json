@@ -76,25 +76,27 @@
       "id": "rune_lifesteal",
       "name": "Cổ Ngữ Huyết Hồn",
       "rarity": "SSR",
-      "desc": "Tăng +10% ATK & +10% HP toàn diện.",
+      "desc": "Tăng +10% ATK, +10% HP & Hút Máu 15% sát thương gây ra.",
       "hp_pct": 0.10,
       "atk_pct": 0.10,
       "def_pct": 0.0,
       "spd_flat": 0,
       "crit_bonus": 0.0,
-      "crit_dmg_bonus": 0.0
+      "crit_dmg_bonus": 0.0,
+      "lifesteal_pct": 0.15
     },
     {
       "id": "rune_shield",
       "name": "Cổ Ngữ Hộ Thuẫn",
       "rarity": "SSR",
-      "desc": "Tăng +12% HP & +15% DEF kiên cố.",
+      "desc": "Tăng +12% HP, +15% DEF & Tạo Khiên 18% HP tối đa khi vào trận.",
       "hp_pct": 0.12,
       "atk_pct": 0.0,
       "def_pct": 0.15,
       "spd_flat": 0,
       "crit_bonus": 0.0,
-      "crit_dmg_bonus": 0.0
+      "crit_dmg_bonus": 0.0,
+      "start_shield_pct": 0.18
     }
   ]
 }

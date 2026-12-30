@@ -4,6 +4,9 @@ extends Control
 var current_hero_id: String = ""
 var _hero_cycle_list: Array[String] = []
 var _pulse_tween: Tween = null
+var _rune_picker_overlay: Control = null
+var _rune_picker_panel: PanelContainer = null
+var _rune_picker_list: VBoxContainer = null
 
 @onready var elem_backdrop: FantasyBackdrop = $ElemBackdrop
 @onready var back_btn: Button = $RootHBox/LeftCol/TopRow/CloseButton
@@ -82,7 +85,9 @@ func _ready() -> void:
 	helm_btn.pressed.connect(func() -> void: _open_equip_picker(GameEnums.EquipSlot.HELM))
 	boots_btn.pressed.connect(func() -> void: _open_equip_picker(GameEnums.EquipSlot.BOOTS))
 	auto_equip_btn.pressed.connect(_on_auto_equip)
-	rune_cycle_btn.pressed.connect(_on_cycle_rune)
+	rune_cycle_btn.text = "Chọn Cổ Ngữ (Kho)"
+	rune_cycle_btn.pressed.connect(_open_rune_picker)
+	_build_rune_picker_dialog()
 	equip_picker.connect("equipment_changed", _on_equipment_changed)
 	GameState.resources_changed.connect(_on_external_state_changed)
 	GameState.heroes_changed.connect(_on_external_state_changed)
@@ -207,13 +212,20 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 		level_up5_btn.disabled = true
 	else:
 		level_cost_label.text = "Lên Lv.%d: %d Vàng  |  %d Đá EXP" % [inst.level + 1, int(lv_check["gold_cost"]), int(lv_check["exp_cost"])]
-		level_up_btn.disabled = not bool(lv_check["ok"])
-		level_up5_btn.disabled = not bool(lv_check["ok"])
-	UiThemeHelper.set_red_dot(level_up_btn, not level_up_btn.disabled, 14.0, -3.0, 3.0)
+		# Cho phép bấm ngay cả khi thiếu tài nguyên để mở hộp thoại gợi ý nơi kiếm tài nguyên
+		level_up_btn.disabled = false
+		level_up5_btn.disabled = false
+		if bool(lv_check["ok"]):
+			UiThemeHelper.apply_teal_cta(level_up_btn)
+			UiThemeHelper.apply_teal_cta(level_up5_btn)
+		else:
+			UiThemeHelper.apply_bronze_button(level_up_btn)
+			UiThemeHelper.apply_bronze_button(level_up5_btn)
+	UiThemeHelper.set_red_dot(level_up_btn, bool(lv_check["ok"]), 14.0, -3.0, 3.0)
 
 	var st_check: Dictionary = UpgradeSystem.can_star_up(current_hero_id)
 	if inst.star >= HeroInstance.MAX_STAR:
-		star_cost_label.text = "Đã đạt tối đa 6★!"
+		star_cost_label.text = "Đã đạt tối đa 6★! (Bản sao trùng tự đổi sang Mảnh Linh Hồn)"
 		star_up_btn.text = "ĐÃ MAX 6★"
 		star_up_btn.disabled = true
 	else:
@@ -221,8 +233,12 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 			"★".repeat(inst.star), inst.dupes, int(st_check["dupe_cost"]), int(st_check["gold_cost"])
 		]
 		star_up_btn.text = "Nâng %d★ → %d★" % [inst.star, inst.star + 1]
-		star_up_btn.disabled = not bool(st_check["ok"])
-	UiThemeHelper.set_red_dot(star_up_btn, not star_up_btn.disabled, 15.0, -4.0, 3.0)
+		star_up_btn.disabled = false
+		if bool(st_check["ok"]):
+			UiThemeHelper.apply_teal_cta(star_up_btn)
+		else:
+			UiThemeHelper.apply_bronze_button(star_up_btn)
+	UiThemeHelper.set_red_dot(star_up_btn, bool(st_check["ok"]), 15.0, -4.0, 3.0)
 
 	_apply_slot_button(weapon_btn, inst, GameEnums.EquipSlot.WEAPON)
 	_apply_slot_button(armor_btn, inst, GameEnums.EquipSlot.ARMOR)
@@ -239,11 +255,11 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 	# Cập nhật ô Cổ Ngữ (Rune)
 	if inst.rune_id.is_empty() or not GameState.rune_defs.has(inst.rune_id):
 		rune_icon.texture = null
-		rune_label.text = "Chưa gắn Cổ Ngữ\n(Bấm đổi để gắn 1/8 Cổ Ngữ)"
+		rune_label.text = "Chưa gắn Cổ Ngữ\n(Bấm để chọn Cổ Ngữ đang sở hữu)"
 	else:
 		var rdef: Dictionary = GameState.rune_defs[inst.rune_id] as Dictionary
 		rune_icon.texture = GameState.get_rune_icon(inst.rune_id)
-		rune_label.text = "%s\n%s" % [str(rdef.get("name", "")), str(rdef.get("desc", ""))]
+		rune_label.text = "[%s] %s\n%s" % [str(rdef.get("rarity", "SR")), str(rdef.get("name", "")), str(rdef.get("desc", ""))]
 
 
 func _apply_slot_button(btn: Button, inst: HeroInstance, slot: GameEnums.EquipSlot) -> void:
@@ -264,28 +280,165 @@ func _apply_slot_button(btn: Button, inst: HeroInstance, slot: GameEnums.EquipSl
 	btn.text = "%s\n%s" % [GameEnums.rarity_to_string(eq.rarity), eq.name]
 
 
-func _on_cycle_rune() -> void:
+func _build_rune_picker_dialog() -> void:
+	_rune_picker_overlay = Control.new()
+	_rune_picker_overlay.name = "RunePickerOverlay"
+	_rune_picker_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rune_picker_overlay.visible = false
+	_rune_picker_overlay.z_as_relative = false
+	_rune_picker_overlay.z_index = 92
+	add_child(_rune_picker_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.04, 0.78)
+	_rune_picker_overlay.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rune_picker_overlay.add_child(center)
+
+	_rune_picker_panel = PanelContainer.new()
+	_rune_picker_panel.custom_minimum_size = Vector2(660.0, 460.0)
+	UiThemeHelper.apply_parchment_panel(_rune_picker_panel, 14)
+	center.add_child(_rune_picker_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	_rune_picker_panel.add_child(vb)
+
+	var hdr: HBoxContainer = HBoxContainer.new()
+	vb.add_child(hdr)
+
+	var ttl: Label = Label.new()
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ttl.text = "CHỌN CỔ NGỮ ĐANG SỞ HỮU (Rơi ở Tháp / Mùa Đấu Trường / Shop)"
+	ttl.add_theme_font_size_override("font_size", 18)
+	ttl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	hdr.add_child(ttl)
+
+	var close_b: Button = Button.new()
+	close_b.custom_minimum_size = Vector2(88, 42)
+	close_b.text = "Đóng"
+	UiThemeHelper.apply_bronze_button(close_b)
+	close_b.pressed.connect(func() -> void: _rune_picker_overlay.visible = false)
+	hdr.add_child(close_b)
+
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(sc)
+
+	_rune_picker_list = VBoxContainer.new()
+	_rune_picker_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rune_picker_list.add_theme_constant_override("separation", 8)
+	sc.add_child(_rune_picker_list)
+
+
+func _open_rune_picker() -> void:
 	var inst: HeroInstance = GameState.get_hero_instance(current_hero_id)
-	if inst == null or GameState.rune_order.is_empty():
+	if inst == null:
 		return
-	var idx: int = GameState.rune_order.find(inst.rune_id)
-	var next_id: String = ""
-	if idx == -1:
-		next_id = GameState.rune_order[0]
-	elif idx + 1 < GameState.rune_order.size():
-		next_id = GameState.rune_order[idx + 1]
-	else:
-		next_id = ""
-	GameState.set_hero_rune(current_hero_id, next_id)
-	if next_id.is_empty():
-		_set_feedback("Đã gỡ Cổ Ngữ khỏi tướng.", true)
-	else:
-		var rdef: Dictionary = GameState.rune_defs[next_id] as Dictionary
-		_set_feedback("Đã gắn %s!" % str(rdef.get("name", next_id)), true)
-	refresh()
+	for c: Node in _rune_picker_list.get_children():
+		_rune_picker_list.remove_child(c)
+		c.queue_free()
+
+	if not inst.rune_id.is_empty():
+		var un_btn: Button = Button.new()
+		un_btn.custom_minimum_size = Vector2(0, 44)
+		un_btn.text = "Gỡ Cổ Ngữ Đang Gắn"
+		UiThemeHelper.apply_bronze_button(un_btn)
+		un_btn.pressed.connect(func() -> void:
+			GameState.set_hero_rune(current_hero_id, "")
+			_set_feedback("Đã gỡ Cổ Ngữ khỏi tướng.", true)
+			_rune_picker_overlay.visible = false
+			refresh()
+		)
+		_rune_picker_list.add_child(un_btn)
+
+	var any_owned: bool = false
+	for rid: String in GameState.rune_order:
+		var own_c: int = GameState.get_rune_owned_count(rid)
+		if own_c <= 0:
+			continue
+		any_owned = true
+		var free_c: int = GameState.get_rune_free_count(rid)
+		var is_cur: bool = inst.rune_id == rid
+		var rdef: Dictionary = GameState.rune_defs.get(rid, {}) as Dictionary
+		var rar_str: String = str(rdef.get("rarity", "SR"))
+
+		var card: PanelContainer = PanelContainer.new()
+		UiThemeHelper.apply_parchment_card(card, 8)
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+
+		var ic: TextureRect = TextureRect.new()
+		ic.custom_minimum_size = Vector2(48, 48)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture = GameState.get_rune_icon(rid)
+		row.add_child(ic)
+
+		var info: VBoxContainer = VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+
+		var nm: Label = Label.new()
+		nm.text = "[%s] %s  (Sẵn: %d / Tổng: %d)" % [rar_str, str(rdef.get("name", rid)), free_c, own_c]
+		nm.add_theme_font_size_override("font_size", 16)
+		nm.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+		info.add_child(nm)
+
+		var ds: Label = Label.new()
+		ds.text = str(rdef.get("desc", ""))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.add_theme_font_size_override("font_size", 14)
+		ds.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+		info.add_child(ds)
+
+		var act: Button = Button.new()
+		act.custom_minimum_size = Vector2(96, 44)
+		if is_cur:
+			act.text = "Đang gắn"
+			act.disabled = true
+			UiThemeHelper.apply_bronze_button(act)
+		elif free_c <= 0:
+			act.text = "Đã dùng hết"
+			act.disabled = true
+			UiThemeHelper.apply_bronze_button(act)
+		else:
+			act.text = "Gắn"
+			UiThemeHelper.apply_teal_cta(act)
+			var rid_copy: String = rid
+			act.pressed.connect(func() -> void:
+				if GameState.set_hero_rune(current_hero_id, rid_copy):
+					_set_feedback("Đã gắn %s!" % str(rdef.get("name", rid_copy)), true)
+					_rune_picker_overlay.visible = false
+					refresh()
+			)
+		row.add_child(act)
+		_rune_picker_list.add_child(card)
+
+	if not any_owned:
+		var empty_l: Label = Label.new()
+		empty_l.text = "Chưa sở hữu Cổ Ngữ nào. Hãy leo Tháp Linh Giới hoặc đổi tại Cửa Hàng!"
+		empty_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_l.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+		_rune_picker_list.add_child(empty_l)
+
+	UiThemeHelper.pop_in_popup(_rune_picker_overlay, _rune_picker_panel)
 
 
 func _on_level_up(times: int) -> void:
+	var chk: Dictionary = UpgradeSystem.can_level_up(current_hero_id)
+	if not bool(chk["ok"]):
+		var reason: String = str(chk["reason"])
+		_set_feedback(reason, false)
+		var short_key: String = str(chk.get("shortage", ""))
+		if not short_key.is_empty():
+			GameState.resource_shortage_requested.emit(short_key, reason)
+		return
 	var res: Dictionary = UpgradeSystem.level_up_hero(current_hero_id, times)
 	_set_feedback(str(res["message"]), bool(res["ok"]))
 	refresh()
@@ -294,6 +447,14 @@ func _on_level_up(times: int) -> void:
 
 
 func _on_star_up() -> void:
+	var chk: Dictionary = UpgradeSystem.can_star_up(current_hero_id)
+	if not bool(chk["ok"]):
+		var reason: String = str(chk["reason"])
+		_set_feedback(reason, false)
+		var short_key: String = str(chk.get("shortage", ""))
+		if not short_key.is_empty():
+			GameState.resource_shortage_requested.emit(short_key, reason)
+		return
 	var res: Dictionary = UpgradeSystem.star_up_hero(current_hero_id)
 	_set_feedback(str(res["message"]), bool(res["ok"]))
 	refresh()

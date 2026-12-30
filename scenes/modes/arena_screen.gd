@@ -4,6 +4,9 @@ signal arena_closed
 signal arena_battle_requested(opponent: Dictionary)
 
 var _opponents: Array[Dictionary] = []
+var _season_label: Label = null
+var _season_claim_btn: Button = null
+var _season_feedback_label: Label = null
 
 @onready var header_panel: PanelContainer = $VBox/HeaderPanel
 @onready var back_btn: Button = $VBox/HeaderPanel/Row/BackBtn
@@ -28,7 +31,45 @@ func _ready() -> void:
 	GameState.heroes_changed.connect(refresh_ui)
 	GameState.state_loaded.connect(refresh_ui)
 
+	_setup_season_controls()
 	_roll_opponents()
+
+
+func _setup_season_controls() -> void:
+	var rank_vb: VBoxContainer = rank_panel.get_node("VBox") as VBoxContainer
+	if rank_vb == null:
+		return
+	var sep: HSeparator = HSeparator.new()
+	rank_vb.add_child(sep)
+
+	_season_label = Label.new()
+	_season_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_season_label.add_theme_font_size_override("font_size", 14)
+	_season_label.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56, 1.0))
+	rank_vb.add_child(_season_label)
+
+	_season_claim_btn = Button.new()
+	_season_claim_btn.custom_minimum_size = Vector2(0, 44)
+	_season_claim_btn.add_theme_font_size_override("font_size", 15)
+	_season_claim_btn.pressed.connect(_on_claim_season_pressed)
+	rank_vb.add_child(_season_claim_btn)
+
+	_season_feedback_label = Label.new()
+	_season_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_season_feedback_label.add_theme_font_size_override("font_size", 13)
+	_season_feedback_label.text = ""
+	rank_vb.add_child(_season_feedback_label)
+
+
+func _on_claim_season_pressed() -> void:
+	var res: Dictionary = ArenaSystem.claim_season_reward()
+	if _season_feedback_label != null:
+		_season_feedback_label.text = str(res["message"])
+		_season_feedback_label.add_theme_color_override(
+			"font_color",
+			Color(0.46, 0.96, 0.64, 1.0) if bool(res["ok"]) else Color(1.0, 0.56, 0.48, 1.0)
+		)
+	refresh_ui()
 
 
 func _roll_opponents() -> void:
@@ -62,6 +103,44 @@ func refresh_ui() -> void:
 
 	for opp: Dictionary in _opponents:
 		opp_vbox.add_child(_build_opponent_card(opp))
+
+	_refresh_season_panel()
+
+
+func _refresh_season_panel() -> void:
+	if _season_label == null or _season_claim_btn == null:
+		return
+	var sinfo: Dictionary = ArenaSystem.get_season_info()
+	var tk_str: String = " | +%d Vé" % int(sinfo["season_tickets"]) if int(sinfo["season_tickets"]) > 0 else ""
+	var rune_str: String = " | +1 Cổ Ngữ SSR" if bool(sinfo["grants_ssr_rune"]) else ""
+	_season_label.text = (
+		"MÙA GIẢI TUẦN (%s • Còn %d ngày)\n"
+		+ "Thưởng hạng [%s]: +%d Ngọc | +%d EXP%s%s\n"
+		+ "Điều kiện: Đánh %d / %d trận tuần này"
+	) % [
+		str(sinfo["season_id"]),
+		int(sinfo["days_left"]),
+		str(sinfo["rank_name"]),
+		int(sinfo["season_gems"]),
+		int(sinfo["season_exp"]),
+		tk_str,
+		rune_str,
+		mini(int(sinfo["matches"]), int(sinfo["min_matches"])),
+		int(sinfo["min_matches"]),
+	]
+	if bool(sinfo["claimed"]):
+		_season_claim_btn.text = "✓ Đã Nhận Thưởng Mùa Này"
+		_season_claim_btn.disabled = true
+		UiThemeHelper.apply_bronze_button(_season_claim_btn)
+	elif bool(sinfo["can_claim"]):
+		_season_claim_btn.text = "★ NHẬN QUÀ MÙA GIẢI"
+		_season_claim_btn.disabled = false
+		UiThemeHelper.apply_teal_cta(_season_claim_btn)
+	else:
+		_season_claim_btn.text = "Cần đủ %d/%d trận để nhận" % [int(sinfo["matches"]), int(sinfo["min_matches"])]
+		_season_claim_btn.disabled = true
+		UiThemeHelper.apply_bronze_button(_season_claim_btn)
+	UiThemeHelper.set_red_dot(_season_claim_btn, bool(sinfo["can_claim"]), 14.0, -4.0, 3.0)
 
 
 func _build_opponent_card(opp: Dictionary) -> PanelContainer:

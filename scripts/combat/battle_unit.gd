@@ -26,6 +26,8 @@ var base_def: int = 0
 var base_spd: int = 1
 var crit_rate: float = 0.10
 var crit_dmg: float = 1.50
+var lifesteal_pct: float = 0.0
+var start_shield_pct: float = 0.0
 var rage: int = 50
 
 var skill: SkillDefinition = null
@@ -72,7 +74,11 @@ static func create_from_definition(
 	u.base_spd = maxi(1, stats.spd)
 	u.crit_rate = clampf(stats.crit_rate + crit_bonus_add, 0.05, 0.90)
 	u.crit_dmg = stats.crit_dmg
+	u.lifesteal_pct = maxf(0.0, stats.lifesteal_pct)
+	u.start_shield_pct = maxf(0.0, stats.start_shield_pct)
 	u.rage = 50
+	if u.start_shield_pct > 0.0:
+		u.apply_status(GameEnums.StatusType.SHIELD, 2, u.start_shield_pct)
 	return u
 
 
@@ -205,6 +211,7 @@ func tick_turn_end_statuses() -> Dictionary:
 					burn_killed = true
 					break
 
+	var expired_types: Array[GameEnums.StatusType] = []
 	if is_alive():
 		var remaining: Array[Dictionary] = []
 		var had_shield_status: bool = false
@@ -215,13 +222,18 @@ func tick_turn_end_statuses() -> Dictionary:
 				remaining.append(st)
 				if int(st["type"]) == GameEnums.StatusType.SHIELD:
 					had_shield_status = true
+			else:
+				expired_types.append(int(st["type"]) as GameEnums.StatusType)
 		statuses = remaining
-		if not had_shield_status:
+		if not had_shield_status and shield > 0:
 			shield = 0
+			if not expired_types.has(GameEnums.StatusType.SHIELD):
+				expired_types.append(GameEnums.StatusType.SHIELD)
 
 	return {
 		"burn_damage": burn_damage,
 		"burn_killed": burn_killed,
+		"expired_types": expired_types,
 	}
 
 

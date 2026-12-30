@@ -85,11 +85,27 @@ static func claim_floor_victory(floor_num: int) -> String:
 			var item: EquipmentInstance = GameState.create_and_add_equipment(eq_id, true)
 			if item != null:
 				parts.append("+1 %s (%s)" % [item.name, GameEnums.rarity_to_string(item.rarity)])
+
+		# Nguồn rơi Cổ Ngữ: chắc chắn rơi ở tầng Boss (bội số 5), 25% rơi ở tầng thường
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		var is_boss_floor: bool = (floor_num % 5 == 0)
+		if is_boss_floor or rng.randf() < 0.25:
+			var allow_ssr: bool = floor_num >= 15
+			var force_ssr: bool = is_boss_floor and floor_num >= 25
+			var rid: String = GameState.roll_rune_reward(allow_ssr, force_ssr, rng)
+			if not rid.is_empty():
+				var rdef: Dictionary = GameState.rune_defs.get(rid, {}) as Dictionary
+				parts.append("+1 %s (%s)" % [str(rdef.get("name", rid)), str(rdef.get("rarity", "SR"))])
+				GameState.inventory_changed.emit()
+
 		QuestSystem.record_event("q_tower", 1)
 		GameState.modes_progress_changed.emit()
 		SaveManager.save_game()
 		return "VƯỢT TẦNG %d THÀNH CÔNG!\n%s" % [floor_num, "  |  ".join(parts)]
 
-	QuestSystem.record_event("q_tower", 1)
+	# Chỉ tính nhiệm vụ q_tower khi đã chinh phục hết đỉnh tháp (không tính khi đánh lại tầng cũ lúc đang leo)
+	if is_all_cleared():
+		QuestSystem.record_event("q_tower", 1)
 	SaveManager.save_game()
 	return "Đã hoàn thành luyện tập Tầng %d!" % floor_num

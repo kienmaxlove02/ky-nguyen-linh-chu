@@ -2,6 +2,8 @@ class_name ArenaSystem
 extends RefCounted
 
 const DAILY_FREE_ATTEMPTS: int = 5
+const SEASON_MIN_MATCHES: int = 3
+const SEASON_SECONDS: int = 7 * 86400
 
 const AI_NAMES: Array[String] = [
 	"Bắc Hải Linh Sư",
@@ -28,6 +30,7 @@ static func get_rank_info(points: int) -> Dictionary:
 			"lose_points": -12,
 			"win_gold": 300,
 			"win_gems": 25,
+			"season_exp": 600,
 			"season_gems": 200,
 			"season_tickets": 0,
 		}
@@ -51,8 +54,85 @@ static func get_rank_info(points: int) -> Dictionary:
 		"lose_points": int(cur.get("lose_points", -12)),
 		"win_gold": int(cur.get("win_gold", 300)),
 		"win_gems": int(cur.get("win_gems", 25)),
+		"season_exp": int(cur.get("season_exp", 600)),
 		"season_gems": int(cur.get("season_gems", 200)),
 		"season_tickets": int(cur.get("season_tickets", 0)),
+	}
+
+
+static func compute_season_id_from_date(date_str: String) -> String:
+	var unix_day: int = int(Time.get_unix_time_from_datetime_string(date_str + "T00:00:00"))
+	if unix_day <= 0:
+		unix_day = int(Time.get_unix_time_from_system())
+	var week_num: int = int(floor(float(unix_day) / float(SEASON_SECONDS)))
+	return "S%d" % week_num
+
+
+static func ensure_season_sync() -> void:
+	var cur_sid: String = compute_season_id_from_date(GameState.get_trusted_today_date())
+	if GameState.arena_season_id != cur_sid:
+		GameState.arena_season_id = cur_sid
+		GameState.arena_season_matches = 0
+		GameState.call_deferred("emit_signal", "modes_progress_changed")
+
+
+static func get_season_info() -> Dictionary:
+	ensure_season_sync()
+	var cur_sid: String = GameState.arena_season_id
+	var now_u: int = GameState.get_trusted_now_unix()
+	var rem_sec: int = SEASON_SECONDS - (now_u % SEASON_SECONDS)
+	var days_left: int = maxi(1, int(ceil(float(rem_sec) / 86400.0)))
+	var rinfo: Dictionary = get_rank_info(GameState.arena_points)
+	var claimed: bool = GameState.arena_season_claimed_id == cur_sid
+	var matches: int = GameState.arena_season_matches
+	var can_claim: bool = (not claimed) and (matches >= SEASON_MIN_MATCHES)
+	return {
+		"season_id": cur_sid,
+		"days_left": days_left,
+		"matches": matches,
+		"min_matches": SEASON_MIN_MATCHES,
+		"claimed": claimed,
+		"can_claim": can_claim,
+		"rank_name": str(rinfo["name"]),
+		"rank_index": int(rinfo["index"]),
+		"season_exp": int(rinfo.get("season_exp", 600)),
+		"season_gems": int(rinfo.get("season_gems", 200)),
+		"season_tickets": int(rinfo.get("season_tickets", 0)),
+		"grants_ssr_rune": int(rinfo["index"]) >= 7,
+	}
+
+
+static func claim_season_reward() -> Dictionary:
+	var info: Dictionary = get_season_info()
+	if bool(info["claimed"]):
+		return {"ok": false, "message": "Bạn đã nhận thưởng Mùa Giải tuần này rồi!"}
+	if not bool(info["can_claim"]):
+		return {"ok": false, "message": "Cần đánh ít nhất %d trận Đấu Trường trong tuần (%d/%d)." % [SEASON_MIN_MATCHES, int(info["matches"]), SEASON_MIN_MATCHES]}
+
+	var s_exp: int = int(info["season_exp"])
+	var s_gems: int = int(info["season_gems"])
+	var s_tk: int = int(info["season_tickets"])
+	GameState.arena_season_claimed_id = str(info["season_id"])
+	GameState.add_resources(0, s_exp, s_gems, s_tk)
+
+	var parts: Array[String] = ["+%d Đá EXP" % s_exp, "+%d Ngọc" % s_gems]
+	if s_tk > 0:
+		parts.append("+%d Vé Triệu Hồi" % s_tk)
+
+	if bool(info["grants_ssr_rune"]):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		var rid: String = GameState.roll_rune_reward(true, true, rng)
+		if not rid.is_empty():
+			var rdef: Dictionary = GameState.rune_defs.get(rid, {}) as Dictionary
+			parts.append("+1 %s (SSR)" % str(rdef.get("name", rid)))
+			GameState.inventory_changed.emit()
+
+	GameState.modes_progress_changed.emit()
+	SaveManager.save_game()
+	return {
+		"ok": true,
+		"message": "Nhận thưởng Mùa Giải [%s]: %s!" % [str(info["rank_name"]), " | ".join(parts)],
 	}
 
 
@@ -191,7 +271,9 @@ static func build_enemy_units_from_roster(roster: Array) -> Array[BattleUnit]:
 
 static func record_arena_result(won: bool, opponent: Dictionary) -> String:
 	ensure_daily_reset()
+	ensure_season_sync()
 	GameState.arena_attempts_used += 1
+	GameState.arena_season_matches += 1
 	var old_rank: Dictionary = get_rank_info(GameState.arena_points)
 	var delta_pts: int = int(opponent.get("win_points", 25)) if won else int(old_rank.get("lose_points", -12))
 	GameState.arena_points = maxi(800, GameState.arena_points + delta_pts)

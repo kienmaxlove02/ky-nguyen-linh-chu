@@ -162,6 +162,26 @@ func _ready() -> void:
 		_clear_overlays_and_vfx()
 		battle_shortcut_requested.emit("formation")
 	)
+	# Thêm 2 nút tắt Kho Đồ & Triệu Hồi vào hàng gợi ý thua trận
+	for extra: Dictionary in [
+		{"name": "GoInventoryBtn", "text": "Kho Đồ", "tab": "inventory"},
+		{"name": "GoSummonBtn", "text": "Triệu Hồi", "tab": "summon"},
+	]:
+		if defeat_shortcut_row.get_node_or_null(str(extra["name"])) == null:
+			var eb: Button = Button.new()
+			eb.name = str(extra["name"])
+			eb.custom_minimum_size = Vector2(0, 44)
+			eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			eb.text = str(extra["text"])
+			eb.add_theme_font_size_override("font_size", 15)
+			UiThemeHelper.apply_bronze_button(eb)
+			var tab_copy: String = str(extra["tab"])
+			eb.pressed.connect(func() -> void:
+				_playback_token += 1
+				_clear_overlays_and_vfx()
+				battle_shortcut_requested.emit(tab_copy)
+			)
+			defeat_shortcut_row.add_child(eb)
 	result_overlay.visible = false
 	elem_help_popup.visible = false
 	_update_speed_button()
@@ -356,7 +376,7 @@ func _commit_battle_outcome_immediately() -> void:
 				_committed_reward_items.append({"icon": "currency_ticket", "name": "Vé Triệu Hồi", "amount": "+%d" % int(reward["tickets"]), "col": Color(0.98, 0.74, 0.44, 1.0)})
 			_committed_can_next = _current_stage_id < GameState.get_total_stages()
 		else:
-			_committed_reward_text = "Gợi ý: Hãy nâng cấp tướng, mặc trang bị đủ bộ hoặc đổi đội hình 2-3 / 3-2!"
+			_committed_reward_text = _build_defeat_diagnosis()
 			_committed_can_next = false
 	else:
 		if won and _custom_config.has("on_victory"):
@@ -992,6 +1012,10 @@ func _resolve_group_impacts(group: BattleDirector.ActionGroup, actor_el: GameEnu
 
 
 func _resolve_burn_ticks(group: BattleDirector.ActionGroup, token: int) -> bool:
+	for exp_ev: BattleEvent in group.expire_events:
+		var exp_view: Control = _unit_views.get(exp_ev.target_id, null) as Control
+		if exp_view != null and is_instance_valid(exp_view):
+			exp_view.call("update_vitals", exp_ev.target_hp, exp_ev.target_max_hp, exp_ev.target_shield, exp_ev.target_rage, exp_ev.target_status_tags, false)
 	if group.burn_events.is_empty():
 		return true
 	for b_ev: BattleEvent in group.burn_events:
@@ -1006,6 +1030,22 @@ func _resolve_burn_ticks(group: BattleDirector.ActionGroup, token: int) -> bool:
 	for bd_ev: BattleEvent in group.burn_die_events:
 		_apply_single_die_event(bd_ev)
 	return await _wait_scaled(0.16, token)
+
+
+func _build_defeat_diagnosis() -> String:
+	var filled_slots: int = 0
+	for hid: String in GameState.formation:
+		if not hid.is_empty() and GameState.has_hero(hid):
+			filled_slots += 1
+	if filled_slots < mini(5, GameState.owned_heroes.size()):
+		return "Gợi ý điểm yếu: Đội hình mới xếp %d/5 tướng! Bấm 'Đội Hình' để điền đủ 5 tướng." % filled_slots
+	if GameState.has_better_unequipped_gear():
+		return "Gợi ý điểm yếu: Trong Kho Đồ đang có trang bị mạnh hơn chưa mặc! Bấm 'Kho Đồ' hoặc 'Nâng Tướng' để lắp ngay."
+	if GameState.has_any_hero_actionable_upgrade():
+		return "Gợi ý điểm yếu: Tướng chủ lực đủ tài nguyên Lên cấp / Nâng sao! Bấm 'Nâng Tướng' để tăng Lực Chiến."
+	if GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost():
+		return "Gợi ý điểm yếu: Hãy thử 'Triệu Hồi' thêm tướng SR/SSR hoặc đổi bố cục 2-3 / 3-2 khắc chế hệ địch."
+	return "Gợi ý: Hãy nhận Rương Treo Máy / Nhiệm Vụ để nâng cấp tướng, hoặc sắp lại hàng trước/sau!"
 
 
 func _append_log(line: String) -> void:
@@ -1161,7 +1201,7 @@ func _on_skip_pressed() -> void:
 		elif ev.type == BattleEvent.Type.SUMMONER_SKILL:
 			summoner_bar.value = 0.0
 			summoner_label.text = "Linh Chủ Nộ: 0/100"
-		elif ev.type == BattleEvent.Type.DAMAGE or ev.type == BattleEvent.Type.HEAL or ev.type == BattleEvent.Type.STATUS_APPLY or ev.type == BattleEvent.Type.BURN_TICK:
+		elif ev.type == BattleEvent.Type.DAMAGE or ev.type == BattleEvent.Type.HEAL or ev.type == BattleEvent.Type.STATUS_APPLY or ev.type == BattleEvent.Type.STATUS_EXPIRE or ev.type == BattleEvent.Type.BURN_TICK:
 			var v: Control = _unit_views.get(ev.target_id, null) as Control
 			if v != null and is_instance_valid(v):
 				v.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, false)

@@ -134,3 +134,10 @@ func refresh_list() -> void:
 
 func _on_hero_card_pressed(hero_id: String) -> void:
 	detail_popup.call("show_hero_in_list", hero_id, _visible_hero_ids)
+
+
+func open_hero_detail(hero_id: String) -> void:
+	var ids: Array[String] = _visible_hero_ids.duplicate()
+	if not ids.has(hero_id):
+		ids.insert(0, hero_id)
+	detail_popup.call("show_hero_in_list", hero_id, ids)

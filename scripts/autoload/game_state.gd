@@ -9,6 +9,7 @@ signal inventory_changed
 signal quests_changed
 signal modes_progress_changed
 signal save_feedback(message: String, ok: bool)
+signal resource_shortage_requested(resource_key: String, reason: String)
 
 const HEROES_DATA_PATH: String = "res://data/heroes.json"
 const SKILLS_DATA_PATH: String = "res://data/skills.json"
@@ -22,6 +23,7 @@ const TOWER_DATA_PATH: String = "res://data/tower_floors.json"
 const QUESTS_DATA_PATH: String = "res://data/quests.json"
 const RUNES_DATA_PATH: String = "res://data/runes.json"
 const FORMATION_SIZE: int = 5
+const MAX_EQUIPMENTS: int = 120
 
 # Master data loaded from JSON
 var skill_defs: Dictionary = {} # String -> SkillDefinition
@@ -49,11 +51,14 @@ var gold: int = 0
 var exp_stone: int = 0
 var gems: int = 0
 var summon_tickets: int = 0
+var hero_shards: int = 0 # Mảnh Linh Hồn (quy đổi từ bản sao tướng đã đạt 6★)
 
 var owned_heroes: Dictionary = {} # hero_id: String -> HeroInstance
 var formation: Array[String] = ["", "", "", "", ""]
 var formation_preset: String = "2-3" # "2-3" hoặc "3-2"
 var equipments: Dictionary = {}   # uid: String -> EquipmentInstance
+var owned_runes: Dictionary = {}  # rune_id: String -> int (số lượng Cổ Ngữ đang sở hữu)
+var has_unseen_inventory: bool = false
 
 var highest_stage_id: int = 0
 var tower_floor: int = 1
@@ -68,6 +73,9 @@ var arena_daily_date: String = ""
 var arena_attempts_used: int = 0
 var arena_defeated_ids: Array[String] = []
 var arena_highest_rank_index: int = 0
+var arena_season_id: String = ""
+var arena_season_claimed_id: String = ""
+var arena_season_matches: int = 0
 
 var daily_quest_date: String = ""
 var daily_quest_progress: Dictionary = {}
@@ -222,9 +230,12 @@ func init_new_game() -> void:
 	exp_stone = 2000
 	gems = 1200
 	summon_tickets = 5
+	hero_shards = 0
 
 	owned_heroes.clear()
 	equipments.clear()
+	owned_runes.clear()
+	has_unseen_inventory = false
 	formation = ["", "", "", "", ""]
 	formation_preset = "2-3"
 
@@ -243,6 +254,9 @@ func init_new_game() -> void:
 	arena_attempts_used = 0
 	arena_defeated_ids.clear()
 	arena_highest_rank_index = int(ArenaSystem.get_rank_info(arena_points).get("index", 0))
+	arena_season_id = ArenaSystem.compute_season_id_from_date(today_str)
+	arena_season_claimed_id = ""
+	arena_season_matches = 0
 
 	daily_quest_date = today_str
 	daily_quest_progress.clear()
@@ -267,9 +281,12 @@ func init_new_game() -> void:
 			add_or_dupe_hero(hid, false)
 			formation[i] = hid
 
-	# Tặng sẵn 2 trang bị khởi đầu để người chơi thử lắp ngay
+	# Tặng sẵn 2 trang bị khởi đầu & 2 Cổ Ngữ SR khởi đầu
 	create_and_add_equipment("eq_weapon_r", false)
 	create_and_add_equipment("eq_armor_r", false)
+	add_rune("rune_fire_atk", 1, false)
+	add_rune("rune_water_hp", 1, false)
+	has_unseen_inventory = false
 
 	emit_all_signals()
 
@@ -293,13 +310,122 @@ func create_and_add_equipment(template_id: String, emit_now: bool = true) -> Equ
 	var def: EquipmentDefinition = get_equipment_definition(template_id)
 	if def == null:
 		return null
+	# Giới hạn kho 120 món: nếu đầy và món mới là R thì tự tách thành Vàng; SR/SSR luôn cho nhận (vượt trần nhẹ)
+	if equipments.size() >= MAX_EQUIPMENTS and def.rarity == GameEnums.Rarity.R:
+		add_resources(def.sell_gold, 0, 0, 0)
+		return null
 	var uid: String = "eq_%d" % next_equipment_seq
 	next_equipment_seq += 1
 	var item: EquipmentInstance = def.create_instance(uid)
 	equipments[uid] = item
+	has_unseen_inventory = true
 	if emit_now:
 		inventory_changed.emit()
 	return item
+
+
+func is_inventory_full() -> bool:
+	return equipments.size() >= MAX_EQUIPMENTS
+
+
+func add_hero_shards(amount: int, emit_now: bool = true) -> void:
+	hero_shards = maxi(0, hero_shards + amount)
+	if emit_now:
+		resources_changed.emit()
+
+
+static func shards_for_6star_dupe(rar: GameEnums.Rarity) -> int:
+	match rar:
+		GameEnums.Rarity.SSR:
+			return 100
+		GameEnums.Rarity.SR:
+			return 30
+		_:
+			return 10
+
+
+func add_rune(rune_id: String, count: int = 1, emit_now: bool = true) -> bool:
+	if count <= 0 or not rune_defs.has(rune_id):
+		return false
+	owned_runes[rune_id] = int(owned_runes.get(rune_id, 0)) + count
+	has_unseen_inventory = true
+	if emit_now:
+		inventory_changed.emit()
+	return true
+
+
+func get_rune_owned_count(rune_id: String) -> int:
+	return maxi(0, int(owned_runes.get(rune_id, 0)))
+
+
+func get_rune_equipped_count(rune_id: String) -> int:
+	if rune_id.is_empty():
+		return 0
+	var used: int = 0
+	for hid: Variant in owned_heroes.keys():
+		var inst: HeroInstance = owned_heroes[hid] as HeroInstance
+		if inst != null and inst.rune_id == rune_id:
+			used += 1
+	return used
+
+
+func get_rune_free_count(rune_id: String) -> int:
+	return maxi(0, get_rune_owned_count(rune_id) - get_rune_equipped_count(rune_id))
+
+
+func roll_rune_reward(allow_ssr: bool, force_ssr: bool, rng: RandomNumberGenerator) -> String:
+	var sr_pool: Array[String] = []
+	var ssr_pool: Array[String] = []
+	for rid: String in rune_order:
+		var rdef: Dictionary = rune_defs.get(rid, {}) as Dictionary
+		if str(rdef.get("rarity", "SR")).to_upper() == "SSR":
+			ssr_pool.append(rid)
+		else:
+			sr_pool.append(rid)
+	var chosen_pool: Array[String] = sr_pool
+	if force_ssr and not ssr_pool.is_empty():
+		chosen_pool = ssr_pool
+	elif allow_ssr and not ssr_pool.is_empty() and rng.randf() < 0.35:
+		chosen_pool = ssr_pool
+	if chosen_pool.is_empty():
+		chosen_pool = rune_order
+	if chosen_pool.is_empty():
+		return ""
+	var picked: String = chosen_pool[rng.randi_range(0, chosen_pool.size() - 1)]
+	add_rune(picked, 1, false)
+	return picked
+
+
+func has_any_hero_actionable_upgrade() -> bool:
+	for hid: String in formation:
+		if hid.is_empty() or not has_hero(hid):
+			continue
+		if bool(UpgradeSystem.can_level_up(hid)["ok"]):
+			return true
+		if bool(UpgradeSystem.can_star_up(hid)["ok"]):
+			return true
+	for hid_v: Variant in owned_heroes.keys():
+		if bool(UpgradeSystem.can_star_up(str(hid_v))["ok"]):
+			return true
+	return false
+
+
+func has_better_unequipped_gear() -> bool:
+	for hid: String in formation:
+		var inst: HeroInstance = get_hero_instance(hid)
+		if inst == null:
+			continue
+		for slot: GameEnums.EquipSlot in [GameEnums.EquipSlot.WEAPON, GameEnums.EquipSlot.ARMOR, GameEnums.EquipSlot.HELM, GameEnums.EquipSlot.BOOTS]:
+			var cur_uid: String = inst.get_equipped_uid(slot)
+			var cur_score: int = -1
+			if not cur_uid.is_empty() and equipments.has(cur_uid):
+				var cur_eq: EquipmentInstance = equipments[cur_uid] as EquipmentInstance
+				if cur_eq != null:
+					cur_score = EquipmentDefinition.compute_item_score(cur_eq)
+			for eq: EquipmentInstance in get_unequipped_for_slot(slot):
+				if EquipmentDefinition.compute_item_score(eq) > cur_score:
+					return true
+	return false
 
 
 func roll_equipment_for_stage(stage_id: int, rng: RandomNumberGenerator) -> EquipmentInstance:
@@ -435,9 +561,10 @@ func add_or_dupe_hero(hero_id: String, emit_signal_now: bool = true) -> Dictiona
 	var def: HeroDefinition = get_hero_definition(hero_id)
 	if def == null:
 		push_error("GameState: hero_id không tồn tại: %s" % hero_id)
-		return {"is_new": false, "instance": null}
+		return {"is_new": false, "instance": null, "converted_shards": 0}
 
 	var is_new: bool = false
+	var converted_shards: int = 0
 	var inst: HeroInstance = get_hero_instance(hero_id)
 	if inst == null:
 		inst = HeroInstance.new()
@@ -447,13 +574,19 @@ func add_or_dupe_hero(hero_id: String, emit_signal_now: bool = true) -> Dictiona
 		inst.dupes = 0
 		owned_heroes[hero_id] = inst
 		is_new = true
+	elif inst.star >= HeroInstance.MAX_STAR:
+		# Tướng đã đạt tối đa 6★ -> tự động đổi bản sao trùng thành Mảnh Linh Hồn
+		converted_shards = shards_for_6star_dupe(def.rarity)
+		hero_shards += converted_shards
+		if emit_signal_now:
+			resources_changed.emit()
 	else:
 		inst.dupes += 1
 
 	if emit_signal_now:
 		heroes_changed.emit()
 
-	return {"is_new": is_new, "instance": inst}
+	return {"is_new": is_new, "instance": inst, "converted_shards": converted_shards}
 
 
 func get_hero_equipped_items(hero_id: String) -> Array[EquipmentInstance]:
@@ -486,10 +619,14 @@ func set_hero_rune(hero_id: String, rune_id: String) -> bool:
 	var inst: HeroInstance = get_hero_instance(hero_id)
 	if inst == null:
 		return false
-	if not rune_id.is_empty() and not rune_defs.has(rune_id):
-		return false
+	if not rune_id.is_empty():
+		if not rune_defs.has(rune_id):
+			return false
+		if inst.rune_id != rune_id and get_rune_free_count(rune_id) <= 0:
+			return false
 	inst.rune_id = rune_id
 	heroes_changed.emit()
+	inventory_changed.emit()
 	SaveManager.save_game()
 	return true
 
@@ -667,10 +804,12 @@ func to_save_dict() -> Dictionary:
 		"exp_stone": exp_stone,
 		"gems": gems,
 		"summon_tickets": summon_tickets,
+		"hero_shards": hero_shards,
 		"owned_heroes": heroes_serialized,
 		"formation": formation.duplicate(),
 		"formation_preset": formation_preset,
 		"equipments": equips_serialized,
+		"owned_runes": owned_runes.duplicate(true),
 		"highest_stage_id": highest_stage_id,
 		"tower_floor": tower_floor,
 		"arena_points": arena_points,
@@ -683,6 +822,9 @@ func to_save_dict() -> Dictionary:
 		"arena_attempts_used": arena_attempts_used,
 		"arena_defeated_ids": arena_defeated_ids.duplicate(),
 		"arena_highest_rank_index": arena_highest_rank_index,
+		"arena_season_id": arena_season_id,
+		"arena_season_claimed_id": arena_season_claimed_id,
+		"arena_season_matches": arena_season_matches,
 		"daily_quest_date": daily_quest_date,
 		"daily_quest_progress": daily_quest_progress.duplicate(true),
 		"daily_quest_claimed": daily_quest_claimed.duplicate(true),
@@ -698,6 +840,8 @@ func load_from_save_dict(data: Dictionary) -> void:
 	exp_stone = maxi(0, int(data.get("exp_stone", 0)))
 	gems = maxi(0, int(data.get("gems", 0)))
 	summon_tickets = maxi(0, int(data.get("summon_tickets", 0)))
+	hero_shards = maxi(0, int(data.get("hero_shards", 0)))
+	has_unseen_inventory = false
 
 	owned_heroes.clear()
 	var saved_heroes: Variant = data.get("owned_heroes", [])
@@ -762,8 +906,29 @@ func load_from_save_dict(data: Dictionary) -> void:
 			var ds: String = str(d)
 			if not ds.is_empty() and not arena_defeated_ids.has(ds):
 				arena_defeated_ids.append(ds)
+	owned_runes.clear()
+	var saved_runes: Variant = data.get("owned_runes", {})
+	if saved_runes is Dictionary:
+		for rk: Variant in (saved_runes as Dictionary).keys():
+			var rid: String = str(rk)
+			var cnt: int = maxi(0, int((saved_runes as Dictionary)[rk]))
+			if rune_defs.has(rid) and cnt > 0:
+				owned_runes[rid] = cnt
+	# Đảm bảo mọi Cổ Ngữ đang gắn trên tướng đều được phản ánh trong owned_runes
+	var eq_rune_counts: Dictionary = {}
+	for hid_r: Variant in owned_heroes.keys():
+		var hr: HeroInstance = owned_heroes[hid_r] as HeroInstance
+		if hr != null and not hr.rune_id.is_empty() and rune_defs.has(hr.rune_id):
+			eq_rune_counts[hr.rune_id] = int(eq_rune_counts.get(hr.rune_id, 0)) + 1
+	for rid_c: Variant in eq_rune_counts.keys():
+		var r_key: String = str(rid_c)
+		owned_runes[r_key] = maxi(int(owned_runes.get(r_key, 0)), int(eq_rune_counts[rid_c]))
+
 	var cur_rank_idx: int = int(ArenaSystem.get_rank_info(arena_points).get("index", 0))
 	arena_highest_rank_index = maxi(cur_rank_idx, int(data.get("arena_highest_rank_index", cur_rank_idx)))
+	arena_season_id = str(data.get("arena_season_id", ArenaSystem.compute_season_id_from_date(max_seen_date)))
+	arena_season_claimed_id = str(data.get("arena_season_claimed_id", ""))
+	arena_season_matches = maxi(0, int(data.get("arena_season_matches", 0)))
 
 	daily_quest_date = str(data.get("daily_quest_date", max_seen_date))
 	var q_prog: Variant = data.get("daily_quest_progress", {})

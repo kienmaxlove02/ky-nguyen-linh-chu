@@ -62,7 +62,7 @@ func open_popup() -> void:
 
 func _refresh_balance() -> void:
 	if balance_label != null:
-		balance_label.text = "Ngọc: %d  |  Vé: %d  |  Vàng: %d" % [GameState.gems, GameState.summon_tickets, GameState.gold]
+		balance_label.text = "Ngọc: %d  |  Vé: %d  |  Vàng: %d  |  Mảnh 6★: %d" % [GameState.gems, GameState.summon_tickets, GameState.gold, GameState.hero_shards]
 
 
 func refresh() -> void:
@@ -204,6 +204,57 @@ func _get_exchange_catalog() -> Array[Dictionary]:
 			"equip_rarity": GameEnums.Rarity.SR,
 			"equip_ssr_chance": 0.25,
 		},
+		{
+			"id": "EX_RUNE_GEM",
+			"once": false,
+			"title": "RƯƠNG CỔ NGỮ SR/SSR",
+			"desc": "Nhận 1 Cổ Ngữ ngẫu nhiên\n(30% tỉ lệ ra Cổ Ngữ SSR)",
+			"gem_cost": 500,
+			"price_label": "Đổi 500 Ngọc",
+			"icon_type": "rune",
+			"icon_key": "rune_crit_rate",
+			"accent": Color(0.32, 0.86, 0.82, 1.0),
+			"rune_allow_ssr": true,
+			"rune_force_ssr": false,
+		},
+		{
+			"id": "EX_SHARD_TICKET",
+			"once": false,
+			"title": "ĐỔI MẢNH: 1 VÉ TRIỆU HỒI",
+			"desc": "Dùng Mảnh Linh Hồn (từ bản sao 6★)\nđể đổi Vé Triệu Hồi",
+			"shard_cost": 100,
+			"price_label": "Đổi 100 Mảnh",
+			"icon_type": "ui",
+			"icon_key": "currency_ticket",
+			"accent": Color(0.98, 0.78, 0.30, 1.0),
+			"tickets": 1,
+		},
+		{
+			"id": "EX_SHARD_RUNE",
+			"once": false,
+			"title": "ĐỔI MẢNH: CỔ NGỮ SSR",
+			"desc": "Chắc chắn nhận 1 Cổ Ngữ bậc SSR\n(gồm Huyết Hồn, Hộ Thuẫn...)",
+			"shard_cost": 200,
+			"price_label": "Đổi 200 Mảnh",
+			"icon_type": "rune",
+			"icon_key": "rune_lifesteal",
+			"accent": Color(0.98, 0.62, 0.26, 1.0),
+			"rune_allow_ssr": true,
+			"rune_force_ssr": true,
+		},
+		{
+			"id": "EX_SHARD_EQUIP_SSR",
+			"once": false,
+			"title": "ĐỔI MẢNH: TRANG BỊ SSR",
+			"desc": "Chắc chắn nhận 1 món Trang Bị\nbậc SSR ngẫu nhiên",
+			"shard_cost": 300,
+			"price_label": "Đổi 300 Mảnh",
+			"icon_type": "ui",
+			"icon_key": "idle_chest_open",
+			"accent": Color(0.98, 0.84, 0.26, 1.0),
+			"equip_rarity": GameEnums.Rarity.SSR,
+			"equip_ssr_chance": 1.0,
+		},
 	]
 
 
@@ -231,6 +282,8 @@ func _build_offer_card(entry: Dictionary) -> PanelContainer:
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if str(entry["icon_type"]) == "hero":
 		icon_rect.texture = GameState.get_hero_portrait_texture(str(entry["icon_key"]))
+	elif str(entry["icon_type"]) == "rune":
+		icon_rect.texture = GameState.get_rune_icon(str(entry["icon_key"]))
 	else:
 		icon_rect.texture = GameState.get_ui_icon(str(entry["icon_key"]))
 	top_row.add_child(icon_rect)
@@ -283,9 +336,20 @@ func _purchase_offer(entry: Dictionary) -> void:
 	var gem_cost: int = int(entry.get("gem_cost", 0))
 	if gem_cost > 0:
 		if GameState.gems < gem_cost:
-			_set_feedback("Không đủ Ngọc Linh (cần %d Ngọc)." % gem_cost, false)
+			var g_msg: String = "Không đủ Ngọc Linh (cần %d Ngọc)." % gem_cost
+			_set_feedback(g_msg, false)
+			GameState.resource_shortage_requested.emit("gems", g_msg)
 			return
 		GameState.add_resources(0, 0, -gem_cost, 0)
+
+	var shard_cost: int = int(entry.get("shard_cost", 0))
+	if shard_cost > 0:
+		if GameState.hero_shards < shard_cost:
+			var s_msg: String = "Không đủ Mảnh Linh Hồn (cần %d Mảnh, đang có %d). Nhận khi triệu hồi trùng tướng đã đạt 6★!" % [shard_cost, GameState.hero_shards]
+			_set_feedback(s_msg, false)
+			GameState.resource_shortage_requested.emit("shards", s_msg)
+			return
+		GameState.add_hero_shards(-shard_cost, true)
 
 	if is_once:
 		GameState.redeemed_codes.append(oid)
@@ -321,6 +385,15 @@ func _purchase_offer(entry: Dictionary) -> void:
 		var eq_name: String = _grant_random_equipment_by_rarity(target_rar)
 		if not eq_name.is_empty():
 			granted_parts.append(eq_name)
+
+	if entry.has("rune_allow_ssr"):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		var rid: String = GameState.roll_rune_reward(bool(entry.get("rune_allow_ssr", true)), bool(entry.get("rune_force_ssr", false)), rng)
+		if not rid.is_empty():
+			var rdef: Dictionary = GameState.rune_defs.get(rid, {}) as Dictionary
+			granted_parts.append("[%s] %s" % [str(rdef.get("rarity", "SR")), str(rdef.get("name", rid))])
+			GameState.inventory_changed.emit()
 
 	SaveManager.save_game()
 	AudioManager.play_sfx("sfx_victory" if is_once else "sfx_summon", 0.03, 0.5)

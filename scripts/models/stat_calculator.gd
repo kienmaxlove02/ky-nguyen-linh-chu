@@ -10,6 +10,8 @@ class HeroStats:
 	var spd: int = 1
 	var crit_rate: float = 0.05
 	var crit_dmg: float = 1.50
+	var lifesteal_pct: float = 0.0
+	var start_shield_pct: float = 0.0
 	var power: int = 1
 	var active_set_summary: String = ""
 
@@ -81,6 +83,8 @@ static func compute_stats(
 	var rune_spd_flat: int = int(rune_def.get("spd_flat", 0))
 	var rune_crit: float = float(rune_def.get("crit_bonus", 0.0))
 	var rune_crit_dmg: float = float(rune_def.get("crit_dmg_bonus", 0.0))
+	var rune_lifesteal: float = float(rune_def.get("lifesteal_pct", 0.0))
+	var rune_start_shield: float = float(rune_def.get("start_shield_pct", 0.0))
 
 	var raw_hp: float = float(hero_def.base_hp + hero_def.hp_growth * lv_offset) * s_mult
 	var raw_atk: float = float(hero_def.base_atk + hero_def.atk_growth * lv_offset) * s_mult
@@ -92,6 +96,8 @@ static func compute_stats(
 	stats.spd = hero_def.base_spd + hero_def.passive_spd_flat + rune_spd_flat + int(floor(0.5 * float(lv_offset))) + 3 * maxi(0, hero_inst.star - 1) + eq_spd
 	stats.crit_rate = clampf(hero_def.base_crit + hero_def.passive_crit_bonus + eq_crit + set_crit_bonus + rune_crit, 0.05, 0.85)
 	stats.crit_dmg = 1.50 + hero_def.passive_crit_dmg_bonus + eq_crit_dmg + rune_crit_dmg
+	stats.lifesteal_pct = maxf(0.0, rune_lifesteal)
+	stats.start_shield_pct = maxf(0.0, rune_start_shield)
 	stats.active_set_summary = " | ".join(set_notes)
 	stats.power = compute_power(stats)
 	return stats

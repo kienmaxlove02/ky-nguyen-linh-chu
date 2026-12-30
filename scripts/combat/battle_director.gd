@@ -23,6 +23,7 @@ class ActionGroup extends RefCounted:
 	var action_die_events: Array[BattleEvent] = []
 	var burn_events: Array[BattleEvent] = []
 	var burn_die_events: Array[BattleEvent] = []
+	var expire_events: Array[BattleEvent] = []
 	var target_ids: Array[String] = []
 
 
@@ -137,6 +138,10 @@ static func build_groups(events: Array) -> Array[ActionGroup]:
 					current.status_events.append(ev)
 					if current.damage_events.is_empty() and current.heal_events.is_empty():
 						current.add_target_unique(ev.target_id)
+
+			BattleEvent.Type.STATUS_EXPIRE:
+				if current != null:
+					current.expire_events.append(ev)
 
 			BattleEvent.Type.BURN_TICK:
 				if current != null:

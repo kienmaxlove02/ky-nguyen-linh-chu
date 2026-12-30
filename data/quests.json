@@ -47,7 +47,7 @@
     {
       "id": "q_tower",
       "title": "Leo Tháp Linh Giới",
-      "description": "Vượt 1 tầng Tháp Linh Giới.",
+      "description": "Vượt 1 tầng mới Tháp Linh Giới (hoặc thắng tầng 30 nếu đã đỉnh tháp).",
       "target": 1,
       "points": 20,
       "gold": 600,

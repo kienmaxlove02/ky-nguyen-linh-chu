@@ -428,6 +428,27 @@ func _apply_damage_hit(
 	d_ev.log_text = "%s gây %d ST lên %s%s%s" % [actor.name, dmg_amount, target.name, crit_txt, adv_txt]
 	events.append(d_ev)
 
+	# Cổ Ngữ Huyết Hồn: Hút máu theo sát thương gây ra
+	if actor.lifesteal_pct > 0.0 and actor.is_alive() and dmg_amount > 0:
+		var ls_raw: int = maxi(1, int(round(float(dmg_amount) * actor.lifesteal_pct)))
+		var ls_actual: int = actor.heal(ls_raw)
+		if ls_actual > 0:
+			var ls_ev: BattleEvent = BattleEvent.new()
+			ls_ev.type = BattleEvent.Type.HEAL
+			ls_ev.round_num = round_idx
+			ls_ev.actor_id = actor.unit_id
+			ls_ev.target_id = actor.unit_id
+			ls_ev.is_skill = is_skill
+			ls_ev.skill_name = "Huyết Hồn"
+			ls_ev.amount = ls_actual
+			ls_ev.target_hp = actor.hp
+			ls_ev.target_max_hp = actor.max_hp
+			ls_ev.target_shield = actor.shield
+			ls_ev.target_rage = actor.rage
+			ls_ev.target_status_tags = actor.get_status_tags()
+			ls_ev.log_text = "%s hút +%d HP (Huyết Hồn)" % [actor.name, ls_actual]
+			events.append(ls_ev)
+
 	if bool(hit_res["killed"]):
 		var die_ev: BattleEvent = BattleEvent.new()
 		die_ev.type = BattleEvent.Type.UNIT_DIE
@@ -462,6 +483,21 @@ func _process_turn_end(actor: BattleUnit, round_idx: int) -> void:
 			die_ev.target_id = actor.unit_id
 			die_ev.log_text = "%s đã gục ngã vì Thiêu Đốt!" % actor.name
 			events.append(die_ev)
+
+	var expired_list: Variant = tick_res.get("expired_types", [])
+	if actor.is_alive() and expired_list is Array and not (expired_list as Array).is_empty():
+		var exp_ev: BattleEvent = BattleEvent.new()
+		exp_ev.type = BattleEvent.Type.STATUS_EXPIRE
+		exp_ev.round_num = round_idx
+		exp_ev.target_id = actor.unit_id
+		exp_ev.status_type = int((expired_list as Array)[0]) as GameEnums.StatusType
+		exp_ev.target_hp = actor.hp
+		exp_ev.target_max_hp = actor.max_hp
+		exp_ev.target_shield = actor.shield
+		exp_ev.target_rage = actor.rage
+		exp_ev.target_status_tags = actor.get_status_tags()
+		exp_ev.log_text = "%s hết hiệu ứng [%s]" % [actor.name, status_label(exp_ev.status_type)]
+		events.append(exp_ev)
 
 
 func _pick_basic_target(actor: BattleUnit) -> BattleUnit:

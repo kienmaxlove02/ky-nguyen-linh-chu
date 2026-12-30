@@ -1,5 +1,7 @@
 extends Control
 
+signal quest_navigate_requested(quest_id: String)
+
 @onready var header_panel: PanelContainer = $RootHBox/HeaderPanel
 @onready var date_label: Label = $RootHBox/HeaderPanel/VBox/DateLabel
 @onready var activity_bar: ProgressBar = $RootHBox/HeaderPanel/VBox/ActivityBar
@@ -128,9 +130,11 @@ func _rebuild_quests() -> void:
 			var id_copy: String = qid
 			btn.pressed.connect(func() -> void: _on_claim_quest(id_copy))
 		else:
-			btn.text = "Đang làm"
-			btn.disabled = true
+			btn.text = "Đi tới →"
+			btn.disabled = false
 			UiThemeHelper.apply_bronze_button(btn)
+			var nav_id: String = qid
+			btn.pressed.connect(func() -> void: quest_navigate_requested.emit(nav_id))
 		row.add_child(btn)
 
 		quest_list.add_child(card)
