@@ -1,0 +1,122 @@
+{
+  "themes": [
+    {
+      "id": "week_inferno",
+      "name": "Tuần Hỏa Diệm Cuồng Bạo",
+      "description": "Tướng hệ Hỏa của phe ta nhận +30% ATK & +10% Chí mạng. Địch tăng +15% HP.",
+      "modifier": {"ally_element": "FIRE", "ally_atk_pct": 0.30, "ally_crit_bonus": 0.10, "enemy_hp_pct": 0.15}
+    },
+    {
+      "id": "week_tempest",
+      "name": "Tuần Bão Ảnh Chí Mạng",
+      "description": "Toàn đội phe ta nhận +20% Chí mạng & +25% STCM. Địch tăng +15% ATK.",
+      "modifier": {"ally_element": "", "ally_crit_bonus": 0.20, "ally_crit_dmg_bonus": 0.25, "enemy_atk_pct": 0.15}
+    },
+    {
+      "id": "week_bastion",
+      "name": "Tuần Huyền Thạch Bất Hoại",
+      "description": "Tướng hệ Địa & Thủy phe ta nhận +25% HP & +25% DEF. Địch tăng +20% DEF.",
+      "modifier": {"ally_elements": ["EARTH", "WATER"], "ally_hp_pct": 0.25, "ally_def_pct": 0.25, "enemy_def_pct": 0.20}
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "name": "Ải Thử Thách I — Khởi Động",
+      "level": 20,
+      "star": 2,
+      "scale": 1.0,
+      "enemies": ["hero_thach_ve", "hero_hoa_cung", "hero_xich_phap", "hero_moc_linh"],
+      "gold": 25000,
+      "exp_stone": 12000,
+      "gems": 120,
+      "tickets": 0,
+      "shards": 10,
+      "equip_rarity": ""
+    },
+    {
+      "stage": 2,
+      "name": "Ải Thử Thách II — Trận Pháp",
+      "level": 35,
+      "star": 3,
+      "scale": 1.1,
+      "enemies": ["hero_fire_08", "hero_water_08", "hero_lien_tiem", "hero_linh_nguyet", "hero_fire_06"],
+      "gold": 45000,
+      "exp_stone": 24000,
+      "gems": 160,
+      "tickets": 1,
+      "shards": 15,
+      "equip_rarity": ""
+    },
+    {
+      "stage": 3,
+      "name": "Ải Thử Thách III — Sương Gió",
+      "level": 55,
+      "star": 4,
+      "scale": 1.15,
+      "enemies": ["hero_earth_09", "hero_wind_09", "hero_water_07", "hero_wind_08", "hero_earth_03"],
+      "gold": 80000,
+      "exp_stone": 42000,
+      "gems": 220,
+      "tickets": 1,
+      "shards": 20,
+      "equip_rarity": "SR"
+    },
+    {
+      "stage": 4,
+      "name": "Ải Thử Thách IV — Liệt Hỏa",
+      "level": 75,
+      "star": 4,
+      "scale": 1.25,
+      "enemies": ["hero_viem_long", "hero_fire_08", "hero_fire_11", "hero_fire_05", "hero_fire_07"],
+      "gold": 130000,
+      "exp_stone": 68000,
+      "gems": 280,
+      "tickets": 1,
+      "shards": 25,
+      "equip_rarity": ""
+    },
+    {
+      "stage": 5,
+      "name": "Ải Thử Thách V — Hàn Tuyết",
+      "level": 95,
+      "star": 5,
+      "scale": 1.32,
+      "enemies": ["hero_water_08", "hero_water_05", "hero_thien_bang", "hero_water_06", "hero_anh_vu"],
+      "gold": 200000,
+      "exp_stone": 105000,
+      "gems": 350,
+      "tickets": 2,
+      "shards": 35,
+      "equip_rarity": "SR"
+    },
+    {
+      "stage": 6,
+      "name": "Ải Thử Thách VI — U Minh",
+      "level": 115,
+      "star": 6,
+      "scale": 1.40,
+      "enemies": ["hero_earth_09", "hero_earth_08", "hero_earth_10", "hero_earth_11", "hero_wind_10"],
+      "gold": 300000,
+      "exp_stone": 155000,
+      "gems": 450,
+      "tickets": 2,
+      "shards": 45,
+      "equip_rarity": ""
+    },
+    {
+      "stage": 7,
+      "name": "Ải Thử Thách VII — Đỉnh Cao Linh Chủ",
+      "level": 135,
+      "star": 6,
+      "scale": 1.50,
+      "enemies": ["hero_viem_long", "hero_wind_09", "hero_anh_vu", "hero_thien_bang", "hero_earth_11"],
+      "gold": 480000,
+      "exp_stone": 240000,
+      "gems": 600,
+      "tickets": 3,
+      "shards": 65,
+      "equip_rarity": "SSR"
+    }
+  ]
+}

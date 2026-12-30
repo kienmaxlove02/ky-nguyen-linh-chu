@@ -270,3 +270,225 @@ static func bulk_sell_unequipped_by_rarity(max_rarity: GameEnums.Rarity) -> Dict
 		"gold": total_gold,
 		"message": "Đã bán nhanh %d trang bị nhận +%d Vàng!" % [to_sell.size(), total_gold],
 	}
+
+
+# === GIAI ĐOẠN 4: CƯỜNG HÓA TRANG BỊ (+0 -> +15) ===
+
+static func enhance_gold_cost(item: EquipmentInstance) -> int:
+	if item == null or item.enhance_level >= EquipmentInstance.MAX_ENHANCE_LEVEL:
+		return 0
+	var next_lv: int = item.enhance_level + 1
+	var base: float = 600.0
+	match item.rarity:
+		GameEnums.Rarity.SR:
+			base = 1200.0
+		GameEnums.Rarity.SSR:
+			base = 2500.0
+		_:
+			base = 600.0
+	return int(round(base * pow(float(next_lv), 1.5)))
+
+
+static func total_enhance_gold_spent(item: EquipmentInstance) -> int:
+	if item == null or item.enhance_level <= 0:
+		return 0
+	var base: float = 600.0
+	match item.rarity:
+		GameEnums.Rarity.SR:
+			base = 1200.0
+		GameEnums.Rarity.SSR:
+			base = 2500.0
+		_:
+			base = 600.0
+	var sum_g: int = 0
+	for lv: int in range(1, item.enhance_level + 1):
+		sum_g += int(round(base * pow(float(lv), 1.5)))
+	return sum_g
+
+
+static func can_enhance_equipment(item_uid: String) -> Dictionary:
+	if not GameState.is_feature_unlocked("enhance"):
+		return {"ok": false, "reason": GameState.get_feature_lock_hint("enhance"), "gold_cost": 0}
+	if not GameState.equipments.has(item_uid):
+		return {"ok": false, "reason": "Trang bị không tồn tại.", "gold_cost": 0}
+	var item: EquipmentInstance = GameState.equipments[item_uid] as EquipmentInstance
+	if item == null:
+		return {"ok": false, "reason": "Trang bị không hợp lệ.", "gold_cost": 0}
+	if item.enhance_level >= EquipmentInstance.MAX_ENHANCE_LEVEL:
+		return {"ok": false, "reason": "Trang bị đã đạt cường hóa tối đa +%d!" % EquipmentInstance.MAX_ENHANCE_LEVEL, "gold_cost": 0}
+	var cost: int = enhance_gold_cost(item)
+	if GameState.gold < cost:
+		return {"ok": false, "reason": "Thiếu Vàng (cần %s)." % UiFormat.compact_number(cost), "shortage": "gold", "gold_cost": cost}
+	return {"ok": true, "reason": "", "shortage": "", "gold_cost": cost}
+
+
+static func enhance_equipment(item_uid: String, times: int = 1) -> Dictionary:
+	var gained: int = 0
+	var total_cost: int = 0
+	var last_reason: String = ""
+	for _i: int in range(maxi(1, times)):
+		var chk: Dictionary = can_enhance_equipment(item_uid)
+		if not bool(chk["ok"]):
+			last_reason = str(chk["reason"])
+			break
+		var cost: int = int(chk["gold_cost"])
+		var item: EquipmentInstance = GameState.equipments[item_uid] as EquipmentInstance
+		GameState.gold -= cost
+		item.enhance_level += 1
+		total_cost += cost
+		gained += 1
+
+	if gained > 0:
+		var item_after: EquipmentInstance = GameState.equipments[item_uid] as EquipmentInstance
+		QuestSystem.record_event("q_upgrade", 1)
+		GameState.resources_changed.emit()
+		GameState.inventory_changed.emit()
+		if not item_after.equipped_hero_id.is_empty():
+			GameState.heroes_changed.emit()
+		SaveManager.save_game()
+		return {
+			"ok": true,
+			"gained": gained,
+			"gold_spent": total_cost,
+			"message": "Cường hóa thành công %s (-%s Vàng)!" % [item_after.get_display_name(), UiFormat.compact_number(total_cost)],
+		}
+	return {"ok": false, "gained": 0, "gold_spent": 0, "message": last_reason}
+
+
+# === GIAI ĐOẠN 4: HỢP THÀNH TRANG BỊ (3 cùng bậc & ô -> 1 bậc cao hơn) ===
+
+static func fusion_gold_cost(source_rarity: GameEnums.Rarity) -> int:
+	if source_rarity == GameEnums.Rarity.R:
+		return 15000
+	if source_rarity == GameEnums.Rarity.SR:
+		return 80000
+	return 0
+
+
+static func get_fusion_candidates(source_rarity: GameEnums.Rarity, slot: GameEnums.EquipSlot) -> Array[EquipmentInstance]:
+	var list: Array[EquipmentInstance] = []
+	for eq: EquipmentInstance in GameState.get_all_equipments():
+		if eq.rarity == source_rarity and eq.slot == slot and eq.equipped_hero_id.is_empty() and not eq.locked:
+			list.append(eq)
+	# Ưu tiên tiêu thụ món cường hóa thấp trước
+	list.sort_custom(func(a: EquipmentInstance, b: EquipmentInstance) -> bool:
+		if a.enhance_level != b.enhance_level:
+			return a.enhance_level < b.enhance_level
+		return EquipmentDefinition.compute_item_score(a) < EquipmentDefinition.compute_item_score(b)
+	)
+	return list
+
+
+static func can_fuse_equipment(source_rarity: GameEnums.Rarity, slot: GameEnums.EquipSlot) -> Dictionary:
+	if not GameState.is_feature_unlocked("fusion"):
+		return {"ok": false, "reason": GameState.get_feature_lock_hint("fusion"), "gold_cost": 0, "count": 0}
+	if source_rarity != GameEnums.Rarity.R and source_rarity != GameEnums.Rarity.SR:
+		return {"ok": false, "reason": "Chỉ hỗ trợ hợp thành từ R → SR và SR → SSR.", "gold_cost": 0, "count": 0}
+	var cands: Array[EquipmentInstance] = get_fusion_candidates(source_rarity, slot)
+	var cost: int = fusion_gold_cost(source_rarity)
+	if cands.size() < 3:
+		return {"ok": false, "reason": "Cần 3 món %s [%s] chưa mặc & chưa khóa (đang có %d)." % [GameEnums.rarity_to_string(source_rarity), GameEnums.slot_to_vi(slot), cands.size()], "gold_cost": cost, "count": cands.size()}
+	if GameState.gold < cost:
+		return {"ok": false, "reason": "Thiếu Vàng (cần %s)." % UiFormat.compact_number(cost), "shortage": "gold", "gold_cost": cost, "count": cands.size()}
+	return {"ok": true, "reason": "", "gold_cost": cost, "count": cands.size()}
+
+
+static func fuse_equipment(source_rarity: GameEnums.Rarity, slot: GameEnums.EquipSlot) -> Dictionary:
+	var chk: Dictionary = can_fuse_equipment(source_rarity, slot)
+	if not bool(chk["ok"]):
+		return {"ok": false, "item": null, "refund_gold": 0, "message": str(chk["reason"])}
+
+	var target_rarity: GameEnums.Rarity = GameEnums.Rarity.SR if source_rarity == GameEnums.Rarity.R else GameEnums.Rarity.SSR
+	var target_pool: Array[String] = []
+	for tid: String in GameState.equip_order:
+		var def: EquipmentDefinition = GameState.get_equipment_definition(tid)
+		if def != null and def.rarity == target_rarity and def.slot == slot:
+			target_pool.append(tid)
+	if target_pool.is_empty():
+		return {"ok": false, "item": null, "refund_gold": 0, "message": "Không có mẫu trang bị đích để hợp thành."}
+
+	var cands: Array[EquipmentInstance] = get_fusion_candidates(source_rarity, slot)
+	var cost: int = int(chk["gold_cost"])
+	var refund_gold: int = 0
+	for i: int in range(3):
+		var fodder: EquipmentInstance = cands[i]
+		refund_gold += int(round(float(total_enhance_gold_spent(fodder)) * 0.80))
+		GameState.equipments.erase(fodder.uid)
+
+	GameState.gold = maxi(0, GameState.gold - cost + refund_gold)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	var picked_tid: String = target_pool[rng.randi_range(0, target_pool.size() - 1)]
+	var new_item: EquipmentInstance = GameState.create_and_add_equipment(picked_tid, false)
+
+	GameState.resources_changed.emit()
+	GameState.inventory_changed.emit()
+	SaveManager.save_game()
+	var ref_txt: String = " (hoàn +%s Vàng cường hóa)" % UiFormat.compact_number(refund_gold) if refund_gold > 0 else ""
+	return {
+		"ok": true,
+		"item": new_item,
+		"refund_gold": refund_gold,
+		"message": "Hợp thành thành công: %s (%s)!%s" % [
+			new_item.name if new_item != null else "Trang bị mới",
+			GameEnums.rarity_to_string(target_rarity),
+			ref_txt,
+		],
+	}
+
+
+# === GIAI ĐOẠN 4: NÂNG CẤP KỸ NĂNG TƯỚNG (Lv.1 -> Lv.5) ===
+
+static func skill_upgrade_cost(current_skill_level: int) -> Dictionary:
+	match current_skill_level:
+		1:
+			return {"gold": 25000, "exp": 12000, "shards": 0}
+		2:
+			return {"gold": 75000, "exp": 35000, "shards": 0}
+		3:
+			return {"gold": 200000, "exp": 90000, "shards": 30}
+		4:
+			return {"gold": 500000, "exp": 220000, "shards": 80}
+		_:
+			return {"gold": 0, "exp": 0, "shards": 0}
+
+
+static func can_upgrade_hero_skill(hero_id: String) -> Dictionary:
+	if not GameState.is_feature_unlocked("skill_upgrade"):
+		return {"ok": false, "reason": GameState.get_feature_lock_hint("skill_upgrade"), "gold": 0, "exp": 0, "shards": 0}
+	var inst: HeroInstance = GameState.get_hero_instance(hero_id)
+	if inst == null:
+		return {"ok": false, "reason": "Chưa sở hữu tướng này.", "gold": 0, "exp": 0, "shards": 0}
+	if inst.skill_level >= HeroInstance.MAX_SKILL_LEVEL:
+		return {"ok": false, "reason": "Tuyệt kỹ đã đạt cấp tối đa Lv.%d!" % HeroInstance.MAX_SKILL_LEVEL, "gold": 0, "exp": 0, "shards": 0}
+	var cost: Dictionary = skill_upgrade_cost(inst.skill_level)
+	var g: int = int(cost["gold"])
+	var e: int = int(cost["exp"])
+	var sh: int = int(cost["shards"])
+	if GameState.gold < g:
+		return {"ok": false, "reason": "Thiếu Vàng (cần %s)." % UiFormat.compact_number(g), "shortage": "gold", "gold": g, "exp": e, "shards": sh}
+	if GameState.exp_stone < e:
+		return {"ok": false, "reason": "Thiếu Đá EXP (cần %s)." % UiFormat.compact_number(e), "shortage": "exp", "gold": g, "exp": e, "shards": sh}
+	if GameState.hero_shards < sh:
+		return {"ok": false, "reason": "Thiếu Mảnh Linh Tướng (cần %d, đang có %d)." % [sh, GameState.hero_shards], "shortage": "shards", "gold": g, "exp": e, "shards": sh}
+	return {"ok": true, "reason": "", "shortage": "", "gold": g, "exp": e, "shards": sh}
+
+
+static func upgrade_hero_skill(hero_id: String) -> Dictionary:
+	var chk: Dictionary = can_upgrade_hero_skill(hero_id)
+	if not bool(chk["ok"]):
+		return {"ok": false, "message": str(chk["reason"])}
+	var inst: HeroInstance = GameState.get_hero_instance(hero_id)
+	GameState.gold -= int(chk["gold"])
+	GameState.exp_stone -= int(chk["exp"])
+	GameState.hero_shards -= int(chk["shards"])
+	inst.skill_level += 1
+	QuestSystem.record_event("q_upgrade", 1)
+	GameState.resources_changed.emit()
+	GameState.heroes_changed.emit()
+	SaveManager.save_game()
+	return {
+		"ok": true,
+		"skill_level": inst.skill_level,
+		"message": "Nâng Tuyệt Kỹ lên Lv.%d! (+%d%% hiệu lực tuyệt kỹ)" % [inst.skill_level, (inst.skill_level - 1) * 10],
+	}

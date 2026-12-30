@@ -72,15 +72,20 @@ static func claim_floor_victory(floor_num: int) -> String:
 	var e: int = int(fdata.get("reward_exp", 150))
 	var gm: int = int(fdata.get("reward_gems", 40))
 	var tk: int = int(fdata.get("reward_tickets", 0))
+	var sh: int = int(fdata.get("reward_shards", 0))
 	var eq_id: String = str(fdata.get("reward_equip", ""))
 
 	var is_new_clear: bool = floor_num == GameState.tower_floor
 	if is_new_clear:
 		GameState.tower_floor += 1
 		GameState.add_resources(g, e, gm, tk)
+		if sh > 0:
+			GameState.add_hero_shards(sh, true)
 		var parts: Array[String] = ["+%d Vàng" % g, "+%d Đá EXP" % e, "+%d Ngọc" % gm]
 		if tk > 0:
 			parts.append("+%d Vé Triệu Hồi" % tk)
+		if sh > 0:
+			parts.append("+%d Mảnh Tướng" % sh)
 		if not eq_id.is_empty():
 			var item: EquipmentInstance = GameState.create_and_add_equipment(eq_id, true)
 			if item != null:

@@ -183,6 +183,12 @@ func _build_stat_grid() -> void:
 		_stat_value_labels[str(d["key"])] = val_l
 
 
+var _skill_up_lbl: Label = null
+var _skill_up_btn: Button = null
+var _bonds_btn: Button = null
+var _bonds_popup: Control = null
+
+
 func _build_tabs() -> void:
 	var tabs: Array[Dictionary] = [
 		{"key": "stats", "label": "Chỉ Số"},
@@ -195,7 +201,73 @@ func _build_tabs() -> void:
 	for b_v: Variant in (_tab_bar_ctx.get("buttons", {}) as Dictionary).values():
 		(b_v as Button).add_theme_font_size_override("font_size", 18)
 	tab_bar_host.add_child(_tab_bar_ctx["row"] as Control)
+	_setup_stage4_skill_and_bonds_ui()
 	_select_tab("stats")
+
+
+func _setup_stage4_skill_and_bonds_ui() -> void:
+	# Nút Duyên Tướng trong Tab Chỉ Số
+	_bonds_btn = Button.new()
+	_bonds_btn.custom_minimum_size = Vector2(0.0, 50.0)
+	_bonds_btn.add_theme_font_size_override("font_size", 18)
+	_bonds_btn.icon = AssetContract.get_svg_icon("ic_star")
+	_bonds_btn.expand_icon = true
+	UiThemeHelper.apply_bronze_button(_bonds_btn)
+	_bonds_btn.pressed.connect(_on_open_bonds_pressed)
+	tab_stats.add_child(_bonds_btn)
+
+	# Khu vực Nâng Cấp Kỹ Năng trong Tab Kỹ Năng
+	var sk_box: PanelContainer = PanelContainer.new()
+	sk_box.add_theme_stylebox_override(
+		"panel",
+		UiThemeHelper.make_panel_style(Color(0.06, 0.086, 0.145, 0.90), UiThemeHelper.COL_GOLD_BORDER, 10, 2, 10)
+	)
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 8)
+	sk_box.add_child(svb)
+
+	_skill_up_lbl = Label.new()
+	_skill_up_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_skill_up_lbl.add_theme_font_size_override("font_size", 17)
+	_skill_up_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+	svb.add_child(_skill_up_lbl)
+
+	_skill_up_btn = Button.new()
+	_skill_up_btn.custom_minimum_size = Vector2(0.0, 58.0)
+	_skill_up_btn.add_theme_font_size_override("font_size", 19)
+	UiThemeHelper.apply_teal_cta(_skill_up_btn)
+	_skill_up_btn.pressed.connect(_on_skill_upgrade_pressed)
+	svb.add_child(_skill_up_btn)
+	tab_skills.add_child(sk_box)
+
+
+func _on_open_bonds_pressed() -> void:
+	if not GameState.is_feature_unlocked("bonds"):
+		feedback_label.text = GameState.get_feature_lock_hint("bonds")
+		feedback_label.add_theme_color_override("font_color", UiThemeHelper.COL_DANGER.lightened(0.25))
+		return
+	if _bonds_popup == null:
+		var packed: PackedScene = load("res://scenes/components/bonds_popup.tscn") as PackedScene
+		if packed != null:
+			_bonds_popup = packed.instantiate() as Control
+			add_child(_bonds_popup)
+	if _bonds_popup != null and _bonds_popup.has_method("open_popup"):
+		_bonds_popup.call("open_popup")
+
+
+func _on_skill_upgrade_pressed() -> void:
+	var chk: Dictionary = UpgradeSystem.can_upgrade_hero_skill(current_hero_id)
+	if not bool(chk["ok"]):
+		var shortage: String = str(chk.get("shortage", ""))
+		if not shortage.is_empty():
+			GameState.resource_shortage_requested.emit(shortage, str(chk["reason"]))
+		feedback_label.text = str(chk["reason"])
+		feedback_label.add_theme_color_override("font_color", UiThemeHelper.COL_DANGER.lightened(0.25))
+		return
+	var res: Dictionary = UpgradeSystem.upgrade_hero_skill(current_hero_id)
+	feedback_label.text = str(res["message"])
+	feedback_label.add_theme_color_override("font_color", Color(0.46, 0.96, 0.64, 1.0) if bool(res["ok"]) else UiThemeHelper.COL_DANGER.lightened(0.25))
+	refresh()
 
 
 func _select_tab(tab_key: String) -> void:
@@ -350,13 +422,61 @@ func refresh() -> void:
 	lore_label.text = "%s — %s" % [def.title, def.lore]
 
 	# Tab 2: Kỹ Năng
+	var sk_lv: int = inst.skill_level if inst != null else 1
+	var sk_bonus_pct: int = (sk_lv - 1) * 10
 	if skill != null:
-		ult_title_label.text = "TUYỆT KỸ (100 Nộ): %s" % skill.name
+		ult_title_label.text = "TUYỆT KỸ Lv.%d/%d: %s%s" % [
+			sk_lv,
+			HeroInstance.MAX_SKILL_LEVEL,
+			skill.name,
+			" (+%d%%)" % sk_bonus_pct if sk_bonus_pct > 0 else "",
+		]
 		ult_desc_label.text = skill.description
 	else:
 		ult_title_label.text = "TUYỆT KỸ (100 Nộ)"
 		ult_desc_label.text = "Đang cập nhật."
 	passive_desc_label.text = "\n".join(def.passive_notes) if not def.passive_notes.is_empty() else "Không có nội tại bổ sung."
+
+	if _bonds_btn != null:
+		var b_info: Dictionary = GameState.compute_active_bond_bonuses()
+		_bonds_btn.text = "Duyên Tướng (%d/%d kích hoạt) — Xem & Cộng Toàn Đội" % [
+			int(b_info.get("active_count", 0)),
+			GameState.bond_defs.size(),
+		] if GameState.is_feature_unlocked("bonds") else "Duyên Tướng (Khóa — Vượt Ải 1-8)"
+
+	if _skill_up_lbl != null and _skill_up_btn != null:
+		if inst == null:
+			_skill_up_lbl.text = "Sở hữu tướng này để nâng cấp Tuyệt Kỹ (tối đa Lv.5 = +40% sát thương/hồi máu)."
+			_skill_up_btn.text = "Chưa Sở Hữu"
+			_skill_up_btn.disabled = true
+			UiThemeHelper.apply_bronze_button(_skill_up_btn)
+		elif not GameState.is_feature_unlocked("skill_upgrade"):
+			_skill_up_lbl.text = GameState.get_feature_lock_hint("skill_upgrade")
+			_skill_up_btn.text = "Khóa (Vượt Ải 1-8)"
+			_skill_up_btn.disabled = true
+			UiThemeHelper.apply_bronze_button(_skill_up_btn)
+		elif inst.skill_level >= HeroInstance.MAX_SKILL_LEVEL:
+			_skill_up_lbl.text = "Tuyệt kỹ đã đạt tối đa Lv.%d (+40%% hiệu lực, +6%% tỉ lệ hiệu ứng phụ)!" % HeroInstance.MAX_SKILL_LEVEL
+			_skill_up_btn.text = "ĐÃ ĐẠT CẤP TỐI ĐA"
+			_skill_up_btn.disabled = true
+			UiThemeHelper.apply_bronze_button(_skill_up_btn)
+		else:
+			var s_chk: Dictionary = UpgradeSystem.can_upgrade_hero_skill(current_hero_id)
+			var sh_req: int = int(s_chk.get("shards", 0))
+			var sh_txt: String = " • %d Mảnh" % sh_req if sh_req > 0 else ""
+			_skill_up_lbl.text = "Nâng lên Lv.%d (+%d%% hiệu lực): %s Vàng • %s EXP%s" % [
+				inst.skill_level + 1,
+				inst.skill_level * 10,
+				UiFormat.compact_number(int(s_chk.get("gold", 0))),
+				UiFormat.compact_number(int(s_chk.get("exp", 0))),
+				sh_txt,
+			]
+			_skill_up_btn.text = "NÂNG TUYỆT KỸ Lv.%d → Lv.%d" % [inst.skill_level, inst.skill_level + 1]
+			_skill_up_btn.disabled = false
+			if bool(s_chk["ok"]):
+				UiThemeHelper.apply_teal_cta(_skill_up_btn)
+			else:
+				UiThemeHelper.apply_bronze_button(_skill_up_btn)
 
 	var owned: bool = inst != null
 	upgrade_bar.visible = owned
@@ -520,7 +640,7 @@ func _refresh_gear_tab(inst: HeroInstance, stats: StatCalculator.HeroStats) -> v
 		var nm: Label = Label.new()
 		nm.add_theme_font_size_override("font_size", 19)
 		if eq != null:
-			nm.text = "%s: [%s] %s" % [GameEnums.slot_to_vi(sl), GameEnums.rarity_to_string(eq.rarity), eq.name]
+			nm.text = "%s: [%s] %s" % [GameEnums.slot_to_vi(sl), GameEnums.rarity_to_string(eq.rarity), eq.get_display_name()]
 			nm.add_theme_color_override("font_color", GameEnums.rarity_color(eq.rarity))
 		else:
 			nm.text = "%s: Chưa trang bị" % GameEnums.slot_to_vi(sl)

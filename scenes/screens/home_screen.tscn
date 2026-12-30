@@ -93,13 +93,13 @@ show_percentage = false
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.295
-anchor_top = 0.58
+anchor_top = 0.49
 anchor_right = 0.705
-anchor_bottom = 0.96
+anchor_bottom = 0.97
 
 [node name="VBox" type="VBoxContainer" parent="MapLayer/CampaignCenterCard"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 alignment = 1
 
 [node name="CampaignHeader" type="Label" parent="MapLayer/CampaignCenterCard/VBox"]
@@ -115,15 +115,15 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="PrevStageBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(58, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "<"
 
 [node name="StageCodeLabel" type="Label" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
 text = "Ải 1-1"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -131,23 +131,23 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="NextStageBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(58, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = ">"
 
 [node name="StageInfoLabel" type="Label" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "Thưởng lần đầu..."
 horizontal_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
 [node name="FightBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox"]
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "CHIẾN ĐẤU ẢI 1-1"
 
 [node name="RightRailPanel" type="PanelContainer" parent="MapLayer"]

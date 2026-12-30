@@ -10,20 +10,27 @@ var units: Array[BattleUnit] = []
 var events: Array[BattleEvent] = []
 var winner_team: int = -1
 var total_rounds: int = 0
+var total_player_damage: int = 0
 var _summoner_rage: int = 0
+var _world_boss_mode: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func run_battle(
 	player_units: Array[BattleUnit],
 	enemy_units: Array[BattleUnit],
-	seed_val: int = 0
+	seed_val: int = 0,
+	max_rounds_override: int = 0,
+	world_boss_mode: bool = false
 ) -> Dictionary:
 	units.clear()
 	events.clear()
 	winner_team = -1
 	total_rounds = 0
+	total_player_damage = 0
 	_summoner_rage = 0
+	_world_boss_mode = world_boss_mode
+	var eff_max_rounds: int = max_rounds_override if max_rounds_override > 0 else MAX_ROUNDS
 
 	if seed_val != 0:
 		_rng.seed = seed_val
@@ -50,7 +57,7 @@ func run_battle(
 		_finalize_battle()
 		return _build_result(initial_snapshots)
 
-	for round_idx: int in range(1, MAX_ROUNDS + 1):
+	for round_idx: int in range(1, eff_max_rounds + 1):
 		total_rounds = round_idx
 		var r_ev: BattleEvent = BattleEvent.new()
 		r_ev.type = BattleEvent.Type.ROUND_START
@@ -78,11 +85,15 @@ func run_battle(
 		if _check_winner() != -1:
 			break
 
-	if winner_team == -1:
-		winner_team = _check_winner()
-	if winner_team == -1:
-		# Hết 15 hiệp chưa hạ hết địch -> phe tấn công thua
-		winner_team = 1
+	if _world_boss_mode:
+		# Trùm Thế Giới luôn hoàn thành trận đấu và ghi nhận tổng sát thương đã gây ra
+		winner_team = 0
+	else:
+		if winner_team == -1:
+			winner_team = _check_winner()
+		if winner_team == -1:
+			# Hết 15 hiệp chưa hạ hết địch -> phe tấn công thua
+			winner_team = 1
 
 	_finalize_battle()
 	return _build_result(initial_snapshots)
@@ -92,6 +103,7 @@ func _build_result(initial_snapshots: Array[Dictionary]) -> Dictionary:
 	return {
 		"winner_team": winner_team,
 		"rounds": total_rounds,
+		"total_player_damage": total_player_damage,
 		"events": events,
 		"initial_snapshots": initial_snapshots,
 	}
@@ -169,6 +181,7 @@ func _trigger_summoner_skill(round_idx: int) -> void:
 			continue
 		var dmg: int = maxi(1, int(round(avg_atk * 0.65 * (300.0 / (300.0 + e.get_effective_def())))))
 		var res: Dictionary = e.take_damage(dmg)
+		total_player_damage += dmg
 		var d_ev: BattleEvent = BattleEvent.new()
 		d_ev.type = BattleEvent.Type.DAMAGE
 		d_ev.round_num = round_idx
@@ -248,12 +261,14 @@ func _cast_active_skill(actor: BattleUnit, round_idx: int) -> void:
 	act_ev.log_text = "%s tung tuyệt kỹ [%s]!" % [actor.name, skill.name]
 	events.append(act_ev)
 
+	var skill_scale: float = 1.0 + 0.10 * float(maxi(0, actor.skill_level - 1))
+	var status_bonus_chance: float = 0.06 if actor.skill_level >= 5 else (0.03 if actor.skill_level == 4 else 0.0)
 	var targets: Array[BattleUnit] = _pick_skill_targets(actor, skill.target_type)
 	if skill.effect_type == GameEnums.SkillEffectType.HEAL:
 		for ally: BattleUnit in targets:
 			if not ally.is_alive():
 				continue
-			var heal_raw: int = StatCalculator.compute_heal(actor.get_effective_atk(), skill.multiplier, _rng)
+			var heal_raw: int = StatCalculator.compute_heal(actor.get_effective_atk(), skill.multiplier * skill_scale, _rng)
 			var actual_heal: int = ally.heal(heal_raw)
 			var h_ev: BattleEvent = BattleEvent.new()
 			h_ev.type = BattleEvent.Type.HEAL
@@ -274,7 +289,7 @@ func _cast_active_skill(actor: BattleUnit, round_idx: int) -> void:
 		for enemy: BattleUnit in targets:
 			if not enemy.is_alive():
 				continue
-			_apply_damage_hit(actor, enemy, skill.multiplier, skill.bonus_crit, true, skill.name, round_idx)
+			_apply_damage_hit(actor, enemy, skill.multiplier * skill_scale, skill.bonus_crit, true, skill.name, round_idx)
 
 	# Hồi máu phụ cho đồng minh (ví dụ Mục Sư vừa đánh vừa hồi máu)
 	if skill.secondary_heal_mult > 0.0:
@@ -285,7 +300,7 @@ func _cast_active_skill(actor: BattleUnit, round_idx: int) -> void:
 		var h_count: int = mini(3, injured.size())
 		for i: int in range(h_count):
 			var ally: BattleUnit = injured[i]
-			var h_raw: int = StatCalculator.compute_heal(actor.get_effective_atk(), skill.secondary_heal_mult, _rng)
+			var h_raw: int = StatCalculator.compute_heal(actor.get_effective_atk(), skill.secondary_heal_mult * skill_scale, _rng)
 			var h_actual: int = ally.heal(h_raw)
 			if h_actual > 0:
 				var h_ev2: BattleEvent = BattleEvent.new()
@@ -306,7 +321,7 @@ func _cast_active_skill(actor: BattleUnit, round_idx: int) -> void:
 
 	# Tự hồi máu cho bản thân
 	if skill.self_heal_mult > 0.0 and actor.is_alive():
-		var sh_raw: int = StatCalculator.compute_heal(actor.get_effective_atk(), skill.self_heal_mult, _rng)
+		var sh_raw: int = StatCalculator.compute_heal(actor.get_effective_atk(), skill.self_heal_mult * skill_scale, _rng)
 		var sh_actual: int = actor.heal(sh_raw)
 		if sh_actual > 0:
 			var sh_ev: BattleEvent = BattleEvent.new()
@@ -360,7 +375,8 @@ func _cast_active_skill(actor: BattleUnit, round_idx: int) -> void:
 					status_targets.append(t)
 
 		for st_target: BattleUnit in status_targets:
-			if skill.status_chance < 1.0 and _rng.randf() > skill.status_chance:
+			var eff_chance: float = clampf(skill.status_chance + (status_bonus_chance if skill.status_chance < 1.0 else 0.0), 0.0, 1.0)
+			if eff_chance < 1.0 and _rng.randf() > eff_chance:
 				continue
 			st_target.apply_status(skill.status_effect, skill.status_duration, skill.status_value, actor.get_effective_atk())
 			var st_ev: BattleEvent = BattleEvent.new()
@@ -403,6 +419,8 @@ func _apply_damage_hit(
 	var elem_adv: int = int(calc["elem_advantage"])
 
 	var hit_res: Dictionary = target.take_damage(dmg_amount)
+	if actor.team == 0 and target.team == 1:
+		total_player_damage += dmg_amount
 	if not bool(hit_res["killed"]):
 		target.add_rage(CRIT_HIT_RAGE_GAIN if is_crit else HIT_RAGE_GAIN)
 
@@ -463,6 +481,8 @@ func _process_turn_end(actor: BattleUnit, round_idx: int) -> void:
 	var tick_res: Dictionary = actor.tick_turn_end_statuses()
 	var burn_dmg: int = int(tick_res["burn_damage"])
 	if burn_dmg > 0:
+		if actor.team == 1:
+			total_player_damage += burn_dmg
 		var b_ev: BattleEvent = BattleEvent.new()
 		b_ev.type = BattleEvent.Type.BURN_TICK
 		b_ev.round_num = round_idx
@@ -698,6 +718,7 @@ static func build_player_units_from_state() -> Array[BattleUnit]:
 			aura_atk + row_atk,
 			aura_crit
 		)
+		unit.skill_level = inst.skill_level
 		list.append(unit)
 	return list
 

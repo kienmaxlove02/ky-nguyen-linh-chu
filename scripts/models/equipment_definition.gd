@@ -65,27 +65,33 @@ func create_instance(uid: String) -> EquipmentInstance:
 
 static func format_item_stats(item: EquipmentInstance) -> String:
 	var parts: Array[String] = []
-	if item.bonus_hp > 0:
-		parts.append("HP +%d" % item.bonus_hp)
-	if item.bonus_atk > 0:
-		parts.append("ATK +%d" % item.bonus_atk)
-	if item.bonus_def > 0:
-		parts.append("DEF +%d" % item.bonus_def)
-	if item.bonus_spd > 0:
-		parts.append("SPD +%d" % item.bonus_spd)
-	if item.bonus_crit > 0.001:
-		parts.append("CRIT +%d%%" % int(round(item.bonus_crit * 100.0)))
-	if item.bonus_crit_dmg > 0.001:
-		parts.append("STCM +%d%%" % int(round(item.bonus_crit_dmg * 100.0)))
+	var hp_v: int = item.get_effective_hp()
+	var atk_v: int = item.get_effective_atk()
+	var def_v: int = item.get_effective_def()
+	var spd_v: int = item.get_effective_spd()
+	var crit_v: float = item.get_effective_crit()
+	var cdmg_v: float = item.get_effective_crit_dmg()
+	if hp_v > 0:
+		parts.append("HP +%d" % hp_v)
+	if atk_v > 0:
+		parts.append("ATK +%d" % atk_v)
+	if def_v > 0:
+		parts.append("DEF +%d" % def_v)
+	if spd_v > 0:
+		parts.append("SPD +%d" % spd_v)
+	if crit_v > 0.001:
+		parts.append("CRIT +%d%%" % int(round(crit_v * 100.0)))
+	if cdmg_v > 0.001:
+		parts.append("STCM +%d%%" % int(round(cdmg_v * 100.0)))
 	return " | ".join(parts)
 
 
 static func compute_item_score(item: EquipmentInstance) -> int:
 	return int(floor(
-		float(item.bonus_hp) * 0.15
-		+ float(item.bonus_atk) * 2.2
-		+ float(item.bonus_def) * 1.8
-		+ float(item.bonus_spd) * 4.0
-		+ (item.bonus_crit * 100.0) * 12.0
-		+ (item.bonus_crit_dmg * 100.0) * 4.0
+		float(item.get_effective_hp()) * 0.15
+		+ float(item.get_effective_atk()) * 2.2
+		+ float(item.get_effective_def()) * 1.8
+		+ float(item.get_effective_spd()) * 4.0
+		+ (item.get_effective_crit() * 100.0) * 12.0
+		+ (item.get_effective_crit_dmg() * 100.0) * 4.0
 	))

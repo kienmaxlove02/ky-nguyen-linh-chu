@@ -1,0 +1,64 @@
+{
+  "max_daily_attempts": 2,
+  "max_rounds": 10,
+  "bosses": [
+    {
+      "id": "wb_fire",
+      "day_index": 0,
+      "name": "Xích Viêm Ma Long",
+      "title": "Hỏa Ngục Cự Thú",
+      "hero_id": "hero_viem_long",
+      "element": "FIRE",
+      "description": "Chịu thêm 25% sát thương từ tướng hệ Thủy. Đòn đánh gây Thiêu Đốt toàn đội.",
+      "base_level": 45,
+      "atk_scale": 1.25,
+      "def_scale": 1.0
+    },
+    {
+      "id": "wb_water",
+      "day_index": 1,
+      "name": "Hàn Uyên Băng Hoàng",
+      "title": "Thủy Điện Cổ Thần",
+      "hero_id": "hero_thien_bang",
+      "element": "WATER",
+      "description": "Chịu thêm 25% sát thương từ tướng hệ Địa. Có khả năng làm Choáng diện rộng.",
+      "base_level": 45,
+      "atk_scale": 1.20,
+      "def_scale": 1.05
+    },
+    {
+      "id": "wb_wind",
+      "day_index": 2,
+      "name": "Thanh Lam Phong Đế",
+      "title": "Vạn Lý Cuồng Phong",
+      "hero_id": "hero_wind_09",
+      "element": "WIND",
+      "description": "Chịu thêm 25% sát thương từ tướng hệ Hỏa. Tốc độ cao, tấn công hàng trước liên hoàn.",
+      "base_level": 45,
+      "atk_scale": 1.22,
+      "def_scale": 0.95
+    },
+    {
+      "id": "wb_earth",
+      "day_index": 3,
+      "name": "Hắc Nham Cổ Thần",
+      "title": "U Minh Chấn Địa",
+      "hero_id": "hero_earth_11",
+      "element": "EARTH",
+      "description": "Chịu thêm 25% sát thương từ tướng hệ Phong. Phòng thủ cao, hút sinh lực đối thủ.",
+      "base_level": 45,
+      "atk_scale": 1.18,
+      "def_scale": 1.12
+    }
+  ],
+  "milestones": [
+    {"id": "wb_m1", "damage": 5000, "title": "Mốc 5K ST", "gold": 12000, "exp_stone": 6000, "gems": 40, "shards": 5, "rune_id": ""},
+    {"id": "wb_m2", "damage": 20000, "title": "Mốc 20K ST", "gold": 25000, "exp_stone": 12000, "gems": 60, "shards": 10, "rune_id": ""},
+    {"id": "wb_m3", "damage": 60000, "title": "Mốc 60K ST", "gold": 45000, "exp_stone": 22000, "gems": 80, "shards": 15, "rune_id": ""},
+    {"id": "wb_m4", "damage": 150000, "title": "Mốc 150K ST", "gold": 80000, "exp_stone": 40000, "gems": 110, "shards": 20, "rune_id": "rune_fire_atk"},
+    {"id": "wb_m5", "damage": 350000, "title": "Mốc 350K ST", "gold": 130000, "exp_stone": 65000, "gems": 150, "shards": 25, "rune_id": ""},
+    {"id": "wb_m6", "damage": 700000, "title": "Mốc 700K ST", "gold": 200000, "exp_stone": 100000, "gems": 200, "shards": 35, "rune_id": "rune_lifesteal"},
+    {"id": "wb_m7", "damage": 1200000, "title": "Mốc 1,2M ST", "gold": 300000, "exp_stone": 150000, "gems": 260, "shards": 45, "rune_id": ""},
+    {"id": "wb_m8", "damage": 2200000, "title": "Mốc 2,2M ST", "gold": 450000, "exp_stone": 220000, "gems": 350, "shards": 60, "rune_id": "rune_shield"}
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "bonds": [
+    {
+      "id": "bond_starter_five",
+      "name": "Ngũ Linh Khởi Nguyên",
+      "description": "Đội tiên phong đồng hành cùng Linh Chủ từ ngày đầu mở cõi.",
+      "hero_ids": ["hero_thach_ve", "hero_am_dinh", "hero_hoa_cung", "hero_xich_phap", "hero_moc_linh"],
+      "tier1": {"hp_pct": 0.05, "atk_pct": 0.05, "def_pct": 0.0, "crit_bonus": 0.0},
+      "tier2": {"hp_pct": 0.05, "atk_pct": 0.05, "def_pct": 0.05, "crit_bonus": 0.02}
+    },
+    {
+      "id": "bond_fire_sovereigns",
+      "name": "Hỏa Diệm Chi Tôn",
+      "description": "Tứ đại hỏa linh thống trị liệt diễm phương Nam.",
+      "hero_ids": ["hero_viem_long", "hero_fire_05", "hero_fire_07", "hero_fire_11"],
+      "tier1": {"hp_pct": 0.04, "atk_pct": 0.06, "def_pct": 0.0, "crit_bonus": 0.02},
+      "tier2": {"hp_pct": 0.04, "atk_pct": 0.06, "def_pct": 0.0, "crit_bonus": 0.03}
+    },
+    {
+      "id": "bond_crimson_vanguard",
+      "name": "Xích Diễm Tiền Tuyến",
+      "description": "Tinh nhuệ Hỏa Tộc xung phong phá trận.",
+      "hero_ids": ["hero_fire_04", "hero_fire_06", "hero_fire_08", "hero_fire_09", "hero_fire_10"],
+      "tier1": {"hp_pct": 0.05, "atk_pct": 0.04, "def_pct": 0.04, "crit_bonus": 0.0},
+      "tier2": {"hp_pct": 0.04, "atk_pct": 0.05, "def_pct": 0.04, "crit_bonus": 0.02}
+    },
+    {
+      "id": "bond_glacial_sanctum",
+      "name": "Băng Tuyết Thánh Điện",
+      "description": "Hàn tinh và sương kiếm trấn giữ Thủy Điện Cổ Đại.",
+      "hero_ids": ["hero_thien_bang", "hero_water_05", "hero_linh_nguyet"],
+      "tier1": {"hp_pct": 0.05, "atk_pct": 0.05, "def_pct": 0.0, "crit_bonus": 0.02},
+      "tier2": {"hp_pct": 0.05, "atk_pct": 0.06, "def_pct": 0.0, "crit_bonus": 0.03}
+    },
+    {
+      "id": "bond_abyssal_tide",
+      "name": "Thâm Hải Cuồng Triều",
+      "description": "Liên minh Thủy Tộc ẩn mình dưới vực sâu đại dương.",
+      "hero_ids": ["hero_water_03", "hero_water_04", "hero_water_06", "hero_water_07", "hero_water_08", "hero_water_09"],
+      "tier1": {"hp_pct": 0.06, "atk_pct": 0.03, "def_pct": 0.05, "crit_bonus": 0.0},
+      "tier2": {"hp_pct": 0.06, "atk_pct": 0.04, "def_pct": 0.05, "crit_bonus": 0.0}
+    },
+    {
+      "id": "bond_azure_tempest",
+      "name": "Thanh Phong Bão Ảnh",
+      "description": "Ba truyền thuyết Phong Tộc xuất quỷ nhập thần.",
+      "hero_ids": ["hero_anh_vu", "hero_wind_09", "hero_wind_10"],
+      "tier1": {"hp_pct": 0.04, "atk_pct": 0.06, "def_pct": 0.0, "crit_bonus": 0.02},
+      "tier2": {"hp_pct": 0.04, "atk_pct": 0.06, "def_pct": 0.0, "crit_bonus": 0.03}
+    },
+    {
+      "id": "bond_emerald_canopy",
+      "name": "Cổ Mộc Rừng Thẳm",
+      "description": "Các hiền giả và xạ thủ bảo hộ Thung Lũng Không Minh.",
+      "hero_ids": ["hero_lien_tiem", "hero_wind_04", "hero_wind_05", "hero_wind_06", "hero_wind_07", "hero_wind_08"],
+      "tier1": {"hp_pct": 0.05, "atk_pct": 0.04, "def_pct": 0.04, "crit_bonus": 0.0},
+      "tier2": {"hp_pct": 0.05, "atk_pct": 0.05, "def_pct": 0.04, "crit_bonus": 0.02}
+    },
+    {
+      "id": "bond_obsidian_throne",
+      "name": "Hắc Nham U Minh",
+      "description": "Tam đại Địa Tộc khống chế linh hồn và trọng lực.",
+      "hero_ids": ["hero_earth_08", "hero_earth_10", "hero_earth_11"],
+      "tier1": {"hp_pct": 0.04, "atk_pct": 0.06, "def_pct": 0.04, "crit_bonus": 0.02},
+      "tier2": {"hp_pct": 0.04, "atk_pct": 0.06, "def_pct": 0.05, "crit_bonus": 0.03}
+    },
+    {
+      "id": "bond_stone_bastion",
+      "name": "Huyền Thạch Vững Chắc",
+      "description": "Phòng tuyến kiên cố của các linh sư và xạ thủ Địa Tộc.",
+      "hero_ids": ["hero_earth_03", "hero_earth_04", "hero_earth_05", "hero_earth_06", "hero_earth_07", "hero_earth_09"],
+      "tier1": {"hp_pct": 0.06, "atk_pct": 0.03, "def_pct": 0.06, "crit_bonus": 0.0},
+      "tier2": {"hp_pct": 0.06, "atk_pct": 0.04, "def_pct": 0.06, "crit_bonus": 0.0}
+    },
+    {
+      "id": "bond_celestial_lords",
+      "name": "Tứ Tượng Linh Chủ",
+      "description": "Bốn thủ lĩnh tối cao của Hỏa – Thủy – Phong – Địa quy tụ.",
+      "hero_ids": ["hero_viem_long", "hero_thien_bang", "hero_anh_vu", "hero_earth_11"],
+      "tier1": {"hp_pct": 0.06, "atk_pct": 0.06, "def_pct": 0.06, "crit_bonus": 0.02},
+      "tier2": {"hp_pct": 0.06, "atk_pct": 0.08, "def_pct": 0.06, "crit_bonus": 0.03}
+    }
+  ]
+}

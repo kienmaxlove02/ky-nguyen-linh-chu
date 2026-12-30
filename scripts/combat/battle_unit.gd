@@ -15,7 +15,9 @@ var hero_class: GameEnums.HeroClass = GameEnums.HeroClass.WARRIOR
 var rarity: GameEnums.Rarity = GameEnums.Rarity.R
 var level: int = 1
 var star: int = 1
+var skill_level: int = 1
 var is_boss: bool = false
+var immortal: bool = false
 
 var max_hp: int = 1
 var hp: int = 1
@@ -173,6 +175,14 @@ func take_damage(amount: int) -> Dictionary:
 			_remove_status(GameEnums.StatusType.SHIELD)
 
 	var hp_lost: int = mini(hp, dmg)
+	if immortal:
+		hp_lost = dmg
+		hp = maxi(1, max_hp - (dmg % maxi(1, max_hp / 5)))
+		return {
+			"shield_absorbed": absorbed,
+			"hp_lost": hp_lost,
+			"killed": false,
+		}
 	hp -= hp_lost
 	var killed: bool = hp <= 0
 	if killed:

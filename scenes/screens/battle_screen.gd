@@ -393,7 +393,10 @@ func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_u
 	_log_lines.clear()
 	log_label.text = "Đang vào trận..."
 	title_label.text = header_text
-	round_label.text = "Hiệp 1 / %d" % BattleEngine.MAX_ROUNDS
+	var max_r_override: int = int(_custom_config.get("max_rounds", 0)) if not _is_campaign else 0
+	var is_wb: bool = bool(_custom_config.get("world_boss_mode", false)) if not _is_campaign else false
+	var eff_max_r: int = max_r_override if max_r_override > 0 else BattleEngine.MAX_ROUNDS
+	round_label.text = "Hiệp 1 / %d" % eff_max_r
 	center_banner.visible = true
 	center_banner.modulate.a = 1.0
 	center_banner.scale = Vector2.ONE
@@ -410,10 +413,11 @@ func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_u
 	summoner_bar.value = 0.0
 	summoner_label.text = "Linh Chủ: 0/100"
 	var aura: Dictionary = GameState.get_formation_aura()
-	aura_badge_label.text = "Cộng hưởng: %s" % str(aura["name"])
+	var mod_badge: String = str(_custom_config.get("modifier_badge", "")) if not _is_campaign else ""
+	aura_badge_label.text = mod_badge if not mod_badge.is_empty() else ("Cộng hưởng: %s" % str(aura["name"]))
 
 	var engine: BattleEngine = BattleEngine.new()
-	_battle_result = engine.run_battle(player_units, enemy_units)
+	_battle_result = engine.run_battle(player_units, enemy_units, 0, max_r_override, is_wb)
 	_battle_seq += 1
 	_current_battle_id = "%s_%d_%d" % ["camp" if _is_campaign else "custom", GameState.get_trusted_now_unix(), _battle_seq]
 	_outcome_committed = false
@@ -452,7 +456,10 @@ func _commit_battle_outcome_immediately() -> void:
 			_committed_reward_text = _build_defeat_diagnosis()
 			_committed_can_next = false
 	else:
-		if won and _custom_config.has("on_victory"):
+		if bool(_custom_config.get("world_boss_mode", false)) and _custom_config.has("on_world_boss_done"):
+			var wb_cb: Callable = _custom_config["on_world_boss_done"]
+			_committed_reward_text = str(wb_cb.call(int(_battle_result.get("total_player_damage", 0))))
+		elif won and _custom_config.has("on_victory"):
 			var cb: Callable = _custom_config["on_victory"]
 			_committed_reward_text = str(cb.call())
 		elif not won and _custom_config.has("on_defeat"):

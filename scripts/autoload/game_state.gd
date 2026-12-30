@@ -22,8 +22,26 @@ const GACHA_CONFIG_DATA_PATH: String = "res://data/gacha_config.json"
 const TOWER_DATA_PATH: String = "res://data/tower_floors.json"
 const QUESTS_DATA_PATH: String = "res://data/quests.json"
 const RUNES_DATA_PATH: String = "res://data/runes.json"
+const BONDS_DATA_PATH: String = "res://data/bonds.json"
+const WORLD_BOSS_DATA_PATH: String = "res://data/world_boss.json"
+const WEEKLY_TRIALS_DATA_PATH: String = "res://data/weekly_trials.json"
 const FORMATION_SIZE: int = 5
 const MAX_EQUIPMENTS: int = 120
+
+const FEATURE_UNLOCK_STAGES: Dictionary = {
+	"summon": 2,
+	"inventory": 2,
+	"enhance": 2,
+	"quests": 4,
+	"auto_advance": 4,
+	"tower": 6,
+	"fusion": 6,
+	"arena": 8,
+	"skill_upgrade": 8,
+	"bonds": 8,
+	"world_boss": 10,
+	"weekly_trial": 15,
+}
 
 # Master data loaded from JSON
 var skill_defs: Dictionary = {} # String -> SkillDefinition
@@ -42,6 +60,9 @@ var gacha_config: Dictionary = {}
 var tower_floors: Dictionary = {} # floor: int -> Dictionary
 var daily_quests: Array[Dictionary] = []
 var daily_milestones: Array[Dictionary] = []
+var bond_defs: Array[Dictionary] = []
+var world_boss_config: Dictionary = {}
+var weekly_trials_config: Dictionary = {}
 var _portrait_cache: Dictionary = {} # hero_id -> Texture2D or null
 var _tex_cache: Dictionary = {}      # path -> Texture2D or null
 
@@ -84,6 +105,21 @@ var daily_milestone_claimed: Array[int] = []
 var redeemed_codes: Array[String] = []
 var saved_formations: Array[Dictionary] = [] # 3 đội mẫu: [{"name", "preset", "slots"}]
 var summon_history: Array[Dictionary] = []   # Lịch sử 30 lượt triệu hồi gần nhất
+var auto_advance_enabled: bool = false
+var world_boss_date: String = ""
+var world_boss_attempts: int = 0
+var world_boss_daily_best: int = 0
+var world_boss_all_time_best: int = 0
+var world_boss_claimed_milestones: Array[String] = []
+var weekly_trial_week_id: String = ""
+var weekly_trial_cleared_stage: int = 0
+var weekly_trial_claimed_stages: Array[int] = []
+var arena_season_wins: int = 0
+var arena_season_claimed_milestones: Array[int] = []
+var tutorial_step: int = 0
+var tutorial_done: bool = false
+var tutorial_claimed_steps: Array[int] = []
+var pending_offline_report: Dictionary = {} # Không lưu save, hiện 1 lần khi vào Sảnh sau offline
 var next_equipment_seq: int = 1
 var _settled_battle_ids: Dictionary = {} # battle_id -> true (chống nhận kết quả trận 2 lần)
 
@@ -109,6 +145,9 @@ func load_master_data() -> void:
 	daily_milestones.clear()
 	rune_defs.clear()
 	rune_order.clear()
+	bond_defs.clear()
+	world_boss_config.clear()
+	weekly_trials_config.clear()
 
 	var skills_json: Dictionary = _read_json_dict(SKILLS_DATA_PATH)
 	var skills_list: Variant = skills_json.get("skills", [])
@@ -208,6 +247,16 @@ func load_master_data() -> void:
 					rune_defs[rid] = (raw_rn as Dictionary).duplicate(true)
 					rune_order.append(rid)
 
+	var bonds_json: Dictionary = _read_json_dict(BONDS_DATA_PATH)
+	var b_list: Variant = bonds_json.get("bonds", [])
+	if b_list is Array:
+		for raw_b: Variant in b_list:
+			if raw_b is Dictionary:
+				bond_defs.append((raw_b as Dictionary).duplicate(true))
+
+	world_boss_config = _read_json_dict(WORLD_BOSS_DATA_PATH)
+	weekly_trials_config = _read_json_dict(WEEKLY_TRIALS_DATA_PATH)
+
 
 func _read_json_dict(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -265,6 +314,21 @@ func init_new_game() -> void:
 	daily_quest_claimed.clear()
 	daily_milestone_claimed.clear()
 	redeemed_codes.clear()
+	auto_advance_enabled = false
+	world_boss_date = today_str
+	world_boss_attempts = 0
+	world_boss_daily_best = 0
+	world_boss_all_time_best = 0
+	world_boss_claimed_milestones.clear()
+	weekly_trial_week_id = ArenaSystem.compute_season_id_from_date(today_str)
+	weekly_trial_cleared_stage = 0
+	weekly_trial_claimed_stages.clear()
+	arena_season_wins = 0
+	arena_season_claimed_milestones.clear()
+	tutorial_step = 0
+	tutorial_done = false
+	tutorial_claimed_steps.clear()
+	pending_offline_report.clear()
 	next_equipment_seq = 1
 	_settled_battle_ids.clear()
 
@@ -614,7 +678,64 @@ func get_hero_stats(hero_id: String) -> StatCalculator.HeroStats:
 		return StatCalculator.compute_preview_stats(def)
 	var eq_items: Array[EquipmentInstance] = get_hero_equipped_items(hero_id)
 	var r_def: Dictionary = rune_defs.get(inst.rune_id, {}) as Dictionary
-	return StatCalculator.compute_stats(def, inst, eq_items, equip_defs, r_def)
+	var b_bonus: Dictionary = compute_active_bond_bonuses()
+	return StatCalculator.compute_stats(def, inst, eq_items, equip_defs, r_def, b_bonus)
+
+
+func compute_active_bond_bonuses() -> Dictionary:
+	var total: Dictionary = {
+		"hp_pct": 0.0,
+		"atk_pct": 0.0,
+		"def_pct": 0.0,
+		"crit_bonus": 0.0,
+		"active_count": 0,
+		"tier2_count": 0,
+	}
+	for bdef: Dictionary in bond_defs:
+		var raw_ids: Variant = bdef.get("hero_ids", [])
+		if not (raw_ids is Array) or (raw_ids as Array).is_empty():
+			continue
+		var all_owned: bool = true
+		var all_3star: bool = true
+		for raw_id: Variant in (raw_ids as Array):
+			var inst: HeroInstance = get_hero_instance(str(raw_id))
+			if inst == null:
+				all_owned = false
+				all_3star = false
+				break
+			if inst.star < 3:
+				all_3star = false
+		if all_owned:
+			total["active_count"] = int(total["active_count"]) + 1
+			var t1: Dictionary = bdef.get("tier1", {}) as Dictionary
+			total["hp_pct"] = float(total["hp_pct"]) + float(t1.get("hp_pct", 0.0))
+			total["atk_pct"] = float(total["atk_pct"]) + float(t1.get("atk_pct", 0.0))
+			total["def_pct"] = float(total["def_pct"]) + float(t1.get("def_pct", 0.0))
+			total["crit_bonus"] = float(total["crit_bonus"]) + float(t1.get("crit_bonus", 0.0))
+		if all_3star:
+			total["tier2_count"] = int(total["tier2_count"]) + 1
+			var t2: Dictionary = bdef.get("tier2", {}) as Dictionary
+			total["hp_pct"] = float(total["hp_pct"]) + float(t2.get("hp_pct", 0.0))
+			total["atk_pct"] = float(total["atk_pct"]) + float(t2.get("atk_pct", 0.0))
+			total["def_pct"] = float(total["def_pct"]) + float(t2.get("def_pct", 0.0))
+			total["crit_bonus"] = float(total["crit_bonus"]) + float(t2.get("crit_bonus", 0.0))
+	return total
+
+
+func get_feature_unlock_stage(feature_key: String) -> int:
+	return int(FEATURE_UNLOCK_STAGES.get(feature_key, 0))
+
+
+func is_feature_unlocked(feature_key: String) -> bool:
+	var req: int = get_feature_unlock_stage(feature_key)
+	return req <= 0 or highest_stage_id >= req
+
+
+func get_feature_lock_hint(feature_key: String) -> String:
+	var req: int = get_feature_unlock_stage(feature_key)
+	var st_def: StageDefinition = get_stage_definition(req)
+	var code_txt: String = st_def.code if st_def != null else str(req)
+	return "Vượt Ải %s (Ải %d) để mở khóa!" % [code_txt, req]
 
 
 func set_hero_rune(hero_id: String, rune_id: String) -> bool:
@@ -893,6 +1014,20 @@ func to_save_dict() -> Dictionary:
 		"redeemed_codes": redeemed_codes.duplicate(),
 		"saved_formations": saved_formations.duplicate(true),
 		"summon_history": summon_history.duplicate(true),
+		"auto_advance_enabled": auto_advance_enabled,
+		"world_boss_date": world_boss_date,
+		"world_boss_attempts": world_boss_attempts,
+		"world_boss_daily_best": world_boss_daily_best,
+		"world_boss_all_time_best": world_boss_all_time_best,
+		"world_boss_claimed_milestones": world_boss_claimed_milestones.duplicate(),
+		"weekly_trial_week_id": weekly_trial_week_id,
+		"weekly_trial_cleared_stage": weekly_trial_cleared_stage,
+		"weekly_trial_claimed_stages": weekly_trial_claimed_stages.duplicate(),
+		"arena_season_wins": arena_season_wins,
+		"arena_season_claimed_milestones": arena_season_claimed_milestones.duplicate(),
+		"tutorial_step": tutorial_step,
+		"tutorial_done": tutorial_done,
+		"tutorial_claimed_steps": tutorial_claimed_steps.duplicate(),
 		"next_equipment_seq": next_equipment_seq,
 	}
 
@@ -1037,6 +1172,48 @@ func load_from_save_dict(data: Dictionary) -> void:
 		for raw_hi: Variant in s_hist:
 			if raw_hi is Dictionary and summon_history.size() < 30:
 				summon_history.append((raw_hi as Dictionary).duplicate(true))
+
+	auto_advance_enabled = bool(data.get("auto_advance_enabled", false))
+	world_boss_date = str(data.get("world_boss_date", max_seen_date))
+	world_boss_attempts = maxi(0, int(data.get("world_boss_attempts", 0)))
+	world_boss_daily_best = maxi(0, int(data.get("world_boss_daily_best", 0)))
+	world_boss_all_time_best = maxi(world_boss_daily_best, int(data.get("world_boss_all_time_best", 0)))
+	world_boss_claimed_milestones.clear()
+	var wb_cl: Variant = data.get("world_boss_claimed_milestones", [])
+	if wb_cl is Array:
+		for wm: Variant in wb_cl:
+			var wms: String = str(wm)
+			if not wms.is_empty() and not world_boss_claimed_milestones.has(wms):
+				world_boss_claimed_milestones.append(wms)
+
+	weekly_trial_week_id = str(data.get("weekly_trial_week_id", ArenaSystem.compute_season_id_from_date(max_seen_date)))
+	weekly_trial_cleared_stage = maxi(0, int(data.get("weekly_trial_cleared_stage", 0)))
+	weekly_trial_claimed_stages.clear()
+	var wt_cl: Variant = data.get("weekly_trial_claimed_stages", [])
+	if wt_cl is Array:
+		for ws: Variant in wt_cl:
+			var wsi: int = int(ws)
+			if wsi > 0 and not weekly_trial_claimed_stages.has(wsi):
+				weekly_trial_claimed_stages.append(wsi)
+
+	arena_season_wins = maxi(0, int(data.get("arena_season_wins", 0)))
+	arena_season_claimed_milestones.clear()
+	var ar_cl: Variant = data.get("arena_season_claimed_milestones", [])
+	if ar_cl is Array:
+		for am: Variant in ar_cl:
+			var ami: int = int(am)
+			if ami > 0 and not arena_season_claimed_milestones.has(ami):
+				arena_season_claimed_milestones.append(ami)
+
+	tutorial_step = maxi(0, int(data.get("tutorial_step", 0)))
+	tutorial_done = bool(data.get("tutorial_done", highest_stage_id >= 3))
+	tutorial_claimed_steps.clear()
+	var tut_cl: Variant = data.get("tutorial_claimed_steps", [])
+	if tut_cl is Array:
+		for ts: Variant in tut_cl:
+			var tsi: int = int(ts)
+			if not tutorial_claimed_steps.has(tsi):
+				tutorial_claimed_steps.append(tsi)
 
 	next_equipment_seq = maxi(maxi(1, max_eq_seq + 1), int(data.get("next_equipment_seq", 1)))
 	_settled_battle_ids.clear()

@@ -8,6 +8,8 @@ const INVENTORY_SCREEN_SCENE: PackedScene = preload("res://scenes/screens/invent
 const QUEST_SCREEN_SCENE: PackedScene = preload("res://scenes/screens/quest_screen.tscn")
 const TOWER_SCREEN_SCENE: PackedScene = preload("res://scenes/modes/tower_screen.tscn")
 const ARENA_SCREEN_SCENE: PackedScene = preload("res://scenes/modes/arena_screen.tscn")
+const WORLD_BOSS_SCREEN_SCENE: PackedScene = preload("res://scenes/modes/world_boss_screen.tscn")
+const WEEKLY_TRIAL_SCREEN_SCENE: PackedScene = preload("res://scenes/modes/weekly_trial_screen.tscn")
 const BATTLE_SCREEN_SCENE: PackedScene = preload("res://scenes/screens/battle_screen.tscn")
 const GIFT_CODE_POPUP_SCENE: PackedScene = preload("res://scenes/components/gift_code_popup.tscn")
 
@@ -472,6 +474,10 @@ func _close_active_tab_popup() -> bool:
 	if _current_screen == null or not is_instance_valid(_current_screen):
 		return false
 	# HomeScreen popups
+	var offline_p: Control = _current_screen.get_node_or_null("OfflineReportOverlay") as Control
+	if offline_p != null and offline_p.visible:
+		offline_p.visible = false
+		return true
 	var idle_p: Control = _current_screen.get_node_or_null("IdleRewardPopup") as Control
 	if idle_p != null and idle_p.visible:
 		idle_p.visible = false
@@ -480,9 +486,13 @@ func _close_active_tab_popup() -> bool:
 	if gift_p != null and gift_p.visible:
 		gift_p.visible = false
 		return true
-	# HeroListScreen popups (RunePicker / EquipPicker trước rồi HeroDetailPopup)
+	# HeroListScreen popups (Bonds / RunePicker / EquipPicker trước rồi HeroDetailPopup)
 	var detail_p: Control = _current_screen.get_node_or_null("HeroDetailPopup") as Control
 	if detail_p != null and detail_p.visible:
+		var bonds_p: Control = detail_p.get_node_or_null("BondsPopup") as Control
+		if bonds_p != null and bonds_p.visible:
+			bonds_p.visible = false
+			return true
 		var rune_p: Control = detail_p.get_node_or_null("RunePickerOverlay") as Control
 		if rune_p != null and rune_p.visible:
 			rune_p.visible = false
@@ -718,13 +728,13 @@ func _refresh_top_bar_meta() -> void:
 		_show_power_delta_toast(cur_power - _last_known_power)
 	_last_known_power = cur_power
 
-	var can_pull_any: bool = GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost()
+	var can_pull_any: bool = GameState.is_feature_unlocked("summon") and (GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost())
 	btn_summon.text = "Triệu Hồi"
 	btn_quest.text = "Nhiệm Vụ"
 	UiThemeHelper.set_red_dot(btn_heroes, GameState.has_any_hero_actionable_upgrade(), 16.0, -4.0, 3.0)
-	UiThemeHelper.set_red_dot(btn_inventory, GameState.has_unseen_inventory or GameState.has_better_unequipped_gear(), 16.0, -4.0, 3.0)
+	UiThemeHelper.set_red_dot(btn_inventory, GameState.is_feature_unlocked("inventory") and (GameState.has_unseen_inventory or GameState.has_better_unequipped_gear()), 16.0, -4.0, 3.0)
 	UiThemeHelper.set_red_dot(btn_summon, can_pull_any, 16.0, -4.0, 3.0)
-	UiThemeHelper.set_red_dot(btn_quest, QuestSystem.has_claimable_anything(), 16.0, -4.0, 3.0)
+	UiThemeHelper.set_red_dot(btn_quest, GameState.is_feature_unlocked("quests") and QuestSystem.has_claimable_anything(), 16.0, -4.0, 3.0)
 	var first_rech_ready: bool = OS.is_debug_build() and not GameState.redeemed_codes.has("SHOP_ONCE_FIRST_RECHARGE")
 	UiThemeHelper.set_red_dot(shop_btn, first_rech_ready, 14.0, -3.0, 3.0)
 
@@ -765,6 +775,17 @@ func _show_power_delta_toast(delta: int) -> void:
 
 
 func switch_tab(tab_name: String) -> void:
+	# Kiểm tra mở khóa theo ải cho các tab nâng cao
+	var tab_lock_map: Dictionary = {
+		"summon": "summon",
+		"inventory": "inventory",
+		"quest": "quests",
+	}
+	if tab_lock_map.has(tab_name):
+		var fkey: String = str(tab_lock_map[tab_name])
+		if not GameState.is_feature_unlocked(fkey):
+			UiKit.show_toast(self, GameState.get_feature_lock_hint(fkey), UiThemeHelper.COL_GOLD_BORDER)
+			return
 	if _current_tab == tab_name and _current_screen != null:
 		return
 	var prev_idx: int = TAB_ORDER.find(_current_tab)
@@ -788,6 +809,9 @@ func switch_tab(tab_name: String) -> void:
 			next_screen.connect("tower_requested", open_tower_mode)
 			next_screen.connect("arena_requested", open_arena_mode)
 			next_screen.connect("summon_requested", func() -> void: switch_tab("summon"))
+			next_screen.connect("world_boss_requested", open_world_boss_mode)
+			next_screen.connect("weekly_trial_requested", open_weekly_trial_mode)
+			next_screen.connect("tutorial_action_requested", _on_tutorial_action)
 			next_screen.connect("settings_requested", open_settings_popup)
 		"heroes":
 			next_screen = HERO_LIST_SCREEN_SCENE.instantiate() as Control
@@ -871,6 +895,9 @@ func _sync_layout_visibility() -> void:
 func open_tower_mode() -> void:
 	if _mode_screen != null or _battle_screen != null:
 		return
+	if not GameState.is_feature_unlocked("tower"):
+		UiKit.show_toast(self, GameState.get_feature_lock_hint("tower"), UiThemeHelper.COL_GOLD_BORDER)
+		return
 	var tower: Control = TOWER_SCREEN_SCENE.instantiate() as Control
 	add_child(tower)
 	_mode_screen = tower
@@ -886,6 +913,9 @@ func open_tower_mode() -> void:
 func open_arena_mode() -> void:
 	if _mode_screen != null or _battle_screen != null:
 		return
+	if not GameState.is_feature_unlocked("arena"):
+		UiKit.show_toast(self, GameState.get_feature_lock_hint("arena"), UiThemeHelper.COL_GOLD_BORDER)
+		return
 	var arena: Control = ARENA_SCREEN_SCENE.instantiate() as Control
 	add_child(arena)
 	_mode_screen = arena
@@ -894,6 +924,62 @@ func open_arena_mode() -> void:
 	_fade_in_control(arena, 0.16)
 	arena.connect("arena_closed", _close_mode_screen)
 	arena.connect("arena_battle_requested", open_arena_prebattle)
+
+
+# === CHẾ ĐỘ TRÙM THẾ GIỚI OFFLINE ===
+
+func open_world_boss_mode() -> void:
+	if _mode_screen != null or _battle_screen != null:
+		return
+	if not GameState.is_feature_unlocked("world_boss"):
+		UiKit.show_toast(self, GameState.get_feature_lock_hint("world_boss"), UiThemeHelper.COL_GOLD_BORDER)
+		return
+	var wb: Control = WORLD_BOSS_SCREEN_SCENE.instantiate() as Control
+	add_child(wb)
+	_mode_screen = wb
+	_apply_safe_insets_to(wb)
+	_sync_layout_visibility()
+	_fade_in_control(wb, 0.16)
+	wb.connect("world_boss_closed", _close_mode_screen)
+	wb.connect("world_boss_battle_requested", open_world_boss_prebattle)
+
+
+# === CHẾ ĐỘ THỬ THÁCH TUẦN ===
+
+func open_weekly_trial_mode() -> void:
+	if _mode_screen != null or _battle_screen != null:
+		return
+	if not GameState.is_feature_unlocked("weekly_trial"):
+		UiKit.show_toast(self, GameState.get_feature_lock_hint("weekly_trial"), UiThemeHelper.COL_GOLD_BORDER)
+		return
+	var wt: Control = WEEKLY_TRIAL_SCREEN_SCENE.instantiate() as Control
+	add_child(wt)
+	_mode_screen = wt
+	_apply_safe_insets_to(wt)
+	_sync_layout_visibility()
+	_fade_in_control(wt, 0.16)
+	wt.connect("weekly_trial_closed", _close_mode_screen)
+	wt.connect("weekly_trial_battle_requested", open_weekly_trial_prebattle)
+
+
+func _on_tutorial_action(target: String) -> void:
+	match target:
+		"campaign":
+			open_campaign_prebattle(GameState.get_next_campaign_stage_id())
+		"heroes":
+			switch_tab("heroes")
+		"summon":
+			if GameState.is_feature_unlocked("summon"):
+				switch_tab("summon")
+			else:
+				open_campaign_prebattle(GameState.get_next_campaign_stage_id())
+		"inventory":
+			if GameState.is_feature_unlocked("inventory"):
+				switch_tab("inventory")
+			else:
+				open_campaign_prebattle(GameState.get_next_campaign_stage_id())
+		_:
+			switch_tab("home")
 
 
 func _close_mode_screen() -> void:
@@ -952,6 +1038,43 @@ func open_arena_prebattle(opponent: Dictionary) -> void:
 	)
 
 
+func open_world_boss_prebattle() -> void:
+	if _prebattle_screen != null or _battle_screen != null:
+		return
+	var chk: Dictionary = WorldBossSystem.can_challenge()
+	if not bool(chk["ok"]):
+		UiKit.show_toast(self, str(chk["reason"]), UiThemeHelper.COL_GOLD_BORDER)
+		return
+	_pending_mode = "world_boss"
+	var boss: Dictionary = WorldBossSystem.get_today_boss()
+	var enemy_units: Array[BattleUnit] = WorldBossSystem.build_boss_units()
+	_show_prebattle(
+		"Trùm Thế Giới • %s" % str(boss.get("name", "Boss")),
+		0,
+		"Đua sát thương %d hiệp" % WorldBossSystem.get_max_rounds(),
+		enemy_units
+	)
+
+
+func open_weekly_trial_prebattle(stage_num: int) -> void:
+	if _prebattle_screen != null or _battle_screen != null:
+		return
+	var chk: Dictionary = WeeklyTrialSystem.can_challenge_stage(stage_num)
+	if not bool(chk["ok"]):
+		UiKit.show_toast(self, str(chk["reason"]), UiThemeHelper.COL_GOLD_BORDER)
+		return
+	_pending_mode = "weekly_trial"
+	_pending_stage_or_floor = stage_num
+	var st: Dictionary = WeeklyTrialSystem.get_stage_data(stage_num)
+	var enemy_units: Array[BattleUnit] = WeeklyTrialSystem.build_enemy_units(stage_num)
+	_show_prebattle(
+		"Thử Thách Tuần • %s" % str(st.get("name", "Ải %d" % stage_num)),
+		_calc_units_power(enemy_units),
+		str(WeeklyTrialSystem.get_current_theme().get("name", "Luật Tuần")),
+		enemy_units
+	)
+
+
 func _show_prebattle(title_txt: String, enemy_power: int, enemy_hint: String, enemy_units: Array[BattleUnit]) -> void:
 	var pre: Control = FORMATION_SCREEN_SCENE.instantiate() as Control
 	add_child(pre)
@@ -990,6 +1113,10 @@ func _launch_pending_battle() -> void:
 			_start_tower_battle(_pending_stage_or_floor)
 		"arena":
 			_start_arena_battle(_pending_arena_opponent)
+		"world_boss":
+			_start_world_boss_battle()
+		"weekly_trial":
+			_start_weekly_trial_battle(_pending_stage_or_floor)
 	_sync_layout_visibility()
 
 
@@ -1091,6 +1218,91 @@ func _restart_arena_battle(opponent: Dictionary) -> void:
 		_battle_screen.queue_free()
 		_battle_screen = null
 	_start_arena_battle(opponent)
+
+
+func _start_world_boss_battle() -> void:
+	if _battle_screen != null:
+		return
+	var chk: Dictionary = WorldBossSystem.can_challenge()
+	if not bool(chk["ok"]):
+		_sync_layout_visibility()
+		return
+	var battle: Control = BATTLE_SCREEN_SCENE.instantiate() as Control
+	add_child(battle)
+	_battle_screen = battle
+	_apply_safe_insets_to(battle)
+	_sync_layout_visibility()
+	AudioManager.play_bgm("bgm_battle", 0.35)
+	battle.connect("battle_closed", _on_battle_closed)
+	battle.connect("battle_shortcut_requested", _on_battle_shortcut)
+
+	var boss: Dictionary = WorldBossSystem.get_today_boss()
+	var config: Dictionary = {
+		"title": "Trùm Thế Giới • %s" % str(boss.get("name", "Boss")),
+		"player_units": BattleEngine.build_player_units_from_state(),
+		"enemy_units": WorldBossSystem.build_boss_units(),
+		"max_rounds": WorldBossSystem.get_max_rounds(),
+		"world_boss_mode": true,
+		"modifier_badge": "Trùm Thế Giới: Đua tổng sát thương (%d hiệp)" % WorldBossSystem.get_max_rounds(),
+		"can_next": false,
+		"can_retry_check": func() -> bool:
+			return WorldBossSystem.get_remaining_attempts() > 0,
+		"on_world_boss_done": func(total_dmg: int) -> String:
+			return WorldBossSystem.record_boss_result(total_dmg),
+		"on_retry": func() -> void:
+			if _battle_screen != null:
+				_battle_screen.get_parent().remove_child(_battle_screen)
+				_battle_screen.queue_free()
+				_battle_screen = null
+			_start_world_boss_battle(),
+	}
+	battle.call("start_custom_battle", config)
+
+
+func _start_weekly_trial_battle(stage_num: int) -> void:
+	if _battle_screen != null:
+		return
+	var chk: Dictionary = WeeklyTrialSystem.can_challenge_stage(stage_num)
+	if not bool(chk["ok"]):
+		_sync_layout_visibility()
+		return
+	var battle: Control = BATTLE_SCREEN_SCENE.instantiate() as Control
+	add_child(battle)
+	_battle_screen = battle
+	_apply_safe_insets_to(battle)
+	_sync_layout_visibility()
+	AudioManager.play_bgm("bgm_battle", 0.35)
+	battle.connect("battle_closed", _on_battle_closed)
+	battle.connect("battle_shortcut_requested", _on_battle_shortcut)
+
+	var s_copy: int = stage_num
+	var theme: Dictionary = WeeklyTrialSystem.get_current_theme()
+	var st: Dictionary = WeeklyTrialSystem.get_stage_data(s_copy)
+	var total_w: int = WeeklyTrialSystem.get_stages().size()
+	var config: Dictionary = {
+		"title": "Thử Thách Tuần • %s" % str(st.get("name", "Ải %d" % s_copy)),
+		"player_units": WeeklyTrialSystem.build_player_units_with_modifier(),
+		"enemy_units": WeeklyTrialSystem.build_enemy_units(s_copy),
+		"modifier_badge": "Luật Tuần: %s" % str(theme.get("name", "")),
+		"can_next": s_copy < total_w,
+		"on_victory": func() -> String:
+			return WeeklyTrialSystem.record_stage_victory(s_copy),
+		"on_defeat": func() -> String:
+			return "Chưa vượt được Ải Thử Thách %d. Hãy tận dụng Luật Tuần (%s)!" % [s_copy, str(theme.get("name", ""))],
+		"on_next": func() -> void:
+			if _battle_screen != null:
+				_battle_screen.get_parent().remove_child(_battle_screen)
+				_battle_screen.queue_free()
+				_battle_screen = null
+			_start_weekly_trial_battle(mini(total_w, s_copy + 1)),
+		"on_retry": func() -> void:
+			if _battle_screen != null:
+				_battle_screen.get_parent().remove_child(_battle_screen)
+				_battle_screen.queue_free()
+				_battle_screen = null
+			_start_weekly_trial_battle(s_copy),
+	}
+	battle.call("start_custom_battle", config)
 
 
 func _on_battle_closed() -> void:

@@ -1,11 +1,15 @@
 extends Node
 
 signal idle_claimed(reward_summary: Dictionary)
+signal auto_advance_progressed(result: Dictionary)
 
 const MAX_IDLE_SECONDS: int = 12 * 3600 # Tối đa 12 giờ
 const EQUIP_ROLL_INTERVAL_SEC: int = 1800 # Mỗi 30 phút 1 lượt cuộn rơi trang bị
+const OFFLINE_STAGE_STEP_SEC: int = 300 # Mỗi 5 phút offline mô phỏng tối đa 1 ải tự vượt
+const MAX_OFFLINE_AUTO_STAGES: int = 10
 
 var debug_time_offset_sec: int = 0
+var _offline_checked_this_session: bool = false
 
 
 func get_now_unix() -> int:
@@ -112,3 +116,103 @@ static func format_duration(total_seconds: int) -> String:
 	var minutes: int = int(floor(float(clamped % 3600) / 60.0))
 	var secs: int = clamped % 60
 	return "%02d:%02d:%02d" % [hours, minutes, secs]
+
+
+func set_auto_advance_enabled(enabled: bool) -> Dictionary:
+	if enabled and not GameState.is_feature_unlocked("auto_advance"):
+		return {"ok": false, "message": GameState.get_feature_lock_hint("auto_advance")}
+	GameState.auto_advance_enabled = enabled
+	GameState.campaign_progress_changed.emit()
+	SaveManager.save_game()
+	return {
+		"ok": true,
+		"message": "Đã BẬT Tự Đánh & Tự Vượt Ải!" if enabled else "Đã TẮT Tự Vượt Ải.",
+	}
+
+
+func try_auto_advance_once(save_now: bool = true) -> Dictionary:
+	if not GameState.auto_advance_enabled or not GameState.is_feature_unlocked("auto_advance"):
+		return {"advanced": false, "reason": "disabled"}
+	var total_stages: int = GameState.get_total_stages()
+	if GameState.highest_stage_id >= total_stages:
+		return {"advanced": false, "reason": "max_stage"}
+	var next_id: int = GameState.highest_stage_id + 1
+	var st_def: StageDefinition = GameState.get_stage_definition(next_id)
+	if st_def == null:
+		return {"advanced": false, "reason": "invalid_stage"}
+
+	var p_units: Array[BattleUnit] = BattleEngine.build_player_units_from_state()
+	var e_units: Array[BattleUnit] = BattleEngine.build_enemy_units_from_stage(st_def)
+	if p_units.is_empty() or e_units.is_empty():
+		return {"advanced": false, "reason": "empty_units"}
+
+	var engine: BattleEngine = BattleEngine.new()
+	var res: Dictionary = engine.run_battle(p_units, e_units, next_id * 7919 + GameState.get_formation_power())
+	if int(res.get("winner_team", 1)) != 0:
+		return {"advanced": false, "reason": "need_more_power", "target_stage": next_id, "stage_code": st_def.code}
+
+	var reward: Dictionary = GameState.record_campaign_victory(next_id)
+	if not save_now:
+		# record_campaign_victory đã tự save; giữ đồng nhất
+		pass
+	var out: Dictionary = {
+		"advanced": true,
+		"stage_id": next_id,
+		"stage_code": st_def.code,
+		"stage_name": st_def.name,
+		"gold": int(reward.get("gold", 0)),
+		"exp_stone": int(reward.get("exp_stone", 0)),
+		"gems": int(reward.get("gems", 0)),
+		"tickets": int(reward.get("tickets", 0)),
+	}
+	auto_advance_progressed.emit(out)
+	return out
+
+
+func process_offline_progress(force: bool = false) -> Dictionary:
+	if _offline_checked_this_session and not force:
+		return GameState.pending_offline_report
+	_offline_checked_this_session = true
+
+	var elapsed_sec: int = get_elapsed_seconds()
+	if elapsed_sec < OFFLINE_STAGE_STEP_SEC:
+		return {}
+
+	var start_stage: int = GameState.highest_stage_id
+	var stages_cleared: Array[String] = []
+	var bonus_gold: int = 0
+	var bonus_exp: int = 0
+	var bonus_gems: int = 0
+	var bonus_tickets: int = 0
+
+	if GameState.auto_advance_enabled and GameState.is_feature_unlocked("auto_advance"):
+		var max_steps: int = mini(MAX_OFFLINE_AUTO_STAGES, int(floor(float(elapsed_sec) / float(OFFLINE_STAGE_STEP_SEC))))
+		for _i: int in range(max_steps):
+			var step_res: Dictionary = try_auto_advance_once(false)
+			if not bool(step_res.get("advanced", false)):
+				break
+			stages_cleared.append(str(step_res.get("stage_code", "")))
+			bonus_gold += int(step_res.get("gold", 0))
+			bonus_exp += int(step_res.get("exp_stone", 0))
+			bonus_gems += int(step_res.get("gems", 0))
+			bonus_tickets += int(step_res.get("tickets", 0))
+
+	if stages_cleared.is_empty() and elapsed_sec < 1800:
+		return {}
+
+	var idle_prev: Dictionary = preview_rewards()
+	var report: Dictionary = {
+		"elapsed_sec": elapsed_sec,
+		"start_stage": start_stage,
+		"end_stage": GameState.highest_stage_id,
+		"stages_cleared": stages_cleared,
+		"bonus_gold": bonus_gold,
+		"bonus_exp": bonus_exp,
+		"bonus_gems": bonus_gems,
+		"bonus_tickets": bonus_tickets,
+		"idle_gold": int(idle_prev.get("gold", 0)),
+		"idle_exp": int(idle_prev.get("exp_stone", 0)),
+		"idle_equip_rolls": int(idle_prev.get("equip_rolls", 0)),
+	}
+	GameState.pending_offline_report = report
+	return report

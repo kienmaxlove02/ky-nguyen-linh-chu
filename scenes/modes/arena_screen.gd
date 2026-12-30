@@ -6,6 +6,7 @@ signal arena_battle_requested(opponent: Dictionary)
 var _opponents: Array[Dictionary] = []
 var _season_label: Label = null
 var _season_claim_btn: Button = null
+var _season_milestones_row: HBoxContainer = null
 var _season_feedback_label: Label = null
 var _countdown_label: Label = null
 var _attempt_bar: ProgressBar = null
@@ -111,6 +112,10 @@ func _setup_season_controls() -> void:
 	_season_claim_btn.pressed.connect(_on_claim_season_pressed)
 	rank_vb.add_child(_season_claim_btn)
 
+	_season_milestones_row = HBoxContainer.new()
+	_season_milestones_row.add_theme_constant_override("separation", 6)
+	rank_vb.add_child(_season_milestones_row)
+
 	_season_feedback_label = Label.new()
 	_season_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_season_feedback_label.add_theme_font_size_override("font_size", 16)
@@ -201,6 +206,41 @@ func _refresh_season_panel() -> void:
 		_season_claim_btn.disabled = true
 		UiThemeHelper.apply_bronze_button(_season_claim_btn)
 	UiThemeHelper.set_red_dot(_season_claim_btn, bool(sinfo["can_claim"]), 14.0, -4.0, 3.0)
+
+	if _season_milestones_row != null:
+		for c: Node in _season_milestones_row.get_children():
+			c.queue_free()
+		for m: Dictionary in ArenaSystem.get_season_win_milestones_status():
+			var tw: int = int(m["wins"])
+			var mb: Button = Button.new()
+			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mb.custom_minimum_size = Vector2(0.0, 48.0)
+			mb.add_theme_font_size_override("font_size", 14)
+			mb.clip_text = true
+			if bool(m["claimed"]):
+				mb.text = "%d Thắng (OK)" % tw
+				mb.disabled = true
+				UiThemeHelper.apply_bronze_button(mb)
+			elif bool(m["can_claim"]):
+				mb.text = "Nhận %dW" % tw
+				UiThemeHelper.apply_teal_cta(mb)
+				mb.pressed.connect(func() -> void: _on_claim_win_milestone(tw))
+			else:
+				mb.text = "%d/%d Thắng" % [mini(GameState.arena_season_wins, tw), tw]
+				mb.disabled = true
+				UiThemeHelper.apply_bronze_button(mb)
+			_season_milestones_row.add_child(mb)
+
+
+func _on_claim_win_milestone(target_wins: int) -> void:
+	var res: Dictionary = ArenaSystem.claim_season_win_milestone(target_wins)
+	if _season_feedback_label != null:
+		_season_feedback_label.text = str(res["message"])
+		_season_feedback_label.add_theme_color_override(
+			"font_color",
+			Color(0.46, 0.96, 0.64, 1.0) if bool(res["ok"]) else UiThemeHelper.COL_DANGER.lightened(0.25)
+		)
+	refresh_ui()
 
 
 func _build_opponent_card(opp: Dictionary) -> PanelContainer:

@@ -25,7 +25,8 @@ static func compute_stats(
 	hero_inst: HeroInstance,
 	equipped_items: Array[EquipmentInstance] = [],
 	equip_defs_map: Dictionary = {},
-	rune_def: Dictionary = {}
+	rune_def: Dictionary = {},
+	bond_bonuses: Dictionary = {}
 ) -> HeroStats:
 	var stats: HeroStats = HeroStats.new()
 	var lv_offset: int = maxi(0, hero_inst.level - 1)
@@ -44,12 +45,12 @@ static func compute_stats(
 	for item: EquipmentInstance in equipped_items:
 		if item == null:
 			continue
-		eq_hp += item.bonus_hp
-		eq_atk += item.bonus_atk
-		eq_def += item.bonus_def
-		eq_spd += item.bonus_spd
-		eq_crit += item.bonus_crit
-		eq_crit_dmg += item.bonus_crit_dmg
+		eq_hp += item.get_effective_hp()
+		eq_atk += item.get_effective_atk()
+		eq_def += item.get_effective_def()
+		eq_spd += item.get_effective_spd()
+		eq_crit += item.get_effective_crit()
+		eq_crit_dmg += item.get_effective_crit_dmg()
 		var item_def: EquipmentDefinition = equip_defs_map.get(item.template_id, null) as EquipmentDefinition
 		if item_def != null and not item_def.set_id.is_empty():
 			set_counts[item_def.set_id] = int(set_counts.get(item_def.set_id, 0)) + 1
@@ -86,15 +87,20 @@ static func compute_stats(
 	var rune_lifesteal: float = float(rune_def.get("lifesteal_pct", 0.0))
 	var rune_start_shield: float = float(rune_def.get("start_shield_pct", 0.0))
 
+	var bond_hp_pct: float = float(bond_bonuses.get("hp_pct", 0.0))
+	var bond_atk_pct: float = float(bond_bonuses.get("atk_pct", 0.0))
+	var bond_def_pct: float = float(bond_bonuses.get("def_pct", 0.0))
+	var bond_crit: float = float(bond_bonuses.get("crit_bonus", 0.0))
+
 	var raw_hp: float = float(hero_def.base_hp + hero_def.hp_growth * lv_offset) * s_mult
 	var raw_atk: float = float(hero_def.base_atk + hero_def.atk_growth * lv_offset) * s_mult
 	var raw_def: float = float(hero_def.base_def + hero_def.def_growth * lv_offset) * s_mult
 
-	stats.max_hp = int(floor((raw_hp + float(eq_hp)) * (1.0 + hero_def.passive_hp_pct + set_hp_pct + rune_hp_pct)))
-	stats.atk = int(floor((raw_atk + float(eq_atk)) * (1.0 + hero_def.passive_atk_pct + set_atk_pct + rune_atk_pct)))
-	stats.def = int(floor((raw_def + float(eq_def)) * (1.0 + hero_def.passive_def_pct + rune_def_pct)))
+	stats.max_hp = int(floor((raw_hp + float(eq_hp)) * (1.0 + hero_def.passive_hp_pct + set_hp_pct + rune_hp_pct + bond_hp_pct)))
+	stats.atk = int(floor((raw_atk + float(eq_atk)) * (1.0 + hero_def.passive_atk_pct + set_atk_pct + rune_atk_pct + bond_atk_pct)))
+	stats.def = int(floor((raw_def + float(eq_def)) * (1.0 + hero_def.passive_def_pct + rune_def_pct + bond_def_pct)))
 	stats.spd = hero_def.base_spd + hero_def.passive_spd_flat + rune_spd_flat + int(floor(0.5 * float(lv_offset))) + 3 * maxi(0, hero_inst.star - 1) + eq_spd
-	stats.crit_rate = clampf(hero_def.base_crit + hero_def.passive_crit_bonus + eq_crit + set_crit_bonus + rune_crit, 0.05, 0.85)
+	stats.crit_rate = clampf(hero_def.base_crit + hero_def.passive_crit_bonus + eq_crit + set_crit_bonus + rune_crit + bond_crit, 0.05, 0.85)
 	stats.crit_dmg = 1.50 + hero_def.passive_crit_dmg_bonus + eq_crit_dmg + rune_crit_dmg
 	stats.lifesteal_pct = maxf(0.0, rune_lifesteal)
 	stats.start_shield_pct = maxf(0.0, rune_start_shield)

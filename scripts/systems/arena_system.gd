@@ -4,6 +4,11 @@ extends RefCounted
 const DAILY_FREE_ATTEMPTS: int = 5
 const SEASON_MIN_MATCHES: int = 3
 const SEASON_SECONDS: int = 7 * 86400
+const SEASON_WIN_MILESTONES: Array[Dictionary] = [
+	{"wins": 3, "gold": 25000, "gems": 150, "tickets": 1, "shards": 10},
+	{"wins": 10, "gold": 60000, "gems": 300, "tickets": 2, "shards": 25},
+	{"wins": 20, "gold": 120000, "gems": 500, "tickets": 3, "shards": 45},
+]
 
 const AI_NAMES: Array[String] = [
 	"Bắc Hải Linh Sư",
@@ -73,7 +78,47 @@ static func ensure_season_sync() -> void:
 	if GameState.arena_season_id != cur_sid:
 		GameState.arena_season_id = cur_sid
 		GameState.arena_season_matches = 0
+		GameState.arena_season_wins = 0
+		GameState.arena_season_claimed_milestones.clear()
 		GameState.call_deferred("emit_signal", "modes_progress_changed")
+
+
+static func get_season_win_milestones_status() -> Array[Dictionary]:
+	ensure_season_sync()
+	var out: Array[Dictionary] = []
+	for m: Dictionary in SEASON_WIN_MILESTONES:
+		var w: int = int(m["wins"])
+		var entry: Dictionary = m.duplicate(true)
+		var claimed: bool = GameState.arena_season_claimed_milestones.has(w)
+		var unlocked: bool = GameState.arena_season_wins >= w
+		entry["claimed"] = claimed
+		entry["unlocked"] = unlocked
+		entry["can_claim"] = unlocked and not claimed
+		out.append(entry)
+	return out
+
+
+static func claim_season_win_milestone(target_wins: int) -> Dictionary:
+	ensure_season_sync()
+	for m: Dictionary in get_season_win_milestones_status():
+		if int(m["wins"]) != target_wins:
+			continue
+		if bool(m["claimed"]):
+			return {"ok": false, "message": "Đã nhận mốc %d trận thắng mùa này!" % target_wins}
+		if not bool(m["unlocked"]):
+			return {"ok": false, "message": "Cần thắng %d trận mùa này (hiện %d)." % [target_wins, GameState.arena_season_wins]}
+		GameState.arena_season_claimed_milestones.append(target_wins)
+		GameState.add_resources(int(m["gold"]), 0, int(m["gems"]), int(m["tickets"]))
+		GameState.add_hero_shards(int(m["shards"]), true)
+		GameState.modes_progress_changed.emit()
+		SaveManager.save_game()
+		return {
+			"ok": true,
+			"message": "Nhận mốc %d thắng mùa giải: +%s Vàng | +%d Ngọc | +%d Vé | +%d Mảnh!" % [
+				target_wins, UiFormat.compact_number(int(m["gold"])), int(m["gems"]), int(m["tickets"]), int(m["shards"])
+			],
+		}
+	return {"ok": false, "message": "Không tìm thấy mốc thưởng."}
 
 
 static func get_season_info() -> Dictionary:
@@ -281,6 +326,7 @@ static func record_arena_result(won: bool, opponent: Dictionary) -> String:
 
 	QuestSystem.record_event("q_arena", 1)
 	if won:
+		GameState.arena_season_wins += 1
 		var oid: String = str(opponent.get("id", ""))
 		if not oid.is_empty() and not GameState.arena_defeated_ids.has(oid):
 			GameState.arena_defeated_ids.append(oid)

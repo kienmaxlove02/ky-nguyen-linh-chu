@@ -3,7 +3,7 @@ extends Node
 const SAVE_PATH: String = "user://save_data.json"
 const BACKUP_SAVE_PATH: String = "user://save_data.bak"
 const TEMP_SAVE_PATH: String = "user://save_data.tmp"
-const SCHEMA_VERSION: int = 4
+const SCHEMA_VERSION: int = 5
 
 var last_save_timestamp: int = 0
 var has_loaded_existing_save: bool = false
@@ -182,6 +182,41 @@ func _migrate_payload(payload: Dictionary) -> Dictionary:
 		if not state_data.has("summon_history"):
 			state_data["summon_history"] = []
 		payload["schema_version"] = 4
+		ver = 4
+
+	if ver < 5:
+		# Migration từ v4 -> v5: thêm cường hóa trang bị, cấp kỹ năng tướng, Tự Vượt Ải, Boss Thế Giới, Thử Thách Tuần, Hướng dẫn tân thủ
+		var m_date5: String = str(state_data.get("max_seen_date", Time.get_date_string_from_system()))
+		if not state_data.has("auto_advance_enabled"):
+			state_data["auto_advance_enabled"] = false
+		if not state_data.has("world_boss_date"):
+			state_data["world_boss_date"] = m_date5
+		if not state_data.has("world_boss_attempts"):
+			state_data["world_boss_attempts"] = 0
+		if not state_data.has("world_boss_daily_best"):
+			state_data["world_boss_daily_best"] = 0
+		if not state_data.has("world_boss_all_time_best"):
+			state_data["world_boss_all_time_best"] = 0
+		if not state_data.has("world_boss_claimed_milestones"):
+			state_data["world_boss_claimed_milestones"] = []
+		if not state_data.has("weekly_trial_week_id"):
+			state_data["weekly_trial_week_id"] = ArenaSystem.compute_season_id_from_date(m_date5)
+		if not state_data.has("weekly_trial_cleared_stage"):
+			state_data["weekly_trial_cleared_stage"] = 0
+		if not state_data.has("weekly_trial_claimed_stages"):
+			state_data["weekly_trial_claimed_stages"] = []
+		if not state_data.has("arena_season_wins"):
+			state_data["arena_season_wins"] = 0
+		if not state_data.has("arena_season_claimed_milestones"):
+			state_data["arena_season_claimed_milestones"] = []
+		var cur_stage: int = int(state_data.get("highest_stage_id", 0))
+		if not state_data.has("tutorial_done"):
+			state_data["tutorial_done"] = cur_stage >= 3
+		if not state_data.has("tutorial_step"):
+			state_data["tutorial_step"] = 6 if cur_stage >= 3 else 0
+		if not state_data.has("tutorial_claimed_steps"):
+			state_data["tutorial_claimed_steps"] = []
+		payload["schema_version"] = 5
 
 	payload["state"] = state_data
 	return payload
