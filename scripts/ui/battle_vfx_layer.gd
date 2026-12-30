@@ -230,6 +230,19 @@ func emit_rain_particles(center_pos: Vector2, col: Color, speed_mult: float) -> 
 
 # === 4 MẪU TUYỆT KỸ THEO SKILL TARGET ===
 
+func _element_signature_vfx(element: GameEnums.Element) -> String:
+	match element:
+		GameEnums.Element.FIRE:
+			return "vfx_fire_phoenix"
+		GameEnums.Element.WIND:
+			return "vfx_wind_tornado"
+		GameEnums.Element.EARTH:
+			return "vfx_earth_spikes"
+		GameEnums.Element.WATER:
+			return "vfx_water_ice"
+	return "impact"
+
+
 func play_skill_rain_wave(
 	from_pos: Vector2,
 	target_positions: Array[Vector2],
@@ -238,22 +251,27 @@ func play_skill_rain_wave(
 	travel_dur: float,
 	speed_mult: float
 ) -> void:
-	## Mẫu 1 (ALL_ENEMIES / ALL_ALLIES): Mưa năng lượng + sóng quét toàn sân
+	## Mẫu 1 (ALL_ENEMIES / ALL_ALLIES): Mưa năng lượng + sóng quét toàn sân (+ VFX đặc trưng 4 hệ nếu có)
 	var col: Color = GameEnums.element_color(element)
 	var spd: float = maxf(1.0, speed_mult)
 	var center: Vector2 = _calc_centroid(target_positions, size * 0.5)
 
 	# Sóng lớn lan rộng từ người tung sang phía đích
-	_spawn_burst("ring", from_pos, 60.0, 290.0, col, maxf(0.18, travel_dur * 1.15), 1.85, 0.0, 0.4)
+	var cast_ring: String = "vfx_magic_circle" if AssetContract.has_vfx_texture("vfx_magic_circle") else "ring"
+	_spawn_burst(cast_ring, from_pos, 60.0, 290.0, col, maxf(0.18, travel_dur * 1.15), 1.85, 0.0, 0.4)
 	_spawn_burst("ring", center, 90.0, 420.0, col, maxf(0.22, travel_dur * 1.25), 1.65, 0.0, -0.3)
 
 	if is_heal:
 		emit_charge_particles(center, col, spd)
+		var heal_key: String = "vfx_holy_pillar" if AssetContract.has_vfx_texture("vfx_holy_pillar") else "ring"
 		for pos: Vector2 in target_positions:
-			_spawn_burst("ring", pos + Vector2(0.0, 18.0), 42.0, 155.0, col, maxf(0.22, travel_dur * 1.1), 1.6, 0.0, 0.0)
+			_spawn_burst(heal_key, pos - Vector2(0.0, 14.0), 72.0, 195.0, col, maxf(0.24, travel_dur * 1.2), 1.7, 0.0, 0.0)
 			play_magic_orb(pos + Vector2(0.0, 56.0), pos - Vector2(0.0, 24.0), element, true, travel_dur)
 	else:
 		emit_rain_particles(center, col, spd)
+		var elem_vfx: String = _element_signature_vfx(element)
+		if AssetContract.has_vfx_texture(elem_vfx):
+			_spawn_burst(elem_vfx, center, 130.0, 390.0, Color.WHITE, maxf(0.28, travel_dur * 1.45), 1.65, 0.0, 0.0)
 		for pos: Vector2 in target_positions:
 			var sky_start: Vector2 = pos + Vector2(randf_range(-42.0, 42.0), -220.0)
 			_spawn_rain_bolt(sky_start, pos, col, travel_dur)
@@ -326,7 +344,8 @@ func play_skill_single_focus(
 			play_curved_arrow(from_pos, to_pos, element, true, travel_dur)
 			_spawn_beam(from_pos, to_pos, col, maxf(0.20, travel_dur * 1.25), 1.6)
 		GameEnums.HeroClass.WARRIOR, GameEnums.HeroClass.ASSASSIN:
-			_spawn_burst("slash", to_pos, 150.0, 270.0, col, maxf(0.22, travel_dur * 1.2), 2.0, -0.65, 1.45)
+			var slash_key: String = "vfx_slash_x" if (hero_class == GameEnums.HeroClass.ASSASSIN and AssetContract.has_vfx_texture("vfx_slash_x")) else "slash"
+			_spawn_burst(slash_key, to_pos, 150.0, 270.0, col, maxf(0.22, travel_dur * 1.2), 2.0, -0.65 if slash_key == "slash" else 0.0, 1.45 if slash_key == "slash" else 0.1)
 			_spawn_burst("ring", to_pos, 60.0, 240.0, col, maxf(0.26, travel_dur * 1.3), 1.85, 0.0, 0.0)
 		_:
 			_spawn_beam(from_pos, to_pos, col, maxf(0.26, travel_dur * 1.4), 2.1)
@@ -338,7 +357,8 @@ func play_skill_single_focus(
 func play_cast_aura(center_local: Vector2, element: GameEnums.Element, speed_mult: float) -> void:
 	var col: Color = GameEnums.element_color(element)
 	var dur: float = 0.36 / maxf(1.0, speed_mult)
-	_spawn_burst("ring", center_local, 58.0, 215.0, col, dur, 1.7, 0.0, 0.55)
+	var ring_key: String = "vfx_magic_circle" if AssetContract.has_vfx_texture("vfx_magic_circle") else "ring"
+	_spawn_burst(ring_key, center_local, 58.0, 215.0, col, dur, 1.7, 0.0, 0.55)
 	emit_charge_particles(center_local, col, speed_mult)
 
 
@@ -359,16 +379,17 @@ func play_dash_afterimages(
 		var frac: float = 0.22 + float(i) * 0.26
 		var gpos: Vector2 = from_pos.lerp(to_pos, frac)
 		var ghost: TextureRect = TextureRect.new()
-		ghost.texture = tex
-		ghost.flip_h = flip_x
 		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ghost.custom_minimum_size = Vector2(104.0, 104.0)
+		ghost.texture = tex
+		ghost.flip_h = flip_x
 		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ghost.size = Vector2(104.0, 104.0)
-		ghost.pivot_offset = ghost.size * 0.5
-		ghost.position = gpos - ghost.pivot_offset
 		ghost.modulate = Color(col.r * 0.8 + 0.25, col.g * 0.8 + 0.25, col.b * 0.8 + 0.25, 0.0)
 		_fx_root.add_child(ghost)
+		ghost.size = Vector2(104.0, 104.0)
+		ghost.pivot_offset = Vector2(52.0, 52.0)
+		ghost.position = gpos - ghost.pivot_offset
 
 		var tw: Tween = _track_tween(create_tween())
 		if tw == null:
@@ -394,8 +415,11 @@ func play_melee_strike(
 	if hero_class == GameEnums.HeroClass.ASSASSIN:
 		_spawn_burst("smoke", from_pos, 58.0, 148.0, col, 0.24 / spd, 1.35, 0.0, 0.5)
 		var s_sz: float = 230.0 if is_skill else 172.0
-		_spawn_burst("slash", to_pos, s_sz * 0.55, s_sz * 1.2, col, 0.22 / spd, 2.2, -0.75, 1.05)
-		_spawn_burst("slash", to_pos, s_sz * 0.55, s_sz * 1.2, Color(1.0, 0.98, 0.90, 1.0), 0.20 / spd, 1.85, 2.35, -1.05)
+		if AssetContract.has_vfx_texture("vfx_slash_x"):
+			_spawn_burst("vfx_slash_x", to_pos, s_sz * 0.65, s_sz * 1.25, col, 0.24 / spd, 2.1, 0.0, 0.08)
+		else:
+			_spawn_burst("slash", to_pos, s_sz * 0.55, s_sz * 1.2, col, 0.22 / spd, 2.2, -0.75, 1.05)
+			_spawn_burst("slash", to_pos, s_sz * 0.55, s_sz * 1.2, Color(1.0, 0.98, 0.90, 1.0), 0.20 / spd, 1.85, 2.35, -1.05)
 	else:
 		var slash_sz: float = 248.0 if is_skill else 182.0
 		_spawn_burst("slash", to_pos, slash_sz * 0.58, slash_sz * 1.24, col, 0.25 / spd, 2.15 if is_skill else 1.85, angle - 0.60, 1.35)

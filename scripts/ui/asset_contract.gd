@@ -23,6 +23,11 @@ static func _load_optional(path: String) -> Texture2D:
 	return tex
 
 
+static func has_vfx_texture(vfx_name: String) -> bool:
+	var key: String = vfx_name.strip_edges().to_lower()
+	return _load_optional("res://assets/vfx/%s.png" % key) != null
+
+
 static func get_vfx_texture(vfx_name: String) -> Texture2D:
 	var key: String = vfx_name.strip_edges().to_lower()
 	var external: Texture2D = _load_optional("res://assets/vfx/%s.png" % key)
