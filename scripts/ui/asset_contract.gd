@@ -68,6 +68,10 @@ static func get_ui_texture(ui_name: String) -> Texture2D:
 	return _load_optional("res://assets/ui/%s.png" % ui_name.strip_edges().to_lower())
 
 
+static func get_svg_icon(icon_name: String) -> Texture2D:
+	return _load_optional("res://assets/ui/icons/%s.svg" % icon_name.strip_edges().to_lower())
+
+
 static func get_rarity_frame(rarity: GameEnums.Rarity) -> Texture2D:
 	match rarity:
 		GameEnums.Rarity.SSR:

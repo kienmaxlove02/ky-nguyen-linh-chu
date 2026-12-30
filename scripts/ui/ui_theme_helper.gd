@@ -1,22 +1,64 @@
 class_name UiThemeHelper
 extends RefCounted
 
-const COL_PARCHMENT_BG: Color = Color(0.95, 0.90, 0.79, 1.0)
-const COL_PARCHMENT_SUB: Color = Color(0.89, 0.82, 0.68, 1.0)
-const COL_INK_DARK: Color = Color(0.23, 0.16, 0.11, 1.0)
-const COL_INK_MUTED: Color = Color(0.42, 0.32, 0.22, 1.0)
-const COL_DARK_WOOD: Color = Color(0.14, 0.11, 0.09, 0.97)
-const COL_DARK_PANEL: Color = Color(0.19, 0.15, 0.12, 0.96)
-const COL_GOLD_BORDER: Color = Color(0.78, 0.60, 0.29, 1.0)
-const COL_BRONZE_BORDER: Color = Color(0.46, 0.33, 0.20, 1.0)
-const COL_TEAL_TOP: Color = Color(0.16, 0.65, 0.63, 1.0)
-const COL_TEAL_HOVER: Color = Color(0.22, 0.74, 0.71, 1.0)
-const COL_TEAL_PRESS: Color = Color(0.10, 0.48, 0.46, 1.0)
-const COL_BRONZE_BTN: Color = Color(0.68, 0.50, 0.24, 1.0)
-const COL_BRONZE_HOVER: Color = Color(0.78, 0.59, 0.30, 1.0)
+# Bảng màu chuẩn Tiên Hiệp Giai đoạn 2 (đồng bộ với default_theme.tres)
+const COL_DARK_BG: Color = Color(0.078, 0.11, 0.18, 1.0)       # #141C2E
+const COL_PARCHMENT_BG: Color = Color(0.949, 0.89, 0.761, 1.0) # #F2E3C2
+const COL_PARCHMENT_SUB: Color = Color(0.906, 0.827, 0.667, 1.0)
+const COL_INK_DARK: Color = Color(0.125, 0.094, 0.071, 1.0)
+const COL_INK_MUTED: Color = Color(0.329, 0.263, 0.196, 1.0)
+const COL_DARK_WOOD: Color = Color(0.078, 0.11, 0.18, 0.94)    # #141C2E @ 94%
+const COL_DARK_PANEL: Color = Color(0.106, 0.145, 0.235, 0.94)
+const COL_GOLD_BORDER: Color = Color(0.851, 0.643, 0.255, 1.0) # #D9A441
+const COL_BRONZE_BORDER: Color = Color(0.62, 0.46, 0.22, 1.0)
+const COL_TEAL_TOP: Color = Color(0.059, 0.486, 0.471, 1.0)    # #0F7C78
+const COL_TEAL_HOVER: Color = Color(0.082, 0.604, 0.584, 1.0)
+const COL_TEAL_PRESS: Color = Color(0.043, 0.369, 0.357, 1.0)
+const COL_BRONZE_BTN: Color = Color(0.145, 0.192, 0.302, 0.96)
+const COL_BRONZE_HOVER: Color = Color(0.196, 0.255, 0.388, 0.98)
+const COL_DANGER: Color = Color(0.761, 0.231, 0.196, 1.0)      # #C23B32
 
+const FONT_TITLE_LG: int = 36
+const FONT_TITLE_MD: int = 32
+const FONT_BODY: int = 22
+const FONT_SUB: int = 20
+const TOUCH_PRIMARY_H: float = 88.0
+const TOUCH_SECONDARY_MIN: Vector2 = Vector2(80.0, 80.0)
+
+const HEADING_FONT: Font = preload("res://assets/fonts/Alegreya-Bold.ttf")
 const RED_DOT_NODE_NAME: String = "_ContractRedDot"
 const RARITY_FRAME_NODE_NAME: String = "_ContractRarityFrame"
+
+
+static func is_reduce_motion(node: Node) -> bool:
+	if node == null or not node.is_inside_tree():
+		return false
+	var tree: SceneTree = node.get_tree()
+	if tree == null:
+		return false
+	var am: Node = tree.root.get_node_or_null("AudioManager")
+	if am != null:
+		return bool(am.get("reduce_motion"))
+	return false
+
+
+static func apply_heading_font(lbl: Label, size_px: int = FONT_TITLE_MD) -> void:
+	if lbl == null:
+		return
+	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", size_px)
+
+
+static func apply_danger_button(btn: Button) -> void:
+	if btn == null:
+		return
+	btn.add_theme_stylebox_override("normal", make_panel_style(COL_DANGER, COL_GOLD_BORDER, 12, 2, 10))
+	btn.add_theme_stylebox_override("hover", make_panel_style(COL_DANGER.lightened(0.12), Color(1.0, 0.90, 0.62, 1.0), 12, 2, 10))
+	btn.add_theme_stylebox_override("pressed", make_panel_style(COL_DANGER.darkened(0.16), COL_GOLD_BORDER, 12, 2, 10))
+	btn.add_theme_stylebox_override("focus", make_panel_style(COL_DANGER.lightened(0.10), COL_GOLD_BORDER, 12, 2, 10))
+	btn.add_theme_stylebox_override("disabled", make_panel_style(Color(0.32, 0.22, 0.22, 0.78), Color(0.50, 0.44, 0.38, 0.75), 12, 2, 10))
+	btn.add_theme_color_override("font_color", COL_PARCHMENT_BG)
+	apply_press_bounce(btn)
 
 
 static func make_panel_style(bg: Color, border: Color, radius: int = 12, border_w: int = 2, pad: int = 12) -> StyleBoxFlat:
@@ -64,6 +106,8 @@ static func apply_press_bounce(btn: BaseButton) -> void:
 			var am: Node = tree.root.get_node_or_null("AudioManager")
 			if am != null and am.has_method("play_click"):
 				am.call("play_click")
+		if is_reduce_motion(btn):
+			return
 		btn.set_meta("_press_active", true)
 		btn.pivot_offset = btn.size * 0.5
 		if btn.has_meta("_press_tw"):
@@ -102,7 +146,7 @@ static func pop_in_popup(overlay: Control, content_panel: Control = null) -> voi
 	if overlay == null:
 		return
 	overlay.visible = true
-	if not overlay.is_inside_tree():
+	if not overlay.is_inside_tree() or is_reduce_motion(overlay):
 		overlay.modulate.a = 1.0
 		if content_panel != null:
 			content_panel.scale = Vector2.ONE
@@ -131,13 +175,13 @@ static func pop_in_popup(overlay: Control, content_panel: Control = null) -> voi
 
 
 static func apply_building_button(btn: Button, accent: Color) -> void:
-	var bg_n: Color = Color(accent.r * 0.24 + 0.08, accent.g * 0.24 + 0.06, accent.b * 0.24 + 0.05, 0.94)
-	var bg_h: Color = bg_n.lightened(0.14)
-	btn.add_theme_stylebox_override("normal", make_panel_style(bg_n, Color(0.92, 0.74, 0.34, 1.0), 16, 3, 10))
-	btn.add_theme_stylebox_override("hover", make_panel_style(bg_h, Color(1.0, 0.90, 0.48, 1.0), 16, 3, 10))
-	btn.add_theme_stylebox_override("pressed", make_panel_style(bg_n.darkened(0.15), Color(1.0, 0.84, 0.36, 1.0), 16, 3, 10))
-	btn.add_theme_stylebox_override("focus", make_panel_style(bg_h, Color(1.0, 0.90, 0.48, 1.0), 16, 3, 10))
-	btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88, 1.0))
+	var bg_n: Color = Color(0.078, 0.11, 0.18, 0.84).lerp(accent, 0.16)
+	var bg_h: Color = bg_n.lightened(0.12)
+	btn.add_theme_stylebox_override("normal", make_panel_style(bg_n, COL_GOLD_BORDER, 14, 2, 10))
+	btn.add_theme_stylebox_override("hover", make_panel_style(bg_h, Color(1.0, 0.90, 0.54, 1.0), 14, 3, 10))
+	btn.add_theme_stylebox_override("pressed", make_panel_style(bg_n.darkened(0.15), COL_GOLD_BORDER, 14, 3, 10))
+	btn.add_theme_stylebox_override("focus", make_panel_style(bg_h, COL_GOLD_BORDER, 14, 3, 10))
+	btn.add_theme_color_override("font_color", COL_PARCHMENT_BG)
 	apply_press_bounce(btn)
 
 

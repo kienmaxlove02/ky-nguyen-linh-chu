@@ -11,7 +11,8 @@ signal settings_requested
 @onready var tower_btn: Button = $MapLayer/TowerNode
 @onready var summon_btn: Button = $MapLayer/SummonNode
 @onready var arena_btn: Button = $MapLayer/ArenaNode
-@onready var idle_btn: Button = $MapLayer/IdleChestNode
+@onready var idle_btn: Button = $MapLayer/IdleChestWrap/IdleChestNode
+@onready var idle_fill_bar: ProgressBar = $MapLayer/IdleChestWrap/IdleFillBar
 
 @onready var campaign_panel: PanelContainer = $MapLayer/CampaignCenterCard
 @onready var campaign_header: Label = $MapLayer/CampaignCenterCard/VBox/CampaignHeader
@@ -22,8 +23,8 @@ signal settings_requested
 @onready var fight_btn: Button = $MapLayer/CampaignCenterCard/VBox/FightBtn
 
 @onready var right_rail: PanelContainer = $MapLayer/RightRailPanel
-@onready var gift_code_btn: Button = $MapLayer/RightRailPanel/VBox/GiftCodeBtn
-@onready var settings_btn: Button = $MapLayer/RightRailPanel/VBox/SettingsBtn
+@onready var gift_code_btn: Button = $MapLayer/RightRailPanel/VBox/QuickRow/GiftCodeBtn
+@onready var settings_btn: Button = $MapLayer/RightRailPanel/VBox/QuickRow/SettingsBtn
 @onready var aura_strip_label: Label = $MapLayer/RightRailPanel/VBox/AuraStripLabel
 @onready var feedback_label: Label = $MapLayer/RightRailPanel/VBox/FeedbackLabel
 
@@ -37,22 +38,59 @@ var _selected_stage_id: int = 1
 func _ready() -> void:
 	backdrop.set_backdrop("town", "town_lobby")
 
-	UiThemeHelper.apply_building_button(tower_btn, Color(0.28, 0.62, 0.88, 1.0))
-	UiThemeHelper.apply_building_button(summon_btn, Color(0.76, 0.42, 0.94, 1.0))
-	UiThemeHelper.apply_building_button(arena_btn, Color(0.92, 0.44, 0.24, 1.0))
-	UiThemeHelper.apply_building_button(idle_btn, Color(0.96, 0.76, 0.22, 1.0))
+	# Biển tên công trình nổi gọn ngay trên tranh nền, dùng icon SVG thống nhất (không emoji)
+	tower_btn.icon = AssetContract.get_svg_icon("ic_tower")
+	tower_btn.expand_icon = true
+	tower_btn.clip_text = true
+	tower_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
-	UiThemeHelper.apply_parchment_panel(campaign_panel, 14)
-	UiThemeHelper.apply_dark_hud_panel(right_rail, 10)
+	summon_btn.icon = AssetContract.get_svg_icon("ic_summon")
+	summon_btn.expand_icon = true
+	summon_btn.clip_text = true
+	summon_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+	arena_btn.icon = AssetContract.get_svg_icon("ic_arena")
+	arena_btn.expand_icon = true
+	arena_btn.clip_text = true
+	arena_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+	gift_code_btn.icon = AssetContract.get_svg_icon("ic_gift")
+	gift_code_btn.expand_icon = true
+	gift_code_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gift_code_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+
+	settings_btn.icon = AssetContract.get_svg_icon("ic_settings")
+	settings_btn.expand_icon = true
+	settings_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+
+	fight_btn.icon = AssetContract.get_svg_icon("ic_campaign")
+	fight_btn.expand_icon = true
+
+	UiThemeHelper.apply_building_button(tower_btn, GameEnums.element_color(GameEnums.Element.WATER))
+	UiThemeHelper.apply_building_button(summon_btn, GameEnums.rarity_color(GameEnums.Rarity.SR))
+	UiThemeHelper.apply_building_button(arena_btn, GameEnums.element_color(GameEnums.Element.FIRE))
+	UiThemeHelper.apply_building_button(idle_btn, UiThemeHelper.COL_GOLD_BORDER)
+
+	# Khung Chiến dịch nền tối trong nhẹ để tranh Thị Trấn vẫn là nhân vật chính
+	campaign_panel.add_theme_stylebox_override(
+		"panel",
+		UiThemeHelper.make_panel_style(Color(0.078, 0.11, 0.18, 0.88), UiThemeHelper.COL_GOLD_BORDER, 16, 2, 12)
+	)
+	right_rail.add_theme_stylebox_override(
+		"panel",
+		UiThemeHelper.make_panel_style(Color(0.078, 0.11, 0.18, 0.86), UiThemeHelper.COL_GOLD_BORDER, 16, 2, 10)
+	)
 	UiThemeHelper.apply_teal_cta(fight_btn)
 	UiThemeHelper.apply_bronze_button(prev_stage_btn)
 	UiThemeHelper.apply_bronze_button(next_stage_btn)
-	UiThemeHelper.apply_teal_cta(gift_code_btn)
+	UiThemeHelper.apply_bronze_button(gift_code_btn)
 	UiThemeHelper.apply_bronze_button(settings_btn)
 
-	campaign_header.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
-	stage_code_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
-	stage_info_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+	UiThemeHelper.apply_heading_font(stage_code_label, 24)
+	stage_code_label.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+	campaign_header.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
+	stage_info_label.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
 
 	tower_btn.pressed.connect(func() -> void: tower_requested.emit())
 	summon_btn.pressed.connect(func() -> void: summon_requested.emit())
@@ -74,7 +112,7 @@ func _ready() -> void:
 	GameState.save_feedback.connect(_on_save_feedback)
 
 	_selected_stage_id = GameState.get_next_campaign_stage_id()
-	feedback_label.text = "Sẵn sàng."
+	feedback_label.text = ""
 	refresh_ui()
 
 
@@ -94,13 +132,15 @@ func refresh_ui() -> void:
 	var max_selectable: int = GameState.get_next_campaign_stage_id()
 	_selected_stage_id = clampi(_selected_stage_id, 1, maxi(1, max_selectable))
 
-	tower_btn.text = "🏰 THÁP LINH GIỚI\nTầng %d / %d\n(Boss mỗi 5 tầng)" % [
+	tower_btn.text = "THÁP LINH GIỚI\nTầng %d / %d" % [
 		TowerSystem.get_current_floor(),
 		TowerSystem.get_max_floor(),
 	]
 
-	summon_btn.text = "✨ ĐÀI TRIỆU HỒI LINH HỒN\nBảo hiểm SSR: %d / 60  •  Tướng: %d / %d" % [
+	var pity_limit: int = GachaSystem.get_pity_limit()
+	summon_btn.text = "ĐÀI TRIỆU HỒI\nSSR %d/%d • %d/%d" % [
 		GameState.pity_counter,
+		pity_limit,
 		GameState.owned_heroes.size(),
 		GameState.hero_defs.size(),
 	]
@@ -108,13 +148,18 @@ func refresh_ui() -> void:
 	UiThemeHelper.set_red_dot(summon_btn, can_pull_any, 20.0, -8.0, 8.0)
 
 	var rank_info: Dictionary = ArenaSystem.get_rank_info(GameState.arena_points)
-	arena_btn.text = "⚔ ĐẤU TRƯỜNG AI\nHạng: %s\nĐiểm: %d" % [
+	var season_info: Dictionary = ArenaSystem.get_season_info()
+	arena_btn.text = "ĐẤU TRƯỜNG\n%s • %d lượt" % [
 		str(rank_info["name"]),
-		GameState.arena_points,
+		ArenaSystem.get_remaining_attempts(),
 	]
+	UiThemeHelper.set_red_dot(arena_btn, bool(season_info["can_claim"]), 20.0, -8.0, 8.0)
 
 	var aura: Dictionary = GameState.get_formation_aura()
-	aura_strip_label.text = "Đội %s • %s" % [GameState.formation_preset, str(aura["name"])]
+	var aura_name: String = str(aura["name"])
+	if aura_name.begins_with("Chưa"):
+		aura_name = "Chưa có cộng hưởng"
+	aura_strip_label.text = "Đội %s • %s" % [GameState.formation_preset, aura_name]
 
 	_refresh_campaign_card(max_selectable)
 	_refresh_idle_chest()
@@ -127,50 +172,51 @@ func _refresh_campaign_card(max_selectable: int) -> void:
 		fight_btn.disabled = true
 		return
 
-	campaign_header.text = "CHIẾN DỊCH (%d/%d) • %s" % [
+	campaign_header.text = "CHIẾN DỊCH %d/%d • %s" % [
 		GameState.highest_stage_id,
 		GameState.get_total_stages(),
 		stage_def.chapter_name,
 	]
 	var cleared: bool = _selected_stage_id <= GameState.highest_stage_id
-	stage_code_label.text = "Ải %s: %s %s" % [stage_def.code, stage_def.name, "[✓]" if cleared else "[MỚI]"]
+	stage_code_label.text = "Ải %s: %s" % [stage_def.code, stage_def.name]
 
-	var enemy_names: Array[String] = []
-	for e: Dictionary in stage_def.enemies:
-		var edef: HeroDefinition = GameState.get_hero_definition(str(e.get("hero_id", "")))
-		if edef != null:
-			var bp: String = "[BOSS] " if bool(e.get("is_boss", false)) else ""
-			enemy_names.append("%s%s Lv.%d" % [bp, edef.name, int(e.get("level", 1))])
-
-	var reward_txt: String = ""
 	if not cleared:
-		var tk: String = " | +%d Vé" % stage_def.first_clear_tickets if stage_def.first_clear_tickets > 0 else ""
-		reward_txt = "Thưởng lần đầu: +%d Vàng | +%d EXP | +%d Ngọc%s" % [
-			stage_def.first_clear_gold, stage_def.first_clear_exp, stage_def.first_clear_gems, tk
+		var tk: String = " • +%d Vé" % stage_def.first_clear_tickets if stage_def.first_clear_tickets > 0 else ""
+		stage_info_label.text = "Lần đầu: +%s Vàng • +%s EXP • +%s Ngọc%s" % [
+			UiFormat.compact_number(stage_def.first_clear_gold),
+			UiFormat.compact_number(stage_def.first_clear_exp),
+			UiFormat.compact_number(stage_def.first_clear_gems),
+			tk,
 		]
 	else:
-		reward_txt = "Thưởng đánh lại: +%d Vàng | +%d EXP" % [stage_def.repeat_gold, stage_def.repeat_exp]
+		stage_info_label.text = "Đã vượt • Đánh lại: +%s Vàng • +%s EXP" % [
+			UiFormat.compact_number(stage_def.repeat_gold),
+			UiFormat.compact_number(stage_def.repeat_exp),
+		]
 
-	stage_info_label.text = "Đội địch (%d): %s\n%s" % [stage_def.enemies.size(), ", ".join(enemy_names), reward_txt]
 	prev_stage_btn.disabled = _selected_stage_id <= 1
 	next_stage_btn.disabled = _selected_stage_id >= max_selectable
-	fight_btn.text = "⚔ CHIẾN ĐẤU ẢI %s" % stage_def.code
+	fight_btn.text = "CHIẾN ĐẤU ẢI %s" % stage_def.code
 	fight_btn.disabled = GameState.get_formation_power() <= 0
 
 
 func _refresh_idle_chest() -> void:
 	var p: Dictionary = IdleManager.preview_rewards()
-	var elapsed_str: String = IdleManager.format_duration(int(p["elapsed_sec"]))
+	var elapsed_sec: int = int(p["elapsed_sec"])
+	var max_sec: int = int(p["max_sec"])
+	var pct: int = clampi(int(round(float(elapsed_sec) * 100.0 / float(maxi(1, max_sec)))), 0, 100)
 	var has_loot: bool = int(p["gold"]) > 0 or int(p["equip_rolls"]) > 0
 	idle_btn.icon = GameState.get_ui_icon("idle_chest_open" if has_loot else "idle_chest_closed")
 	idle_btn.expand_icon = true
 	idle_btn.clip_text = true
 	idle_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	idle_btn.text = "RƯƠNG TREO MÁY\n%s / 12:00:00\n+%d Vàng | +%d EXP" % [
-		elapsed_str,
-		int(p["gold"]),
-		int(p["exp_stone"]),
+	idle_btn.text = "RƯƠNG %d%%\n+%s V • +%s EXP" % [
+		pct,
+		UiFormat.compact_number(int(p["gold"])),
+		UiFormat.compact_number(int(p["exp_stone"])),
 	]
+	idle_fill_bar.max_value = float(max_sec)
+	idle_fill_bar.value = float(elapsed_sec)
 	UiThemeHelper.set_red_dot(idle_btn, has_loot, 20.0, -8.0, 8.0)
 
 
@@ -190,5 +236,5 @@ func _on_fight_pressed() -> void:
 
 func _on_save_feedback(message: String, ok: bool) -> void:
 	feedback_label.text = message
-	var col: Color = Color(0.50, 0.96, 0.66, 1.0) if ok else Color(0.98, 0.45, 0.45, 1.0)
+	var col: Color = Color(0.50, 0.96, 0.66, 1.0) if ok else UiThemeHelper.COL_DANGER.lightened(0.25)
 	feedback_label.add_theme_color_override("font_color", col)

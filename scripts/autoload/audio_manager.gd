@@ -17,6 +17,7 @@ const AUDIO_EXTS: Array[String] = ["ogg", "wav", "mp3"]
 var bgm_volume: float = 0.75 # 0.0 .. 1.0
 var sfx_volume: float = 0.85 # 0.0 .. 1.0
 var muted: bool = false
+var reduce_motion: bool = false
 
 var _stream_cache: Dictionary = {} # key -> AudioStream or null
 var _bgm_player_a: AudioStreamPlayer = null
@@ -226,11 +227,22 @@ func toggle_mute() -> void:
 	set_muted(not muted)
 
 
+func set_reduce_motion(enabled: bool) -> void:
+	reduce_motion = enabled
+	_save_settings()
+	settings_changed.emit()
+
+
+func toggle_reduce_motion() -> void:
+	set_reduce_motion(not reduce_motion)
+
+
 func _save_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("audio", "bgm_volume", bgm_volume)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "muted", muted)
+	cfg.set_value("ui", "reduce_motion", reduce_motion)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -241,3 +253,4 @@ func _load_settings() -> void:
 	bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.75)), 0.0, 1.0)
 	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.85)), 0.0, 1.0)
 	muted = bool(cfg.get_value("audio", "muted", false))
+	reduce_motion = bool(cfg.get_value("ui", "reduce_motion", false))

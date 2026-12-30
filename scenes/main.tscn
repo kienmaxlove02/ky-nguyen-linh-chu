@@ -31,7 +31,7 @@ grow_vertical = 2
 theme_override_constants/separation = 0
 
 [node name="TopBar" type="PanelContainer" parent="Layout" unique_id=1603875279]
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 
 [node name="Row" type="HBoxContainer" parent="Layout/TopBar" unique_id=1098313920]
@@ -118,16 +118,16 @@ theme_override_font_sizes/font_size = 17
 text = "0"
 
 [node name="ShopBtn" type="Button" parent="Layout/TopBar/Row"]
-custom_minimum_size = Vector2(98, 42)
+custom_minimum_size = Vector2(138, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "🛒 Shop"
+theme_override_font_sizes/font_size = 20
+text = "Cửa Hàng"
 
 [node name="AudioBtn" type="Button" parent="Layout/TopBar/Row" unique_id=1384225661]
-custom_minimum_size = Vector2(52, 42)
+custom_minimum_size = Vector2(64, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "🔊"
+theme_override_font_sizes/font_size = 20
+text = ""
 
 [node name="ScreenHost" type="Control" parent="Layout" unique_id=239559700]
 clip_contents = true
@@ -135,7 +135,7 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="BottomNav" type="PanelContainer" parent="Layout" unique_id=522397656]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 
 [node name="NavRow" type="HBoxContainer" parent="Layout/BottomNav" unique_id=2077982366]
@@ -145,37 +145,37 @@ theme_override_constants/separation = 10
 [node name="BtnHome" type="Button" parent="Layout/BottomNav/NavRow" unique_id=2146554578]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Thị Trấn"
+theme_override_font_sizes/font_size = 20
+text = "Sảnh"
 
 [node name="BtnHeroes" type="Button" parent="Layout/BottomNav/NavRow" unique_id=1775425049]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 text = "Tướng"
 
 [node name="BtnFormation" type="Button" parent="Layout/BottomNav/NavRow" unique_id=1715879140]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 text = "Đội Hình"
 
 [node name="BtnSummon" type="Button" parent="Layout/BottomNav/NavRow" unique_id=928430646]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 text = "Triệu Hồi"
 
 [node name="BtnInventory" type="Button" parent="Layout/BottomNav/NavRow" unique_id=2033906230]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
-text = "Túi Đồ"
+theme_override_font_sizes/font_size = 20
+text = "Kho Đồ"
 
 [node name="BtnQuest" type="Button" parent="Layout/BottomNav/NavRow" unique_id=1491343584]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 text = "Nhiệm Vụ"
 
 [node name="AudioPopup" type="Control" parent="." unique_id=1012341484]
@@ -214,8 +214,8 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="AudioPopup/Center/Panel/VBox" unique_id=1471091402]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "⚙ CÀI ĐẶT"
+theme_override_font_sizes/font_size = 32
+text = "CÀI ĐẶT"
 horizontal_alignment = 1
 
 [node name="BgmRow" type="HBoxContainer" parent="AudioPopup/Center/Panel/VBox" unique_id=1260036184]
@@ -223,9 +223,9 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="BgmLbl" type="Label" parent="AudioPopup/Center/Panel/VBox/BgmRow" unique_id=1189945532]
-custom_minimum_size = Vector2(145, 0)
+custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 text = "Nhạc nền: 75%"
 
 [node name="BgmSlider" type="HSlider" parent="AudioPopup/Center/Panel/VBox/BgmRow" unique_id=1684196476]
@@ -240,9 +240,9 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="SfxLbl" type="Label" parent="AudioPopup/Center/Panel/VBox/SfxRow" unique_id=1630502135]
-custom_minimum_size = Vector2(145, 0)
+custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 text = "Hiệu ứng: 85%"
 
 [node name="SfxSlider" type="HSlider" parent="AudioPopup/Center/Panel/VBox/SfxRow" unique_id=1400087566]
@@ -257,17 +257,17 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="MuteToggleBtn" type="Button" parent="AudioPopup/Center/Panel/VBox/BtnRow" unique_id=397409311]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 text = "Tắt Tiếng"
 
 [node name="CloseAudioBtn" type="Button" parent="AudioPopup/Center/Panel/VBox/BtnRow" unique_id=1982234887]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 text = "Đóng"
 
 [node name="ShopPopup" parent="." instance=ExtResource("2_shop")]

@@ -34,6 +34,7 @@ var _return_battle_btn: Button = null
 var _return_battle_ctx: Dictionary = {}
 var _last_known_power: int = -1
 var _power_toast_tween: Tween = null
+var _reduce_motion_btn: Button = null
 
 var _pending_mode: String = "" # "campaign", "tower", "arena"
 var _pending_stage_or_floor: int = 1
@@ -91,12 +92,50 @@ var _safe_insets: Vector4 = Vector4.ZERO # left, top, right, bottom
 
 func _ready() -> void:
 	UiThemeHelper.apply_dark_hud_panel(top_bar, 8)
-	UiThemeHelper.apply_dark_hud_panel(bottom_nav, 8)
+	UiThemeHelper.apply_dark_hud_panel(bottom_nav, 6)
 	summoner_avatar.texture = GameState.get_hero_portrait_texture("summoner_main")
 	gold_icon.texture = GameState.get_ui_icon("currency_gold")
 	exp_icon.texture = GameState.get_ui_icon("currency_exp")
 	gem_icon.texture = GameState.get_ui_icon("currency_gem")
 	ticket_icon.texture = GameState.get_ui_icon("currency_ticket")
+
+	# Nâng cỡ chữ tối thiểu 20px cho thanh tài nguyên & hồ sơ
+	player_badge.add_theme_font_size_override("font_size", 20)
+	power_label.add_theme_font_size_override("font_size", 20)
+	for c_lbl: Label in [gold_label, exp_label, gem_label, ticket_label]:
+		c_lbl.add_theme_font_size_override("font_size", 20)
+		c_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+
+	# Gắn icon SVG thống nhất cho 6 nút điều hướng dưới cùng (không dùng emoji)
+	var nav_icons: Dictionary = {
+		btn_home: "ic_home",
+		btn_heroes: "ic_heroes",
+		btn_formation: "ic_formation",
+		btn_summon: "ic_summon",
+		btn_inventory: "ic_inventory",
+		btn_quest: "ic_quest",
+	}
+	for b_v: Variant in nav_icons.keys():
+		var nb: Button = b_v as Button
+		nb.icon = AssetContract.get_svg_icon(str(nav_icons[b_v]))
+		nb.expand_icon = true
+		nb.clip_text = true
+		nb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+	# Nút '+' cạnh Ngọc Linh mở nhanh Cửa Hàng
+	var curr_row: HBoxContainer = $Layout/TopBar/Row/CurrencyRow as HBoxContainer
+	if curr_row != null and curr_row.get_node_or_null("AddGemBtn") == null:
+		var plus_b: Button = Button.new()
+		plus_b.name = "AddGemBtn"
+		plus_b.custom_minimum_size = Vector2(30.0, 30.0)
+		plus_b.icon = AssetContract.get_svg_icon("ic_plus")
+		plus_b.expand_icon = true
+		plus_b.flat = true
+		plus_b.tooltip_text = "Mở Cửa Hàng Ngọc Linh"
+		UiThemeHelper.apply_press_bounce(plus_b)
+		plus_b.pressed.connect(func() -> void: shop_popup.call("open_popup"))
+		curr_row.add_child(plus_b)
+		curr_row.move_child(plus_b, gem_label.get_index() + 1)
 
 	# Lớp hiệu ứng bay thưởng nổi trên toàn giao diện
 	_fx_overlay = Control.new()
@@ -158,39 +197,56 @@ func open_settings_popup() -> void:
 func _setup_audio_controls() -> void:
 	audio_popup.visible = false
 	audio_popup.z_index = 110
+	shop_btn.icon = AssetContract.get_svg_icon("ic_shop")
+	shop_btn.expand_icon = true
 	UiThemeHelper.apply_teal_cta(shop_btn)
 	shop_btn.pressed.connect(func() -> void: shop_popup.call("open_popup"))
+	audio_btn.icon = AssetContract.get_svg_icon("ic_settings")
+	audio_btn.expand_icon = true
+	audio_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	audio_btn.tooltip_text = "Cài Đặt"
 	UiThemeHelper.apply_bronze_button(audio_btn)
 	UiThemeHelper.apply_parchment_panel(audio_panel, 16)
 	UiThemeHelper.apply_bronze_button(mute_toggle_btn)
 	UiThemeHelper.apply_teal_cta(close_audio_btn)
+	UiThemeHelper.apply_heading_font(audio_title, 32)
 	audio_title.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	bgm_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	bgm_lbl.add_theme_font_size_override("font_size", 20)
 	sfx_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	sfx_lbl.add_theme_font_size_override("font_size", 20)
 
-	# Thêm khu vực Quản Lý Dữ Liệu (Đặt lại dữ liệu với xác nhận 2 bước) ngay trong Cài đặt
+	# Thêm tùy chọn Giảm rung & chớp + khu vực Quản Lý Dữ Liệu (Reset 2 bước) ngay trong Cài đặt
 	var settings_vbox: VBoxContainer = audio_panel.get_node("VBox") as VBoxContainer
 	if settings_vbox != null and settings_vbox.get_node_or_null("DangerSection") == null:
+		_reduce_motion_btn = Button.new()
+		_reduce_motion_btn.name = "ReduceMotionBtn"
+		_reduce_motion_btn.custom_minimum_size = Vector2(0, 54)
+		_reduce_motion_btn.add_theme_font_size_override("font_size", 20)
+		UiThemeHelper.apply_bronze_button(_reduce_motion_btn)
+		_reduce_motion_btn.pressed.connect(func() -> void: AudioManager.toggle_reduce_motion())
+		settings_vbox.add_child(_reduce_motion_btn)
+		settings_vbox.move_child(_reduce_motion_btn, settings_vbox.get_child_count() - 2)
+
 		var sep: HSeparator = HSeparator.new()
 		settings_vbox.add_child(sep)
 		var danger_box: VBoxContainer = VBoxContainer.new()
 		danger_box.name = "DangerSection"
-		danger_box.add_theme_constant_override("separation", 6)
+		danger_box.add_theme_constant_override("separation", 8)
 		var save_info: Label = Label.new()
 		save_info.text = "Dữ liệu game được tự động lưu và sao lưu (.bak) an toàn."
 		save_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		save_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		save_info.add_theme_font_size_override("font_size", 14)
+		save_info.add_theme_font_size_override("font_size", 18)
 		save_info.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
 		danger_box.add_child(save_info)
 
 		var reset_btn: Button = Button.new()
 		reset_btn.name = "OpenResetConfirmBtn"
-		reset_btn.custom_minimum_size = Vector2(0, 44)
-		reset_btn.text = "⚠ Đặt Lại Dữ Liệu Mới (Xóa Save)..."
-		reset_btn.add_theme_font_size_override("font_size", 15)
-		UiThemeHelper.apply_bronze_button(reset_btn)
-		reset_btn.add_theme_color_override("font_color", Color(1.0, 0.78, 0.76, 1.0))
+		reset_btn.custom_minimum_size = Vector2(0, 54)
+		reset_btn.text = "Đặt Lại Dữ Liệu Mới (Xóa Save)..."
+		reset_btn.add_theme_font_size_override("font_size", 20)
+		UiThemeHelper.apply_danger_button(reset_btn)
 		reset_btn.pressed.connect(_open_reset_confirm_step1)
 		danger_box.add_child(reset_btn)
 		settings_vbox.add_child(danger_box)
@@ -442,8 +498,13 @@ func _sync_audio_ui() -> void:
 		bgm_slider.set_value_no_signal(float(bgm_pct))
 	if not is_equal_approx(sfx_slider.value, float(sfx_pct)):
 		sfx_slider.set_value_no_signal(float(sfx_pct))
-	audio_btn.text = "🔇" if AudioManager.muted else "🔊"
+	audio_btn.text = ""
+	audio_btn.icon = AssetContract.get_svg_icon("ic_sound_off" if AudioManager.muted else "ic_settings")
 	mute_toggle_btn.text = "Bật Tiếng" if AudioManager.muted else "Tắt Tiếng"
+	mute_toggle_btn.icon = AssetContract.get_svg_icon("ic_sound_on" if AudioManager.muted else "ic_sound_off")
+	mute_toggle_btn.expand_icon = true
+	if _reduce_motion_btn != null:
+		_reduce_motion_btn.text = "Giảm rung & chớp: ĐANG BẬT" if AudioManager.reduce_motion else "Giảm rung & chớp: Tắt"
 
 
 func _apply_safe_area() -> void:
@@ -484,10 +545,10 @@ func _on_state_loaded() -> void:
 	_disp_gems = GameState.gems
 	_disp_tickets = GameState.summon_tickets
 	_last_known_power = GameState.get_formation_power()
-	gold_label.text = "%d" % _disp_gold
-	exp_label.text = "%d" % _disp_exp
-	gem_label.text = "%d" % _disp_gems
-	ticket_label.text = "%d" % _disp_tickets
+	gold_label.text = UiFormat.compact_number(_disp_gold)
+	exp_label.text = UiFormat.compact_number(_disp_exp)
+	gem_label.text = UiFormat.compact_number(_disp_gems)
+	ticket_label.text = UiFormat.compact_number(_disp_tickets)
 	_refresh_top_bar_meta()
 
 
@@ -517,7 +578,7 @@ func _handle_currency_delta(
 	icon_key: String
 ) -> void:
 	if old_val == new_val:
-		lbl.text = "%d" % new_val
+		lbl.text = UiFormat.compact_number(new_val)
 		return
 	_roll_currency_label(key, lbl, old_val, new_val)
 	if new_val > old_val:
@@ -542,8 +603,8 @@ func _handle_currency_delta(
 
 
 func _roll_currency_label(key: String, lbl: Label, from_val: int, to_val: int) -> void:
-	if not is_inside_tree():
-		lbl.text = "%d" % to_val
+	if not is_inside_tree() or AudioManager.reduce_motion:
+		lbl.text = UiFormat.compact_number(to_val)
 		return
 	var prev: Tween = _currency_tweens.get(key, null) as Tween
 	if prev != null and prev.is_valid():
@@ -552,8 +613,8 @@ func _roll_currency_label(key: String, lbl: Label, from_val: int, to_val: int) -
 	_currency_tweens[key] = tw
 	tw.tween_method(func(v: float) -> void:
 		if is_instance_valid(lbl):
-			lbl.text = "%d" % int(round(v))
-	, float(from_val), float(to_val), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			lbl.text = UiFormat.compact_number(int(round(v)))
+	, float(from_val), float(to_val), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _spawn_flying_reward_icons(icon_key: String, dest_icon: TextureRect, count: int) -> void:
@@ -626,7 +687,7 @@ func _flush_pending_fly_rewards() -> void:
 func _refresh_top_bar_meta() -> void:
 	player_badge.text = "%s • Ải %d/%d" % [GameState.player_name, GameState.highest_stage_id, GameState.get_total_stages()]
 	var cur_power: int = GameState.get_formation_power()
-	power_label.text = "LC: %d" % cur_power
+	power_label.text = "LC %s" % UiFormat.compact_number(cur_power)
 	if _last_known_power >= 0 and cur_power != _last_known_power and main_layout.visible:
 		_show_power_delta_toast(cur_power - _last_known_power)
 	_last_known_power = cur_power
@@ -654,7 +715,7 @@ func _show_power_delta_toast(delta: int) -> void:
 	var lbl: Label = Label.new()
 	lbl.name = "PowerDeltaToast"
 	var up: bool = delta > 0
-	lbl.text = "⚔ Lực Chiến %s%d" % ["+" if up else "", delta]
+	lbl.text = "Lực Chiến %s" % UiFormat.compact_signed(delta)
 	lbl.add_theme_font_size_override("font_size", 22)
 	lbl.add_theme_color_override("font_color", Color(0.36, 0.98, 0.58, 1.0) if up else Color(1.0, 0.44, 0.40, 1.0))
 	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 1.0))
@@ -727,19 +788,24 @@ func switch_tab(tab_name: String) -> void:
 	_update_nav_buttons()
 
 
-func _slide_fade_in_tab(ctrl: Control, slide_dir: float, duration: float = 0.18) -> void:
-	if ctrl == null or not is_inside_tree():
+func _slide_fade_in_tab(ctrl: Control, slide_dir: float, duration: float = 0.16) -> void:
+	if ctrl == null or not is_inside_tree() or AudioManager.reduce_motion:
+		if ctrl != null:
+			ctrl.modulate.a = 1.0
+			ctrl.position.x = 0.0
 		return
 	ctrl.modulate.a = 0.0
-	ctrl.position.x = 46.0 * slide_dir
+	ctrl.position.x = 36.0 * slide_dir
 	_tab_tween = create_tween()
 	_tab_tween.set_parallel(true)
 	_tab_tween.tween_property(ctrl, "modulate:a", 1.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_tab_tween.tween_property(ctrl, "position:x", 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-func _fade_in_control(ctrl: Control, duration: float = 0.16) -> void:
-	if ctrl == null or not is_inside_tree():
+func _fade_in_control(ctrl: Control, duration: float = 0.14) -> void:
+	if ctrl == null or not is_inside_tree() or AudioManager.reduce_motion:
+		if ctrl != null:
+			ctrl.modulate.a = 1.0
 		return
 	ctrl.modulate.a = 0.0
 	var tw: Tween = create_tween()
@@ -1019,15 +1085,15 @@ func _on_battle_closed() -> void:
 func _on_battle_shortcut(tab_name: String) -> void:
 	# Lưu ngữ cảnh ải/tầng vừa thua để người chơi bấm 1 chạm quay lại đúng trận sau khi nâng cấp
 	if not _pending_mode.is_empty():
-		var lbl: String = "↩ Quay lại Ải %d" % _pending_stage_or_floor
+		var lbl: String = "Quay lại Ải %d" % _pending_stage_or_floor
 		if _pending_mode == "campaign":
 			var sdef: StageDefinition = GameState.get_stage_definition(_pending_stage_or_floor)
 			if sdef != null:
-				lbl = "↩ Quay lại Ải %s" % sdef.code
+				lbl = "Quay lại Ải %s" % sdef.code
 		elif _pending_mode == "tower":
-			lbl = "↩ Quay lại Tháp Tầng %d" % _pending_stage_or_floor
+			lbl = "Quay lại Tháp Tầng %d" % _pending_stage_or_floor
 		elif _pending_mode == "arena":
-			lbl = "↩ Quay lại Đấu Trường"
+			lbl = "Quay lại Đấu Trường"
 		_return_battle_ctx = {
 			"mode": _pending_mode,
 			"stage_or_floor": _pending_stage_or_floor,
@@ -1058,15 +1124,17 @@ func _build_return_battle_pill() -> void:
 	_return_battle_btn.name = "ReturnBattlePill"
 	_return_battle_btn.visible = false
 	_return_battle_btn.z_index = 105
-	_return_battle_btn.custom_minimum_size = Vector2(210.0, 42.0)
+	_return_battle_btn.custom_minimum_size = Vector2(240.0, 52.0)
 	_return_battle_btn.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_return_battle_btn.anchor_left = 0.5
 	_return_battle_btn.anchor_right = 0.5
-	_return_battle_btn.offset_left = -115.0
-	_return_battle_btn.offset_right = 115.0
-	_return_battle_btn.offset_top = 66.0
-	_return_battle_btn.offset_bottom = 108.0
-	_return_battle_btn.add_theme_font_size_override("font_size", 15)
+	_return_battle_btn.offset_left = -125.0
+	_return_battle_btn.offset_right = 125.0
+	_return_battle_btn.offset_top = 74.0
+	_return_battle_btn.offset_bottom = 126.0
+	_return_battle_btn.add_theme_font_size_override("font_size", 20)
+	_return_battle_btn.icon = AssetContract.get_svg_icon("ic_back")
+	_return_battle_btn.expand_icon = true
 	UiThemeHelper.apply_teal_cta(_return_battle_btn)
 	_return_battle_btn.pressed.connect(_on_return_battle_pressed)
 	add_child(_return_battle_btn)

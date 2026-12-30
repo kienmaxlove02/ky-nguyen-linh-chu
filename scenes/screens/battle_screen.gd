@@ -1367,7 +1367,7 @@ func _pulse_banner(col: Color) -> void:
 
 
 func _shake_arena(intensity: float) -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or AudioManager.reduce_motion:
 		return
 	if not _arena_origin_captured:
 		_capture_arena_origin()
@@ -1382,7 +1382,7 @@ func _shake_arena(intensity: float) -> void:
 
 
 func _zoom_punch_arena(target_scale: float) -> void:
-	if not is_inside_tree() or arena_area == null:
+	if not is_inside_tree() or arena_area == null or AudioManager.reduce_motion:
 		return
 	if _zoom_tween != null and _zoom_tween.is_valid():
 		_zoom_tween.kill()
@@ -1394,7 +1394,7 @@ func _zoom_punch_arena(target_scale: float) -> void:
 
 
 func _flash_impact(flash_col: Color) -> void:
-	if not is_inside_tree() or impact_flash == null:
+	if not is_inside_tree() or impact_flash == null or AudioManager.reduce_motion:
 		return
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()

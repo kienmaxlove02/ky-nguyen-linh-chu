@@ -34,145 +34,170 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="SummonNode" type="Button" parent="MapLayer"]
+custom_minimum_size = Vector2(220, 80)
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.28
+anchor_left = 0.36
 anchor_top = 0.04
-anchor_right = 0.72
-anchor_bottom = 0.21
-theme_override_font_sizes/font_size = 17
-text = "✨ ĐÀI TRIỆU HỒI LINH HỒN"
+anchor_right = 0.64
+anchor_bottom = 0.19
+theme_override_font_sizes/font_size = 20
+text = "ĐÀI TRIỆU HỒI"
 
 [node name="TowerNode" type="Button" parent="MapLayer"]
+custom_minimum_size = Vector2(210, 84)
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.03
-anchor_top = 0.14
-anchor_right = 0.24
-anchor_bottom = 0.50
-theme_override_font_sizes/font_size = 18
-text = "🏰 THÁP LINH GIỚI"
+anchor_left = 0.04
+anchor_top = 0.24
+anchor_right = 0.27
+anchor_bottom = 0.41
+theme_override_font_sizes/font_size = 20
+text = "THÁP LINH GIỚI"
 
 [node name="ArenaNode" type="Button" parent="MapLayer"]
+custom_minimum_size = Vector2(210, 84)
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.76
-anchor_top = 0.14
-anchor_right = 0.97
-anchor_bottom = 0.50
-theme_override_font_sizes/font_size = 18
-text = "⚔ ĐẤU TRƯỜNG AI"
+anchor_left = 0.73
+anchor_top = 0.24
+anchor_right = 0.96
+anchor_bottom = 0.41
+theme_override_font_sizes/font_size = 20
+text = "ĐẤU TRƯỜNG"
 
-[node name="IdleChestNode" type="Button" parent="MapLayer"]
+[node name="IdleChestWrap" type="VBoxContainer" parent="MapLayer"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.03
-anchor_top = 0.56
-anchor_right = 0.25
-anchor_bottom = 0.94
-theme_override_font_sizes/font_size = 17
-text = "💰 RƯƠNG TREO MÁY"
+anchor_left = 0.02
+anchor_top = 0.66
+anchor_right = 0.285
+anchor_bottom = 0.96
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="IdleChestNode" type="Button" parent="MapLayer/IdleChestWrap"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 18
+text = "RƯƠNG TREO"
+
+[node name="IdleFillBar" type="ProgressBar" parent="MapLayer/IdleChestWrap"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+max_value = 43200.0
+show_percentage = false
 
 [node name="CampaignCenterCard" type="PanelContainer" parent="MapLayer"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.27
-anchor_top = 0.26
-anchor_right = 0.73
-anchor_bottom = 0.94
+anchor_left = 0.295
+anchor_top = 0.58
+anchor_right = 0.705
+anchor_bottom = 0.96
 
 [node name="VBox" type="VBoxContainer" parent="MapLayer/CampaignCenterCard"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="CampaignHeader" type="Label" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "CHIẾN DỊCH (0/30)"
 horizontal_alignment = 1
-autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="NavRow" type="HBoxContainer" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="PrevStageBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
-custom_minimum_size = Vector2(72, 42)
+custom_minimum_size = Vector2(64, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "◀"
+theme_override_font_sizes/font_size = 22
+text = "<"
 
 [node name="StageCodeLabel" type="Label" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 24
 text = "Ải 1-1"
 horizontal_alignment = 1
 vertical_alignment = 1
-autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="NextStageBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox/NavRow"]
-custom_minimum_size = Vector2(72, 42)
+custom_minimum_size = Vector2(64, 56)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "▶"
+theme_override_font_sizes/font_size = 22
+text = ">"
 
 [node name="StageInfoLabel" type="Label" parent="MapLayer/CampaignCenterCard/VBox"]
 layout_mode = 2
-size_flags_vertical = 3
-theme_override_font_sizes/font_size = 15
-text = "Đội địch & phần thưởng..."
+theme_override_font_sizes/font_size = 20
+text = "Thưởng lần đầu..."
 horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="FightBtn" type="Button" parent="MapLayer/CampaignCenterCard/VBox"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "⚔ CHIẾN ĐẤU ẢI 1-1"
+theme_override_font_sizes/font_size = 26
+text = "CHIẾN ĐẤU ẢI 1-1"
 
 [node name="RightRailPanel" type="PanelContainer" parent="MapLayer"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.75
-anchor_top = 0.55
-anchor_right = 0.97
-anchor_bottom = 0.94
+anchor_left = 0.715
+anchor_top = 0.66
+anchor_right = 0.98
+anchor_bottom = 0.96
 
 [node name="VBox" type="VBoxContainer" parent="MapLayer/RightRailPanel"]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="GiftCodeBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="QuickRow" type="HBoxContainer" parent="MapLayer/RightRailPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "🎁 Mã Quà Tặng"
+theme_override_constants/separation = 8
 
-[node name="SettingsBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="GiftCodeBtn" type="Button" parent="MapLayer/RightRailPanel/VBox/QuickRow"]
+custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "⚙ Cài Đặt"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Mã Quà"
+
+[node name="SettingsBtn" type="Button" parent="MapLayer/RightRailPanel/VBox/QuickRow"]
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Cài Đặt"
 
 [node name="AuraStripLabel" type="Label" parent="MapLayer/RightRailPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.54, 0.96, 0.72, 1)
-theme_override_font_sizes/font_size = 13
-text = "Aura..."
+theme_override_font_sizes/font_size = 20
+text = "Đội 2-3"
 horizontal_alignment = 1
-autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="FeedbackLabel" type="Label" parent="MapLayer/RightRailPanel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.8, 0.72, 1)
-theme_override_font_sizes/font_size = 12
-text = "Sẵn sàng."
+theme_override_font_sizes/font_size = 18
+text = ""
 horizontal_alignment = 1
-autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="IdleRewardPopup" parent="." instance=ExtResource("3_idle")]
 visible = false

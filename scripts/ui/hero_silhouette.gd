@@ -156,7 +156,7 @@ func _draw() -> void:
 
 	var bob_y: float = 0.0
 	var breath_sc: float = 1.0
-	if animate_idle and not _is_dead:
+	if animate_idle and not _is_dead and not UiThemeHelper.is_reduce_motion(self):
 		bob_y = sin(_anim_time * 2.9 + _phase) * 2.8
 		breath_sc = 1.0 + sin(_anim_time * 2.9 + _phase) * 0.020
 
