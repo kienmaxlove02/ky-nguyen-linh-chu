@@ -1781,20 +1781,18 @@ func _play_hero_cast_cutin(meta: Dictionary, skill_name: String) -> void:
 
 	# Rút ngắn gọn hơn nữa ở tốc độ x2/x3 để không cản nhịp trận
 	var spd: float = maxf(1.0, _speed_mult)
-	var hold_base: float = 0.14 if spd >= 2.0 else 0.18
+	var hold_base: float = 0.18 if spd >= 2.0 else 0.28
 	var in_dur: float = 0.10 / spd
 	var hold_dur: float = hold_base / spd
-	var out_dur: float = 0.10 / spd
+	var out_dur: float = 0.12 / spd
 
 	_hero_cutin_tween = create_tween()
-	_hero_cutin_tween.set_parallel(true)
 	_hero_cutin_tween.tween_property(hero_cast_cut_in, "modulate:a", 1.0, in_dur)
-	_hero_cutin_tween.tween_property(hero_cast_cut_in, "position:x", 0.0, in_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_hero_cutin_tween.chain().tween_interval(hold_dur)
-	_hero_cutin_tween.chain().set_parallel(true)
+	_hero_cutin_tween.parallel().tween_property(hero_cast_cut_in, "position:x", 0.0, in_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hero_cutin_tween.tween_interval(hold_dur)
 	_hero_cutin_tween.tween_property(hero_cast_cut_in, "modulate:a", 0.0, out_dur)
-	_hero_cutin_tween.tween_property(hero_cast_cut_in, "position:x", -start_x * 0.5, out_dur)
-	_hero_cutin_tween.chain().tween_callback(func() -> void:
+	_hero_cutin_tween.parallel().tween_property(hero_cast_cut_in, "position:x", -start_x * 0.5, out_dur)
+	_hero_cutin_tween.tween_callback(func() -> void:
 		hero_cast_cut_in.visible = false
 		hero_cast_cut_in.position.x = 0.0
 	)

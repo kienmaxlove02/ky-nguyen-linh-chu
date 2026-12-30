@@ -205,6 +205,32 @@ Using the attached character reference image, render the EXACT same character (k
 
 ---
 
+## GÓI 5 — NÂNG CẤP 12 ẢNH TUYỆT KỸ / CUT-IN SSR HD 1024×1024 (`assets/poses/<hero_id>_cast.png`)
+
+*(Thay thế 12 file `assets/poses/*_cast.png` cũ `512×512` bằng bản HD `1024×1024` sắc nét — vừa hiển thị trong khung Cut-in Tuyệt Kỹ SSR, vừa hiển thị trực tiếp trên sân đấu khi tướng tung chiêu!)*
+
+| # | File đích (`assets/poses/`) | Tên Tướng | Tuyệt Kỹ | Ảnh tham chiếu (`assets/portraits/`) | Mô tả động tác tuyệt kỹ cho `_cast.png` |
+|---|---|---|---|---|---|
+| 1 | `hero_viem_long_cast.png` | Viêm Hoàng Kiệt | Liệt Hỏa Trảm | `hero_viem_long.png` | Epic ultimate pose facing RIGHT: rearing back mid-air raising his massive crimson dragon greatsword high overhead as blazing dragon-fire spirals intensely around the blade and shoulders |
+| 2 | `hero_anh_vu_cast.png` | Lâm Ảnh Vũ | Bão Ảnh Đoạt Hồn | `hero_anh_vu.png` | Epic ultimate pose facing RIGHT: crouching weightlessly mid-air drawing his wind-katana in an explosive iaijutsu stance surrounded by swirling emerald-cyan phantom wind rings and bamboo petals |
+| 3 | `hero_thien_bang_cast.png` | Tuyết Dao Liên | Hàn Tinh Lạc Vũ | `hero_thien_bang.png` | Epic ultimate pose facing RIGHT: levitating gracefully with flowing frost robes billowing outward, raising her crystal staff high to summon radiant sapphire ice stars and glacial mist behind her |
+| 4 | `hero_fire_05_cast.png` | Cửu Vĩ Viêm Cơ | Cửu Hỏa Liên Hoa | `hero_fire_05.png` | Epic ultimate pose facing RIGHT: floating majestically with all nine fiery fox tails fanned out in full blazing glory, hands cradling a radiant blooming crimson-gold fire lotus |
+| 5 | `hero_fire_07_cast.png` | Nhật Quang Tế Tư | Dương Viêm Cổ Vũ | `hero_fire_07.png` | Epic ultimate pose facing RIGHT: hovering serenely with golden solar robes flaring, raising his radiant sun scepter skyward with a blazing celestial solar halo wheel unfolding behind his shoulders |
+| 6 | `hero_fire_11_cast.png` | Xích Vũ Thần Tiễn | Phượng Vũ Chấn Thiên | `hero_fire_11.png` | Epic ultimate pose facing RIGHT: soaring mid-leap aiming his crimson-gold bow diagonally upward-right at full draw, nocking a dazzling blazing phoenix-wing arrow with fiery feathers erupting around him |
+| 7 | `hero_water_05_cast.png` | Vụ Ảnh Kiếm Cơ | Sương Nhận Phá Giáp | `hero_water_05.png` | Epic ultimate pose facing RIGHT: darting mid-air in a razor-sharp crossed dual-blade frost guard stance, swirling glacial ice mist and crystalline sword-qi arcs erupting around her blades |
+| 8 | `hero_wind_09_cast.png` | Lâm Vương Thần Thú | Sừng Rừng Trấn Áp | `hero_wind_09.png` | Epic ultimate pose facing RIGHT: roaring fiercely while rearing up with massive jade-glowing forest antlers and emerald beast-spirit aura bursting violently around his armored frame |
+| 9 | `hero_wind_10_cast.png` | Thanh Long Cung Hậu | Long Hống Trấn Uy | `hero_wind_10.png` | Epic ultimate pose facing RIGHT: levitating regally drawing her ornate jade dragon bow skyward-right as a coiled luminous azure spirit dragon winds powerfully around the arrow and bow |
+| 10 | `hero_earth_08_cast.png` | U Minh Đoạt Phách | Lưỡi Hái Kết Liễu | `hero_earth_08.png` | Epic ultimate pose facing RIGHT: floating ominously with dark underworld cloak billowing, sweeping his giant obsidian-amber soul scythe high overhead charged with crackling golden-shadow spirit runes |
+| 11 | `hero_earth_10_cast.png` | Vô Ảnh Địa Kiếm | Đoạn Hồn Nhất Kiếm | `hero_earth_10.png` | Epic ultimate pose facing RIGHT: coiled mid-air in a lethal converging dual-sword ultimate stance, twin dark-gold phantom blades glowing intensely with earth-gold rune energy |
+| 12 | `hero_earth_11_cast.png` | Hắc Nham Linh Chủ | Hắc Nham Hấp Hồn | `hero_earth_11.png` | Epic ultimate pose facing RIGHT: levitating menacingly with robes floating upward, both clawed hands and obsidian staff channeling a fierce swirling dark-amber soul vortex around him |
+
+### Template nhanh cho 12 SSR `_cast.png` *(đính kèm ảnh gốc + thay `<MÔ TẢ ĐỘNG TÁC>` từ bảng trên)*:
+```text
+Using the attached character reference image, render the EXACT same character (keep identical face, hairstyle, armor, outfit colors, weapon, and painterly 2D Chinese Xianxia RPG art style) performing this epic ultimate skill casting pose: <MÔ TẢ ĐỘNG TÁC>. Full body head-to-toe clearly inside a 1024x1024 square canvas with 8% margin around all edges, facing RIGHT, transparent PNG background (no floor, no scenery, no text, no frame, no cast shadow).
+```
+
+---
+
 ## CÁCH GỬI ẢNH ĐỂ ANTIGRAVITY TÍCH HỢP TỰ ĐỘNG
 
 1. Render xong nhóm nào (ví dụ xong Gói 1 + Gói 2 VFX, hoặc xong 5 tướng Gói 3), lưu ảnh đúng tên file (ví dụ `slash.png`, `vfx_fire_phoenix.png`, `hero_thach_ve_attack.png`, `hero_viem_long_attack.png`...) vào một thư mục trên máy bạn (ví dụ `D:\ChatGPT_Assets\`) hoặc nén `.zip`.
