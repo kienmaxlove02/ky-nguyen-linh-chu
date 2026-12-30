@@ -41,6 +41,9 @@ var _card_entries: Array[Dictionary] = [] # [{card, front, back, rarity}]
 var _ring_mat: ShaderMaterial = null
 var _orb_mat: ShaderMaterial = null
 var _pillar_mat: ShaderMaterial = null
+var _history_overlay: Control = null
+var _history_panel: PanelContainer = null
+var _history_list: VBoxContainer = null
 
 
 func _ready() -> void:
@@ -55,7 +58,21 @@ func _ready() -> void:
 	UiThemeHelper.apply_bronze_button(skip_anim_btn)
 
 	rate_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	rate_label.add_theme_font_size_override("font_size", 18)
 	result_header.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	UiThemeHelper.apply_heading_font(result_header, 28)
+	UiThemeHelper.apply_heading_font(reveal_label, 30)
+	pity_label.add_theme_font_size_override("font_size", 20)
+	balance_label.add_theme_font_size_override("font_size", 20)
+	pull1_btn.custom_minimum_size.y = 84.0
+	pull10_btn.custom_minimum_size.y = 84.0
+	_build_history_dialog()
+	var left_col: VBoxContainer = $RootHBox/LeftCol as VBoxContainer
+	if left_col != null and left_col.get_node_or_null("HistoryBtn") == null:
+		var h_btn: Button = UiKit.make_button("Lịch Sử Quay (30 lượt)", "secondary", "ic_quest", Vector2(0.0, 56.0))
+		h_btn.name = "HistoryBtn"
+		h_btn.pressed.connect(_open_history_dialog)
+		left_col.add_child(h_btn)
 
 	var pity_bg: StyleBoxFlat = StyleBoxFlat.new()
 	pity_bg.bg_color = Color(0.10, 0.08, 0.06, 1.0)
@@ -154,7 +171,10 @@ func refresh_ui() -> void:
 		pity_limit,
 	]
 
-	balance_label.text = "Đang có: %d Vé Triệu Hồi   |   %d Ngọc Linh" % [GameState.summon_tickets, GameState.gems]
+	balance_label.text = "Đang có: %s Vé Triệu Hồi  •  %s Ngọc Linh" % [
+		UiFormat.compact_number(GameState.summon_tickets),
+		UiFormat.compact_number(GameState.gems),
+	]
 
 	var single_gem: int = GachaSystem.get_single_gem_cost()
 	var ten_gem: int = GachaSystem.get_ten_gem_cost()
@@ -163,7 +183,7 @@ func refresh_ui() -> void:
 		pull1_btn.text = "TRIỆU HỒI x1\n(1 Vé Triệu Hồi)"
 	else:
 		pull1_btn.icon = GameState.get_ui_icon("currency_gem")
-		pull1_btn.text = "TRIỆU HỒI x1\n(%d Ngọc Linh)" % single_gem
+		pull1_btn.text = "TRIỆU HỒI x1\n(%s Ngọc Linh)" % UiFormat.compact_number(single_gem)
 	pull1_btn.expand_icon = true
 
 	if GameState.summon_tickets >= 10:
@@ -171,7 +191,7 @@ func refresh_ui() -> void:
 		pull10_btn.text = "TRIỆU HỒI x10\n(10 Vé Triệu Hồi)"
 	else:
 		pull10_btn.icon = GameState.get_ui_icon("currency_gem")
-		pull10_btn.text = "TRIỆU HỒI x10\n(%d Ngọc Linh)" % ten_gem
+		pull10_btn.text = "TRIỆU HỒI x10\n(%s Ngọc Linh)" % UiFormat.compact_number(ten_gem)
 	pull10_btn.expand_icon = true
 
 
@@ -181,13 +201,81 @@ func _populate_ssr_preview() -> void:
 	var ssr_names: Array[String] = []
 	for def: HeroDefinition in GameState.get_all_hero_definitions():
 		if def.rarity == GameEnums.Rarity.SSR:
-			ssr_names.append("★ %s [%s • %s]" % [def.name, GameEnums.element_to_vi(def.element), GameEnums.class_to_vi(def.hero_class)])
+			ssr_names.append("%s [%s • %s]" % [def.name, GameEnums.element_to_vi(def.element), GameEnums.class_to_vi(def.hero_class)])
 	var lbl: Label = Label.new()
-	lbl.text = "Danh sách 12 Linh Tướng SSR có thể triệu hồi:\n" + "   •   ".join(ssr_names)
+	lbl.text = "Danh sách %d Linh Tướng SSR có thể triệu hồi:\n" % ssr_names.size() + "  •  ".join(ssr_names)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56, 1.0))
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
 	pool_scroll_vbox.add_child(lbl)
+
+
+func _build_history_dialog() -> void:
+	var pop: Dictionary = UiKit.make_popup("LỊCH SỬ TRIỆU HỒI", Vector2(680.0, 480.0), 92)
+	_history_overlay = pop["overlay"] as Control
+	_history_overlay.name = "SummonHistoryOverlay"
+	_history_panel = pop["panel"] as PanelContainer
+	add_child(_history_overlay)
+
+	var body: VBoxContainer = pop["body"] as VBoxContainer
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(sc)
+
+	_history_list = VBoxContainer.new()
+	_history_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_history_list.add_theme_constant_override("separation", 6)
+	sc.add_child(_history_list)
+
+
+func _open_history_dialog() -> void:
+	for c: Node in _history_list.get_children():
+		_history_list.remove_child(c)
+		c.queue_free()
+	if GameState.summon_history.is_empty():
+		var empty_l: Label = Label.new()
+		empty_l.text = "Chưa có lịch sử triệu hồi nào."
+		empty_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_l.add_theme_font_size_override("font_size", 20)
+		empty_l.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+		_history_list.add_child(empty_l)
+	else:
+		for i: int in range(GameState.summon_history.size()):
+			var entry: Dictionary = GameState.summon_history[i]
+			var hid: String = str(entry.get("hero_id", ""))
+			var hdef: HeroDefinition = GameState.get_hero_definition(hid)
+			var hname: String = hdef.name if hdef != null else hid
+			var rar_str: String = str(entry.get("rarity", "R"))
+			var rar_enum: GameEnums.Rarity = GameEnums.rarity_from_string(rar_str)
+			var card: PanelContainer = UiKit.make_panel("card", 8)
+			var row: HBoxContainer = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			card.add_child(row)
+
+			var ic: TextureRect = TextureRect.new()
+			ic.custom_minimum_size = Vector2(44.0, 44.0)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.texture = GameState.get_hero_portrait_texture(hid)
+			row.add_child(ic)
+
+			var nm: Label = Label.new()
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var tag: String = "Bản sao" if bool(entry.get("is_dupe", false)) else "Tướng mới"
+			nm.text = "#%d  [%s] %s  •  %s" % [i + 1, rar_str, hname, tag]
+			nm.add_theme_font_size_override("font_size", 18)
+			nm.add_theme_color_override("font_color", GameEnums.rarity_color(rar_enum).darkened(0.25) if rar_enum == GameEnums.Rarity.SSR else UiThemeHelper.COL_INK_DARK)
+			row.add_child(nm)
+
+			_history_list.add_child(card)
+	UiThemeHelper.pop_in_popup(_history_overlay, _history_panel)
+
+
+func close_top_popup() -> bool:
+	if _history_overlay != null and _history_overlay.visible:
+		_history_overlay.visible = false
+		return true
+	return false
 
 
 func _set_pull_buttons_locked(locked: bool) -> void:
@@ -249,7 +337,7 @@ func _play_summon_sequence(res: Dictionary) -> void:
 	summon_anim_overlay.visible = true
 	summon_anim_overlay.modulate.a = 0.0
 	rarity_flash.color = Color(rar_col.r, rar_col.g, rar_col.b, 0.0)
-	reveal_label.text = "✦ KÍCH HOẠT TRẬN PHÁP TRIỆU HỒI ✦"
+	reveal_label.text = "KÍCH HOẠT TRẬN PHÁP TRIỆU HỒI"
 	reveal_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68, 1.0))
 
 	# Đợi 1 frame để kích thước layout được cập nhật trước khi tính pivot ở lần triệu hồi đầu tiên

@@ -9,6 +9,7 @@ const QUEST_SCREEN_SCENE: PackedScene = preload("res://scenes/screens/quest_scre
 const TOWER_SCREEN_SCENE: PackedScene = preload("res://scenes/modes/tower_screen.tscn")
 const ARENA_SCREEN_SCENE: PackedScene = preload("res://scenes/modes/arena_screen.tscn")
 const BATTLE_SCREEN_SCENE: PackedScene = preload("res://scenes/screens/battle_screen.tscn")
+const GIFT_CODE_POPUP_SCENE: PackedScene = preload("res://scenes/components/gift_code_popup.tscn")
 
 const TAB_ORDER: Array[String] = ["home", "heroes", "formation", "summon", "inventory", "quest"]
 
@@ -35,6 +36,7 @@ var _return_battle_ctx: Dictionary = {}
 var _last_known_power: int = -1
 var _power_toast_tween: Tween = null
 var _reduce_motion_btn: Button = null
+var _global_gift_popup: Control = null
 
 var _pending_mode: String = "" # "campaign", "tower", "arena"
 var _pending_stage_or_floor: int = 1
@@ -228,6 +230,18 @@ func _setup_audio_controls() -> void:
 		settings_vbox.add_child(_reduce_motion_btn)
 		settings_vbox.move_child(_reduce_motion_btn, settings_vbox.get_child_count() - 2)
 
+		var gift_btn: Button = Button.new()
+		gift_btn.name = "SettingsGiftCodeBtn"
+		gift_btn.custom_minimum_size = Vector2(0, 54)
+		gift_btn.text = "Nhập Mã Quà Tặng"
+		gift_btn.icon = AssetContract.get_svg_icon("ic_gift")
+		gift_btn.expand_icon = true
+		gift_btn.add_theme_font_size_override("font_size", 20)
+		UiThemeHelper.apply_bronze_button(gift_btn)
+		gift_btn.pressed.connect(_open_global_gift_code)
+		settings_vbox.add_child(gift_btn)
+		settings_vbox.move_child(gift_btn, settings_vbox.get_child_count() - 2)
+
 		var sep: HSeparator = HSeparator.new()
 		settings_vbox.add_child(sep)
 		var danger_box: VBoxContainer = VBoxContainer.new()
@@ -291,10 +305,10 @@ func _build_reset_confirm_dialog() -> void:
 	_reset_confirm_panel.add_child(vb)
 
 	var title_l: Label = Label.new()
-	title_l.text = "⚠ XÁC NHẬN ĐẶT LẠI DỮ LIỆU"
+	title_l.text = "XÁC NHẬN ĐẶT LẠI DỮ LIỆU"
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_l.add_theme_font_size_override("font_size", 22)
-	title_l.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
+	UiThemeHelper.apply_heading_font(title_l, 28)
+	title_l.add_theme_color_override("font_color", UiThemeHelper.COL_DANGER)
 	vb.add_child(title_l)
 
 	_reset_step_label = Label.new()
@@ -322,6 +336,15 @@ func _build_reset_confirm_dialog() -> void:
 	UiThemeHelper.apply_teal_cta(_reset_confirm_btn)
 	_reset_confirm_btn.pressed.connect(_on_reset_confirm_step_pressed)
 	row.add_child(_reset_confirm_btn)
+
+
+func _open_global_gift_code() -> void:
+	audio_popup.visible = false
+	if _global_gift_popup == null:
+		_global_gift_popup = GIFT_CODE_POPUP_SCENE.instantiate() as Control
+		_global_gift_popup.z_index = 122
+		add_child(_global_gift_popup)
+	_global_gift_popup.call("open_popup")
 
 
 func _open_reset_confirm_step1() -> void:
@@ -420,6 +443,9 @@ func _handle_back_request() -> void:
 		return
 	if shop_popup != null and shop_popup.visible:
 		shop_popup.visible = false
+		return
+	if _global_gift_popup != null and _global_gift_popup.visible:
+		_global_gift_popup.visible = false
 		return
 	if audio_popup != null and audio_popup.visible:
 		audio_popup.visible = false
@@ -618,7 +644,7 @@ func _roll_currency_label(key: String, lbl: Label, from_val: int, to_val: int) -
 
 
 func _spawn_flying_reward_icons(icon_key: String, dest_icon: TextureRect, count: int) -> void:
-	if _fx_overlay == null or not is_inside_tree() or dest_icon == null:
+	if _fx_overlay == null or not is_inside_tree() or dest_icon == null or AudioManager.reduce_motion:
 		return
 	var tex: Texture2D = GameState.get_ui_icon(icon_key)
 	if tex == null:
@@ -628,18 +654,18 @@ func _spawn_flying_reward_icons(icon_key: String, dest_icon: TextureRect, count:
 
 	for i: int in range(count):
 		var sp: TextureRect = TextureRect.new()
-		sp.texture = tex
-		sp.custom_minimum_size = Vector2(28.0, 28.0)
-		sp.size = Vector2(28.0, 28.0)
 		sp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		sp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sp.custom_minimum_size = Vector2(28.0, 28.0)
+		sp.texture = tex
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sp.pivot_offset = sp.size * 0.5
+		_fx_overlay.add_child(sp)
+		sp.size = Vector2(28.0, 28.0)
+		sp.pivot_offset = Vector2(14.0, 14.0)
 		var start_p: Vector2 = origin + Vector2(randf_range(-56.0, 56.0), randf_range(-34.0, 34.0))
 		var ctrl_p: Vector2 = (start_p + dest) * 0.5 + Vector2(randf_range(-90.0, 90.0), randf_range(-70.0, 30.0))
 		sp.position = start_p - sp.pivot_offset
 		sp.scale = Vector2(0.4, 0.4)
-		_fx_overlay.add_child(sp)
 
 		var delay_s: float = float(i) * 0.045
 		var fly_dur: float = 0.44

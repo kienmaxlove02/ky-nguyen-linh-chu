@@ -18,6 +18,8 @@ var bgm_volume: float = 0.75 # 0.0 .. 1.0
 var sfx_volume: float = 0.85 # 0.0 .. 1.0
 var muted: bool = false
 var reduce_motion: bool = false
+var battle_speed_idx: int = 0 # 0 = x1, 1 = x2, 2 = x3
+var auto_summoner_skill: bool = false
 
 var _stream_cache: Dictionary = {} # key -> AudioStream or null
 var _bgm_player_a: AudioStreamPlayer = null
@@ -237,12 +239,26 @@ func toggle_reduce_motion() -> void:
 	set_reduce_motion(not reduce_motion)
 
 
+func set_battle_speed_idx(idx: int) -> void:
+	battle_speed_idx = clampi(idx, 0, 2)
+	_save_settings()
+	settings_changed.emit()
+
+
+func set_auto_summoner_skill(enabled: bool) -> void:
+	auto_summoner_skill = enabled
+	_save_settings()
+	settings_changed.emit()
+
+
 func _save_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("audio", "bgm_volume", bgm_volume)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "muted", muted)
 	cfg.set_value("ui", "reduce_motion", reduce_motion)
+	cfg.set_value("battle", "speed_idx", battle_speed_idx)
+	cfg.set_value("battle", "auto_summoner", auto_summoner_skill)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -254,3 +270,5 @@ func _load_settings() -> void:
 	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.85)), 0.0, 1.0)
 	muted = bool(cfg.get_value("audio", "muted", false))
 	reduce_motion = bool(cfg.get_value("ui", "reduce_motion", false))
+	battle_speed_idx = clampi(int(cfg.get_value("battle", "speed_idx", 0)), 0, 2)
+	auto_summoner_skill = bool(cfg.get_value("battle", "auto_summoner", false))

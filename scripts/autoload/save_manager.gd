@@ -3,7 +3,7 @@ extends Node
 const SAVE_PATH: String = "user://save_data.json"
 const BACKUP_SAVE_PATH: String = "user://save_data.bak"
 const TEMP_SAVE_PATH: String = "user://save_data.tmp"
-const SCHEMA_VERSION: int = 3
+const SCHEMA_VERSION: int = 4
 
 var last_save_timestamp: int = 0
 var has_loaded_existing_save: bool = false
@@ -167,6 +167,21 @@ func _migrate_payload(payload: Dictionary) -> Dictionary:
 		if not state_data.has("arena_season_matches"):
 			state_data["arena_season_matches"] = 0
 		payload["schema_version"] = 3
+		ver = 3
+
+	if ver < 4:
+		# Migration từ v3 -> v4: thêm 3 đội mẫu (saved_formations) và lịch sử triệu hồi (summon_history)
+		if not state_data.has("saved_formations"):
+			var cur_form: Array = state_data.get("formation", ["", "", "", "", ""]) as Array if state_data.get("formation", null) is Array else ["", "", "", "", ""]
+			var cur_preset: String = str(state_data.get("formation_preset", "2-3"))
+			state_data["saved_formations"] = [
+				{"name": "Đội 1", "preset": cur_preset, "slots": cur_form.duplicate()},
+				{"name": "Đội 2", "preset": "2-3", "slots": ["", "", "", "", ""]},
+				{"name": "Đội 3", "preset": "3-2", "slots": ["", "", "", "", ""]},
+			]
+		if not state_data.has("summon_history"):
+			state_data["summon_history"] = []
+		payload["schema_version"] = 4
 
 	payload["state"] = state_data
 	return payload

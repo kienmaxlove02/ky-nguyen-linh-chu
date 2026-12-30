@@ -24,10 +24,16 @@ func _ready() -> void:
 	visible = false
 	z_index = 115
 	UiThemeHelper.apply_parchment_panel(popup_panel, 14)
+	UiThemeHelper.apply_heading_font(title_label, 30)
+	close_btn.icon = AssetContract.get_svg_icon("ic_back")
+	close_btn.expand_icon = true
+	close_btn.custom_minimum_size = Vector2(110.0, 52.0)
 	UiThemeHelper.apply_bronze_button(close_btn)
 	title_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	balance_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	balance_label.add_theme_font_size_override("font_size", 18)
 	notice_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+	notice_label.add_theme_font_size_override("font_size", 18)
 
 	title_label.text = "CỬA HÀNG NGỌC LINH"
 	recharge_tab_btn.text = "Gói Test (Debug)"
@@ -62,7 +68,12 @@ func open_popup() -> void:
 
 func _refresh_balance() -> void:
 	if balance_label != null:
-		balance_label.text = "Ngọc: %d  |  Vé: %d  |  Vàng: %d  |  Mảnh 6★: %d" % [GameState.gems, GameState.summon_tickets, GameState.gold, GameState.hero_shards]
+		balance_label.text = "Ngọc: %s  •  Vé: %s  •  Vàng: %s  •  Mảnh 6 Sao: %s" % [
+			UiFormat.compact_number(GameState.gems),
+			UiFormat.compact_number(GameState.summon_tickets),
+			UiFormat.compact_number(GameState.gold),
+			UiFormat.compact_number(GameState.hero_shards),
+		]
 
 
 func refresh() -> void:

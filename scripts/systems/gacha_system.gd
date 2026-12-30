@@ -106,6 +106,7 @@ static func perform_summon(count: int, prefer_tickets: bool = true) -> Dictionar
 		var picked_id: String = _pick_from_pool(pools, rarity, rng)
 		var add_res: Dictionary = GameState.add_or_dupe_hero(picked_id, false)
 		var hdef: HeroDefinition = GameState.get_hero_definition(picked_id)
+		GameState.record_summon_history(picked_id, rarity, not bool(add_res["is_new"]), GameState.pity_counter)
 		results.append({
 			"hero_id": picked_id,
 			"name": hdef.name if hdef != null else picked_id,

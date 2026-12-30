@@ -82,6 +82,8 @@ var daily_quest_progress: Dictionary = {}
 var daily_quest_claimed: Dictionary = {}
 var daily_milestone_claimed: Array[int] = []
 var redeemed_codes: Array[String] = []
+var saved_formations: Array[Dictionary] = [] # 3 đội mẫu: [{"name", "preset", "slots"}]
+var summon_history: Array[Dictionary] = []   # Lịch sử 30 lượt triệu hồi gần nhất
 var next_equipment_seq: int = 1
 var _settled_battle_ids: Dictionary = {} # battle_id -> true (chống nhận kết quả trận 2 lần)
 
@@ -785,6 +787,65 @@ func is_battle_settled(battle_id: String) -> bool:
 	return not battle_id.is_empty() and _settled_battle_ids.has(battle_id)
 
 
+func ensure_saved_formations() -> void:
+	while saved_formations.size() < 3:
+		var idx: int = saved_formations.size()
+		var slots_arr: Array[String] = ["", "", "", "", ""]
+		if idx == 0:
+			slots_arr = formation.duplicate()
+		var pr: String = formation_preset if idx == 0 else ("3-2" if idx == 2 else "2-3")
+		saved_formations.append({"name": "Đội %d" % (idx + 1), "preset": pr, "slots": slots_arr})
+
+
+func save_formation_preset(slot_idx: int) -> void:
+	ensure_saved_formations()
+	if slot_idx < 0 or slot_idx >= saved_formations.size():
+		return
+	saved_formations[slot_idx] = {
+		"name": "Đội %d" % (slot_idx + 1),
+		"preset": formation_preset,
+		"slots": formation.duplicate(),
+	}
+	SaveManager.save_game()
+	formation_changed.emit()
+
+
+func apply_formation_preset(slot_idx: int) -> bool:
+	ensure_saved_formations()
+	if slot_idx < 0 or slot_idx >= saved_formations.size():
+		return false
+	var entry: Dictionary = saved_formations[slot_idx]
+	var raw_slots: Variant = entry.get("slots", [])
+	var next_slots: Array[String] = ["", "", "", "", ""]
+	var has_any: bool = false
+	if raw_slots is Array:
+		for i: int in range(mini(FORMATION_SIZE, (raw_slots as Array).size())):
+			var hid: String = str((raw_slots as Array)[i])
+			if owned_heroes.has(hid) and not next_slots.has(hid):
+				next_slots[i] = hid
+				has_any = true
+	if not has_any:
+		return false
+	formation = next_slots
+	var pr: String = str(entry.get("preset", "2-3"))
+	formation_preset = "3-2" if pr == "3-2" else "2-3"
+	SaveManager.save_game()
+	formation_changed.emit()
+	return true
+
+
+func record_summon_history(hero_id: String, rarity: GameEnums.Rarity, is_dupe: bool, pity_val: int) -> void:
+	summon_history.insert(0, {
+		"hero_id": hero_id,
+		"rarity": GameEnums.rarity_to_string(rarity),
+		"is_dupe": is_dupe,
+		"pity": pity_val,
+		"unix": get_trusted_now_unix(),
+	})
+	while summon_history.size() > 30:
+		summon_history.pop_back()
+
+
 func to_save_dict() -> Dictionary:
 	var heroes_serialized: Array = []
 	for hid: String in owned_heroes.keys():
@@ -830,6 +891,8 @@ func to_save_dict() -> Dictionary:
 		"daily_quest_claimed": daily_quest_claimed.duplicate(true),
 		"daily_milestone_claimed": daily_milestone_claimed.duplicate(),
 		"redeemed_codes": redeemed_codes.duplicate(),
+		"saved_formations": saved_formations.duplicate(true),
+		"summon_history": summon_history.duplicate(true),
 		"next_equipment_seq": next_equipment_seq,
 	}
 
@@ -947,6 +1010,33 @@ func load_from_save_dict(data: Dictionary) -> void:
 	if r_codes is Array:
 		for c: Variant in r_codes:
 			redeemed_codes.append(str(c).strip_edges().to_upper())
+
+	saved_formations.clear()
+	var s_forms: Variant = data.get("saved_formations", [])
+	if s_forms is Array:
+		for raw_f: Variant in s_forms:
+			if raw_f is Dictionary:
+				var fd: Dictionary = raw_f
+				var sl: Array[String] = ["", "", "", "", ""]
+				var raw_sl: Variant = fd.get("slots", [])
+				if raw_sl is Array:
+					for i: int in range(mini(FORMATION_SIZE, (raw_sl as Array).size())):
+						var h_id: String = str((raw_sl as Array)[i])
+						if owned_heroes.has(h_id) and not sl.has(h_id):
+							sl[i] = h_id
+				saved_formations.append({
+					"name": str(fd.get("name", "Đội %d" % (saved_formations.size() + 1))),
+					"preset": "3-2" if str(fd.get("preset", "2-3")) == "3-2" else "2-3",
+					"slots": sl,
+				})
+	ensure_saved_formations()
+
+	summon_history.clear()
+	var s_hist: Variant = data.get("summon_history", [])
+	if s_hist is Array:
+		for raw_hi: Variant in s_hist:
+			if raw_hi is Dictionary and summon_history.size() < 30:
+				summon_history.append((raw_hi as Dictionary).duplicate(true))
 
 	next_equipment_seq = maxi(maxi(1, max_eq_seq + 1), int(data.get("next_equipment_seq", 1)))
 	_settled_battle_ids.clear()

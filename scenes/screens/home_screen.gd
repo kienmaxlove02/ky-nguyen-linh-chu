@@ -212,8 +212,8 @@ func _refresh_idle_chest() -> void:
 	idle_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	idle_btn.text = "RƯƠNG %d%%\n+%s V • +%s EXP" % [
 		pct,
-		UiFormat.compact_number(int(p["gold"])),
-		UiFormat.compact_number(int(p["exp_stone"])),
+		UiFormat.compact_short(int(p["gold"])),
+		UiFormat.compact_short(int(p["exp_stone"])),
 	]
 	idle_fill_bar.max_value = float(max_sec)
 	idle_fill_bar.value = float(elapsed_sec)

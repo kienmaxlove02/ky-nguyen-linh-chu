@@ -9,6 +9,9 @@ var _pulse_tween: Tween = null
 var _active_tab: String = "stats"
 var _tab_bar_ctx: Dictionary = {}
 var _stat_value_labels: Dictionary = {}
+var _hold_lvl_active: bool = false
+var _hold_lvl_timer: float = 0.0
+var _hold_did_repeat: bool = false
 var _rune_picker_overlay: Control = null
 var _rune_picker_panel: PanelContainer = null
 var _rune_picker_list: VBoxContainer = null
@@ -40,6 +43,8 @@ var _rune_picker_list: VBoxContainer = null
 @onready var tab_bar_host: VBoxContainer = $RootHBox/InfoPanel/VBox/TabBarHost
 @onready var tab_stats: ScrollContainer = $RootHBox/InfoPanel/VBox/TabContent/TabStats
 @onready var tab_skills: ScrollContainer = $RootHBox/InfoPanel/VBox/TabContent/TabSkills
+@onready var tab_gear: ScrollContainer = $RootHBox/InfoPanel/VBox/TabContent/TabGear
+@onready var gear_vbox: VBoxContainer = $RootHBox/InfoPanel/VBox/TabContent/TabGear/GearVBox
 @onready var tab_rune: VBoxContainer = $RootHBox/InfoPanel/VBox/TabContent/TabRune
 @onready var tab_star: VBoxContainer = $RootHBox/InfoPanel/VBox/TabContent/TabStar
 
@@ -117,7 +122,10 @@ func _ready() -> void:
 	prev_hero_btn.pressed.connect(func() -> void: _step_hero(-1))
 	next_hero_btn.pressed.connect(func() -> void: _step_hero(1))
 	unequip_all_btn.pressed.connect(_on_unequip_all)
-	level_up_btn.pressed.connect(func() -> void: _on_level_up(1))
+	level_up_btn.pressed.connect(_on_level_up_btn_pressed)
+	level_up_btn.button_down.connect(_on_level_up_hold_start)
+	level_up_btn.button_up.connect(_stop_level_up_hold)
+	level_up_btn.mouse_exited.connect(_stop_level_up_hold)
 	level_up5_btn.pressed.connect(func() -> void: _on_level_up(5))
 	star_up_btn.pressed.connect(_on_star_up)
 	weapon_btn.pressed.connect(func() -> void: _open_equip_picker(GameEnums.EquipSlot.WEAPON))
@@ -179,10 +187,13 @@ func _build_tabs() -> void:
 	var tabs: Array[Dictionary] = [
 		{"key": "stats", "label": "Chỉ Số"},
 		{"key": "skills", "label": "Kỹ Năng"},
+		{"key": "gear", "label": "Trang Bị"},
 		{"key": "rune", "label": "Cổ Ngữ"},
 		{"key": "star", "label": "Nâng Sao"},
 	]
 	_tab_bar_ctx = UiKit.make_tab_bar(tabs, _select_tab)
+	for b_v: Variant in (_tab_bar_ctx.get("buttons", {}) as Dictionary).values():
+		(b_v as Button).add_theme_font_size_override("font_size", 18)
 	tab_bar_host.add_child(_tab_bar_ctx["row"] as Control)
 	_select_tab("stats")
 
@@ -193,8 +204,43 @@ func _select_tab(tab_key: String) -> void:
 		(_tab_bar_ctx["set_active"] as Callable).call(tab_key)
 	tab_stats.visible = tab_key == "stats"
 	tab_skills.visible = tab_key == "skills"
+	tab_gear.visible = tab_key == "gear"
 	tab_rune.visible = tab_key == "rune"
 	tab_star.visible = tab_key == "star"
+
+
+func _process(delta: float) -> void:
+	if not _hold_lvl_active:
+		return
+	if not visible or level_up_btn.disabled:
+		_stop_level_up_hold()
+		return
+	_hold_lvl_timer -= delta
+	if _hold_lvl_timer <= 0.0:
+		var chk: Dictionary = UpgradeSystem.can_level_up(current_hero_id)
+		if not bool(chk.get("ok", false)):
+			_stop_level_up_hold()
+			return
+		_hold_did_repeat = true
+		_hold_lvl_timer = 0.12
+		_on_level_up(1)
+
+
+func _on_level_up_hold_start() -> void:
+	_hold_lvl_active = true
+	_hold_lvl_timer = 0.36
+	_hold_did_repeat = false
+
+
+func _stop_level_up_hold() -> void:
+	_hold_lvl_active = false
+
+
+func _on_level_up_btn_pressed() -> void:
+	if _hold_did_repeat:
+		_hold_did_repeat = false
+		return
+	_on_level_up(1)
 
 
 func _populate_stars(container: HBoxContainer, count: int, icon_sz: float = 20.0) -> void:
@@ -212,6 +258,7 @@ func _populate_stars(container: HBoxContainer, count: int, icon_sz: float = 20.0
 
 
 func _on_close_pressed() -> void:
+	_stop_level_up_hold()
 	if _pulse_tween != null and _pulse_tween.is_valid():
 		_pulse_tween.kill()
 		_pulse_tween = null
@@ -318,6 +365,7 @@ func refresh() -> void:
 	helm_btn.disabled = not owned
 	boots_btn.disabled = not owned
 	rune_cycle_btn.disabled = not owned
+	_refresh_gear_tab(inst, stats)
 
 	var tab_btns: Dictionary = _tab_bar_ctx.get("buttons", {}) as Dictionary
 	if owned:
@@ -350,10 +398,12 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 		level_up_btn.disabled = true
 		level_up5_btn.disabled = true
 	else:
-		level_cost_label.text = "Lên Lv.%d: %s Vàng  •  %s Đá EXP" % [
+		var preview_str: String = _compute_next_level_delta_text(inst)
+		level_cost_label.text = "Lv.%d: %s Vàng • %s EXP%s" % [
 			inst.level + 1,
 			UiFormat.compact_number(int(lv_check["gold_cost"])),
 			UiFormat.compact_number(int(lv_check["exp_cost"])),
+			preview_str,
 		]
 		level_up_btn.disabled = false
 		level_up5_btn.disabled = false
@@ -410,6 +460,105 @@ func _refresh_upgrade_controls(inst: HeroInstance) -> void:
 		var rdef: Dictionary = GameState.rune_defs[inst.rune_id] as Dictionary
 		rune_icon.texture = GameState.get_rune_icon(inst.rune_id)
 		rune_label.text = "[%s] %s\n%s" % [str(rdef.get("rarity", "SR")), str(rdef.get("name", "")), str(rdef.get("desc", ""))]
+
+
+func _compute_next_level_delta_text(inst: HeroInstance) -> String:
+	var def: HeroDefinition = GameState.get_hero_definition(current_hero_id)
+	if def == null or inst == null or inst.level >= inst.get_max_level():
+		return ""
+	var eq_items: Array[EquipmentInstance] = []
+	for sl: GameEnums.EquipSlot in [GameEnums.EquipSlot.WEAPON, GameEnums.EquipSlot.ARMOR, GameEnums.EquipSlot.HELM, GameEnums.EquipSlot.BOOTS]:
+		var uid: String = inst.get_equipped_uid(sl)
+		if not uid.is_empty() and GameState.equipments.has(uid):
+			eq_items.append(GameState.equipments[uid] as EquipmentInstance)
+	var rdef: Dictionary = GameState.rune_defs.get(inst.rune_id, {}) as Dictionary
+	var cur_st: StatCalculator.HeroStats = StatCalculator.compute_stats(def, inst, eq_items, GameState.equip_defs, rdef)
+	var nxt_inst: HeroInstance = HeroInstance.from_dict(inst.to_dict())
+	nxt_inst.level = inst.level + 1
+	var nxt_st: StatCalculator.HeroStats = StatCalculator.compute_stats(def, nxt_inst, eq_items, GameState.equip_defs, rdef)
+	var d_hp: int = nxt_st.max_hp - cur_st.max_hp
+	var d_atk: int = nxt_st.atk - cur_st.atk
+	var d_def: int = nxt_st.def - cur_st.def
+	return "  (+%d HP, +%d ATK, +%d DEF)" % [d_hp, d_atk, d_def]
+
+
+func _refresh_gear_tab(inst: HeroInstance, stats: StatCalculator.HeroStats) -> void:
+	for c: Node in gear_vbox.get_children():
+		gear_vbox.remove_child(c)
+		c.queue_free()
+	var slots: Array[GameEnums.EquipSlot] = [
+		GameEnums.EquipSlot.WEAPON,
+		GameEnums.EquipSlot.ARMOR,
+		GameEnums.EquipSlot.HELM,
+		GameEnums.EquipSlot.BOOTS,
+	]
+	for sl: GameEnums.EquipSlot in slots:
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override(
+			"panel",
+			UiThemeHelper.make_panel_style(Color(0.06, 0.086, 0.145, 0.90), Color(0.851, 0.643, 0.255, 0.50), 10, 1, 8)
+		)
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		card.add_child(row)
+
+		var uid: String = inst.get_equipped_uid(sl) if inst != null else ""
+		var eq: EquipmentInstance = GameState.equipments.get(uid, null) as EquipmentInstance if not uid.is_empty() else null
+
+		var ic: TextureRect = TextureRect.new()
+		ic.custom_minimum_size = Vector2(52.0, 52.0)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if eq != null:
+			ic.texture = GameState.get_equipment_icon(eq.template_id)
+		row.add_child(ic)
+
+		var info: VBoxContainer = VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+
+		var nm: Label = Label.new()
+		nm.add_theme_font_size_override("font_size", 19)
+		if eq != null:
+			nm.text = "%s: [%s] %s" % [GameEnums.slot_to_vi(sl), GameEnums.rarity_to_string(eq.rarity), eq.name]
+			nm.add_theme_color_override("font_color", GameEnums.rarity_color(eq.rarity))
+		else:
+			nm.text = "%s: Chưa trang bị" % GameEnums.slot_to_vi(sl)
+			nm.add_theme_color_override("font_color", Color(0.75, 0.78, 0.84, 1.0))
+		info.add_child(nm)
+
+		var st_l: Label = Label.new()
+		st_l.add_theme_font_size_override("font_size", 17)
+		st_l.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+		st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if eq != null:
+			st_l.text = eq.get_stat_summary()
+		else:
+			var free_cnt: int = GameState.get_unequipped_for_slot(sl).size()
+			st_l.text = "Có %d món sẵn trong Kho." % free_cnt if free_cnt > 0 else "Chưa có món trống trong Kho."
+		info.add_child(st_l)
+
+		var act: Button = Button.new()
+		act.custom_minimum_size = Vector2(92.0, 56.0)
+		act.add_theme_font_size_override("font_size", 18)
+		act.text = "Đổi" if eq != null else "Lắp"
+		act.disabled = inst == null
+		if eq != null:
+			UiThemeHelper.apply_bronze_button(act)
+		else:
+			UiThemeHelper.apply_teal_cta(act)
+		var sl_copy: GameEnums.EquipSlot = sl
+		act.pressed.connect(func() -> void: _open_equip_picker(sl_copy))
+		row.add_child(act)
+
+		gear_vbox.add_child(card)
+
+	var set_lbl: Label = Label.new()
+	set_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	set_lbl.add_theme_font_size_override("font_size", 18)
+	set_lbl.add_theme_color_override("font_color", Color(0.55, 0.96, 0.72, 1.0))
+	set_lbl.text = "Set Bonus: %s" % (stats.active_set_summary if not stats.active_set_summary.is_empty() else "Chưa kích hoạt (cần 2/3/4 món cùng bộ).")
+	gear_vbox.add_child(set_lbl)
 
 
 func _apply_slot_button(btn: Button, inst: HeroInstance, slot: GameEnums.EquipSlot) -> void:

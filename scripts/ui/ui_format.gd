@@ -27,6 +27,21 @@ static func compact_signed(delta: int) -> String:
 	return compact_number(delta)
 
 
+static func compact_short(value: int) -> String:
+	var neg: bool = value < 0
+	var n: int = absi(value)
+	var out: String = ""
+	if n >= 1_000_000_000:
+		out = _format_decimal_vi(float(n) / 1_000_000_000.0) + "B"
+	elif n >= 1_000_000:
+		out = _format_decimal_vi(float(n) / 1_000_000.0) + "M"
+	elif n >= 1_000:
+		out = _format_decimal_vi(float(n) / 1_000.0) + "K"
+	else:
+		out = str(n)
+	return ("-" + out) if neg else out
+
+
 static func _format_decimal_vi(val: float) -> String:
 	var rounded: float = snappedf(val, 0.1)
 	var whole: int = int(floor(rounded))

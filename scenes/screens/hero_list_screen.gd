@@ -4,6 +4,8 @@ const HERO_CARD_SCENE: PackedScene = preload("res://scenes/components/hero_card.
 
 var _show_only_owned: bool = false
 var _element_filter: int = -1
+var _class_filter: int = -1
+var _rarity_filter: int = -1
 var _sort_mode: int = 0 # 0 = LC, 1 = Cấp, 2 = Bậc
 var _visible_hero_ids: Array[String] = []
 
@@ -11,7 +13,13 @@ var _visible_hero_ids: Array[String] = []
 @onready var main_panel: PanelContainer = $RootHBox/MainParchment
 @onready var owned_btn: Button = $RootHBox/LeftRibbon/OwnedBtn
 @onready var all_btn: Button = $RootHBox/LeftRibbon/AllBtn
+@onready var coll_panel: PanelContainer = $RootHBox/LeftRibbon/CollectionPanel
+@onready var coll_title: Label = $RootHBox/LeftRibbon/CollectionPanel/VBox/CollTitle
+@onready var coll_pct_label: Label = $RootHBox/LeftRibbon/CollectionPanel/VBox/CollPctLabel
+@onready var coll_bar: ProgressBar = $RootHBox/LeftRibbon/CollectionPanel/VBox/CollBar
 @onready var count_label: Label = $RootHBox/MainParchment/VBox/TopHeader/CountLabel
+@onready var class_filter_btn: Button = $RootHBox/MainParchment/VBox/TopHeader/ClassFilterBtn
+@onready var rarity_filter_btn: Button = $RootHBox/MainParchment/VBox/TopHeader/RarityFilterBtn
 @onready var sort_btn: Button = $RootHBox/MainParchment/VBox/TopHeader/SortBtn
 @onready var hero_grid: GridContainer = $RootHBox/MainParchment/VBox/Scroll/HeroGrid
 @onready var filter_all_btn: Button = $RootHBox/MainParchment/VBox/FilterRow/FilterAllBtn
@@ -23,12 +31,41 @@ var _visible_hero_ids: Array[String] = []
 
 
 func _ready() -> void:
-	UiThemeHelper.apply_parchment_panel(main_panel, 12)
+	UiThemeHelper.apply_dark_hud_panel(main_panel, 12)
+	UiThemeHelper.apply_dark_hud_panel(coll_panel, 10)
+	UiThemeHelper.apply_bronze_button(class_filter_btn)
+	UiThemeHelper.apply_bronze_button(rarity_filter_btn)
 	UiThemeHelper.apply_bronze_button(sort_btn)
-	count_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	UiThemeHelper.apply_heading_font(count_label, 24)
+	count_label.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
+	coll_title.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
+	UiThemeHelper.apply_heading_font(coll_pct_label, 26)
+	coll_pct_label.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+
+	var bar_bg: StyleBoxFlat = StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.05, 0.08, 0.13, 0.92)
+	bar_bg.set_corner_radius_all(6)
+	bar_bg.border_color = UiThemeHelper.COL_GOLD_BORDER
+	bar_bg.set_border_width_all(1)
+	var bar_fill: StyleBoxFlat = StyleBoxFlat.new()
+	bar_fill.bg_color = UiThemeHelper.COL_TEAL_TOP
+	bar_fill.set_corner_radius_all(5)
+	coll_bar.add_theme_stylebox_override("background", bar_bg)
+	coll_bar.add_theme_stylebox_override("fill", bar_fill)
+
+	# Gắn icon hệ thật lên 4 nút lọc hệ
+	filter_fire_btn.icon = GameState.get_element_icon(GameEnums.Element.FIRE)
+	filter_wind_btn.icon = GameState.get_element_icon(GameEnums.Element.WIND)
+	filter_earth_btn.icon = GameState.get_element_icon(GameEnums.Element.EARTH)
+	filter_water_btn.icon = GameState.get_element_icon(GameEnums.Element.WATER)
+	for fb: Button in [filter_all_btn, filter_fire_btn, filter_wind_btn, filter_earth_btn, filter_water_btn]:
+		fb.expand_icon = true
+		UiThemeHelper.apply_bronze_button(fb)
 
 	owned_btn.pressed.connect(func() -> void: _set_mode(true))
 	all_btn.pressed.connect(func() -> void: _set_mode(false))
+	class_filter_btn.pressed.connect(_cycle_class_filter)
+	rarity_filter_btn.pressed.connect(_cycle_rarity_filter)
 	sort_btn.pressed.connect(_cycle_sort)
 
 	filter_all_btn.pressed.connect(func() -> void: _set_element_filter(-1))
@@ -60,14 +97,43 @@ func _set_element_filter(element_value: int) -> void:
 	refresh_list()
 
 
+func _cycle_class_filter() -> void:
+	var order: Array[int] = [
+		-1,
+		GameEnums.HeroClass.WARRIOR,
+		GameEnums.HeroClass.ASSASSIN,
+		GameEnums.HeroClass.ARCHER,
+		GameEnums.HeroClass.MAGE,
+		GameEnums.HeroClass.PRIEST,
+	]
+	var idx: int = order.find(_class_filter)
+	_class_filter = order[(idx + 1) % order.size()]
+	refresh_list()
+
+
+func _cycle_rarity_filter() -> void:
+	var order: Array[int] = [-1, GameEnums.Rarity.SSR, GameEnums.Rarity.SR, GameEnums.Rarity.R]
+	var idx: int = order.find(_rarity_filter)
+	_rarity_filter = order[(idx + 1) % order.size()]
+	refresh_list()
+
+
 func _cycle_sort() -> void:
 	_sort_mode = (_sort_mode + 1) % 3
 	refresh_list()
 
 
 func refresh_list() -> void:
-	owned_btn.text = "Sở Hữu\n(%d)" % GameState.owned_heroes.size()
-	all_btn.text = "Từ Điển\n(%d)" % GameState.hero_defs.size()
+	var owned_c: int = GameState.owned_heroes.size()
+	var total_c: int = maxi(1, GameState.hero_defs.size())
+	owned_btn.text = "Sở Hữu\n(%d)" % owned_c
+	all_btn.text = "Từ Điển\n(%d)" % total_c
+	coll_pct_label.text = "%d/%d" % [owned_c, total_c]
+	coll_bar.max_value = float(total_c)
+	coll_bar.value = float(owned_c)
+
+	class_filter_btn.text = "Nghề: Tất cả" if _class_filter == -1 else "Nghề: %s" % GameEnums.class_to_vi(_class_filter as GameEnums.HeroClass)
+	rarity_filter_btn.text = "Bậc: Tất cả" if _rarity_filter == -1 else "Bậc: %s" % GameEnums.rarity_to_string(_rarity_filter as GameEnums.Rarity)
 	sort_btn.text = "Xếp: Lực Chiến" if _sort_mode == 0 else ("Xếp: Cấp Độ" if _sort_mode == 1 else "Xếp: Bậc Hiếm")
 
 	owned_btn.disabled = _show_only_owned
@@ -79,11 +145,21 @@ func refresh_list() -> void:
 		UiThemeHelper.apply_bronze_button(owned_btn)
 		UiThemeHelper.apply_teal_cta(all_btn)
 
-	filter_all_btn.disabled = _element_filter == -1
-	filter_fire_btn.disabled = _element_filter == GameEnums.Element.FIRE
-	filter_wind_btn.disabled = _element_filter == GameEnums.Element.WIND
-	filter_earth_btn.disabled = _element_filter == GameEnums.Element.EARTH
-	filter_water_btn.disabled = _element_filter == GameEnums.Element.WATER
+	var elem_btns: Dictionary = {
+		-1: filter_all_btn,
+		GameEnums.Element.FIRE: filter_fire_btn,
+		GameEnums.Element.WIND: filter_wind_btn,
+		GameEnums.Element.EARTH: filter_earth_btn,
+		GameEnums.Element.WATER: filter_water_btn,
+	}
+	for ek: Variant in elem_btns.keys():
+		var b: Button = elem_btns[ek] as Button
+		var active: bool = int(ek) == _element_filter
+		b.disabled = active
+		if active:
+			UiThemeHelper.apply_teal_cta(b)
+		else:
+			UiThemeHelper.apply_bronze_button(b)
 
 	for child: Node in hero_grid.get_children():
 		child.queue_free()
@@ -94,6 +170,10 @@ func refresh_list() -> void:
 		if _show_only_owned and inst == null:
 			continue
 		if _element_filter != -1 and int(def.element) != _element_filter:
+			continue
+		if _class_filter != -1 and int(def.hero_class) != _class_filter:
+			continue
+		if _rarity_filter != -1 and int(def.rarity) != _rarity_filter:
 			continue
 		filtered.append(def)
 
@@ -125,11 +205,7 @@ func refresh_list() -> void:
 		card.call("setup", def, inst, stats)
 		card.connect("card_pressed", _on_hero_card_pressed)
 
-	count_label.text = "LINH TƯỚNG (%d/%d)  •  Hiển thị %d tướng (Bấm thẻ để Nâng cấp / Nâng sao / Lắp trang bị)" % [
-		GameState.owned_heroes.size(),
-		GameState.hero_defs.size(),
-		filtered.size(),
-	]
+	count_label.text = "LINH TƯỚNG (%d/%d)" % [filtered.size(), total_c]
 
 
 func _on_hero_card_pressed(hero_id: String) -> void:

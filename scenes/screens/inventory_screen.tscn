@@ -25,7 +25,7 @@ grow_vertical = 2
 theme_override_constants/separation = 12
 
 [node name="LeftCol" type="VBoxContainer" parent="RootHBox"]
-custom_minimum_size = Vector2(260, 0)
+custom_minimum_size = Vector2(224, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -48,26 +48,26 @@ text = "Tất cả Trang Bị"
 [node name="FilterWeaponBtn" type="Button" parent="RootHBox/LeftCol"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "⚔ Vũ Khí"
+theme_override_font_sizes/font_size = 18
+text = "Vũ Khí"
 
 [node name="FilterArmorBtn" type="Button" parent="RootHBox/LeftCol"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "🛡 Giáp"
+theme_override_font_sizes/font_size = 18
+text = "Giáp"
 
 [node name="FilterHelmBtn" type="Button" parent="RootHBox/LeftCol"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "👑 Mão Linh"
+theme_override_font_sizes/font_size = 18
+text = "Mão Linh"
 
 [node name="FilterBootsBtn" type="Button" parent="RootHBox/LeftCol"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "⚡ Giày"
+theme_override_font_sizes/font_size = 18
+text = "Giày"
 
 [node name="FeedbackLabel" type="Label" parent="RootHBox/LeftCol"]
 layout_mode = 2
@@ -92,6 +92,7 @@ autowrap_mode = 3
 [node name="Scroll" type="ScrollContainer" parent="RootHBox/RightParchment/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="ItemList" type="VBoxContainer" parent="RootHBox/RightParchment/VBox/Scroll"]
 layout_mode = 2

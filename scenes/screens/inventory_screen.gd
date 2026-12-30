@@ -3,6 +3,8 @@ extends Control
 signal inspect_hero_requested(hero_id: String)
 
 var _slot_filter: int = -1 # -1 = Tất cả, hoặc GameEnums.EquipSlot
+var _rarity_filter: int = -1
+var _rarity_filter_btn: Button = null
 var _bulk_sell_btn: Button = null
 var _confirm_overlay: Control = null
 var _confirm_panel: PanelContainer = null
@@ -28,20 +30,42 @@ var _hero_picker_list: VBoxContainer = null
 
 
 func _ready() -> void:
-	UiThemeHelper.apply_parchment_panel(right_parchment, 12)
-	count_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	UiThemeHelper.apply_dark_hud_panel(right_parchment, 12)
+	UiThemeHelper.apply_heading_font(count_label, 22)
+	count_label.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
+	resource_label.add_theme_font_size_override("font_size", 18)
+	resource_label.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+	filter_weapon_btn.icon = AssetContract.get_svg_icon("ic_atk")
+	filter_armor_btn.icon = AssetContract.get_svg_icon("ic_def")
+	filter_helm_btn.icon = AssetContract.get_svg_icon("ic_star")
+	filter_boots_btn.icon = AssetContract.get_svg_icon("ic_spd")
+	for fb: Button in [filter_all_btn, filter_weapon_btn, filter_armor_btn, filter_helm_btn, filter_boots_btn]:
+		fb.custom_minimum_size.y = 48.0
+		fb.expand_icon = true
+		fb.add_theme_font_size_override("font_size", 18)
+		UiThemeHelper.apply_bronze_button(fb)
 	filter_all_btn.pressed.connect(func() -> void: _set_filter(-1))
 	filter_weapon_btn.pressed.connect(func() -> void: _set_filter(GameEnums.EquipSlot.WEAPON))
 	filter_armor_btn.pressed.connect(func() -> void: _set_filter(GameEnums.EquipSlot.ARMOR))
 	filter_helm_btn.pressed.connect(func() -> void: _set_filter(GameEnums.EquipSlot.HELM))
 	filter_boots_btn.pressed.connect(func() -> void: _set_filter(GameEnums.EquipSlot.BOOTS))
 
+	_rarity_filter_btn = Button.new()
+	_rarity_filter_btn.name = "RarityFilterBtn"
+	_rarity_filter_btn.custom_minimum_size = Vector2(0, 48)
+	_rarity_filter_btn.text = "Bậc: Tất cả"
+	_rarity_filter_btn.add_theme_font_size_override("font_size", 18)
+	UiThemeHelper.apply_bronze_button(_rarity_filter_btn)
+	_rarity_filter_btn.pressed.connect(_cycle_rarity_filter)
+	left_col.add_child(_rarity_filter_btn)
+	left_col.move_child(_rarity_filter_btn, left_col.get_child_count() - 2)
+
 	_bulk_sell_btn = Button.new()
 	_bulk_sell_btn.name = "BulkSellRBtn"
-	_bulk_sell_btn.custom_minimum_size = Vector2(0, 44)
+	_bulk_sell_btn.custom_minimum_size = Vector2(0, 52)
 	_bulk_sell_btn.text = "Bán Nhanh Toàn Bộ R"
-	_bulk_sell_btn.add_theme_font_size_override("font_size", 14)
-	UiThemeHelper.apply_bronze_button(_bulk_sell_btn)
+	_bulk_sell_btn.add_theme_font_size_override("font_size", 18)
+	UiThemeHelper.apply_danger_button(_bulk_sell_btn)
 	_bulk_sell_btn.pressed.connect(_on_bulk_sell_r_pressed)
 	left_col.add_child(_bulk_sell_btn)
 	left_col.move_child(_bulk_sell_btn, left_col.get_child_count() - 2)
@@ -61,6 +85,13 @@ func _ready() -> void:
 
 func _set_filter(slot_val: int) -> void:
 	_slot_filter = slot_val
+	refresh_ui()
+
+
+func _cycle_rarity_filter() -> void:
+	var order: Array[int] = [-1, GameEnums.Rarity.SSR, GameEnums.Rarity.SR, GameEnums.Rarity.R]
+	var idx: int = order.find(_rarity_filter)
+	_rarity_filter = order[(idx + 1) % order.size()]
 	refresh_ui()
 
 
@@ -85,16 +116,36 @@ func refresh_ui() -> void:
 		total_runes += int(GameState.owned_runes[rk])
 	resource_label.text = (
 		"TÀI NGUYÊN HIỆN CÓ\n"
-		+ "Vàng: %d   |   Đá EXP: %d\n"
-		+ "Ngọc: %d   |   Vé: %d\n"
-		+ "Mảnh 6★: %d   |   Cổ Ngữ: %d"
-	) % [GameState.gold, GameState.exp_stone, GameState.gems, GameState.summon_tickets, GameState.hero_shards, total_runes]
+		+ "Vàng: %s  •  EXP: %s\n"
+		+ "Ngọc: %s  •  Vé: %s\n"
+		+ "Mảnh 6 Sao: %s  •  Cổ Ngữ: %d"
+	) % [
+		UiFormat.compact_number(GameState.gold),
+		UiFormat.compact_number(GameState.exp_stone),
+		UiFormat.compact_number(GameState.gems),
+		UiFormat.compact_number(GameState.summon_tickets),
+		UiFormat.compact_number(GameState.hero_shards),
+		total_runes,
+	]
 
-	filter_all_btn.disabled = _slot_filter == -1
-	filter_weapon_btn.disabled = _slot_filter == GameEnums.EquipSlot.WEAPON
-	filter_armor_btn.disabled = _slot_filter == GameEnums.EquipSlot.ARMOR
-	filter_helm_btn.disabled = _slot_filter == GameEnums.EquipSlot.HELM
-	filter_boots_btn.disabled = _slot_filter == GameEnums.EquipSlot.BOOTS
+	if _rarity_filter_btn != null:
+		_rarity_filter_btn.text = "Bậc: Tất cả" if _rarity_filter == -1 else "Bậc: %s" % GameEnums.rarity_to_string(_rarity_filter as GameEnums.Rarity)
+
+	var slot_btns: Dictionary = {
+		-1: filter_all_btn,
+		GameEnums.EquipSlot.WEAPON: filter_weapon_btn,
+		GameEnums.EquipSlot.ARMOR: filter_armor_btn,
+		GameEnums.EquipSlot.HELM: filter_helm_btn,
+		GameEnums.EquipSlot.BOOTS: filter_boots_btn,
+	}
+	for sk: Variant in slot_btns.keys():
+		var sb: Button = slot_btns[sk] as Button
+		var active: bool = int(sk) == _slot_filter
+		sb.disabled = active
+		if active:
+			UiThemeHelper.apply_teal_cta(sb)
+		else:
+			UiThemeHelper.apply_bronze_button(sb)
 
 	for child: Node in item_list.get_children():
 		item_list.remove_child(child)
@@ -105,16 +156,18 @@ func refresh_ui() -> void:
 	for eq: EquipmentInstance in all_items:
 		if _slot_filter != -1 and int(eq.slot) != _slot_filter:
 			continue
+		if _rarity_filter != -1 and int(eq.rarity) != _rarity_filter:
+			continue
 		item_list.add_child(_build_item_row(eq))
 		shown += 1
 
 	# Hiển thị thêm danh sách Cổ Ngữ đang sở hữu khi xem 'Tất cả'
 	if _slot_filter == -1 and total_runes > 0:
 		var r_hdr: Label = Label.new()
-		r_hdr.text = "— CỔ NGỮ ĐANG SỞ HỮU (%d) —" % total_runes
+		r_hdr.text = "CỔ NGỮ ĐANG SỞ HỮU (%d)" % total_runes
 		r_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		r_hdr.add_theme_font_size_override("font_size", 17)
-		r_hdr.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+		UiThemeHelper.apply_heading_font(r_hdr, 22)
+		r_hdr.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
 		item_list.add_child(r_hdr)
 		for rid: String in GameState.rune_order:
 			var own_c: int = GameState.get_rune_owned_count(rid)
@@ -169,24 +222,32 @@ func _build_rune_row(rune_id: String, own_count: int) -> PanelContainer:
 
 func _build_item_row(eq: EquipmentInstance) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override(
+		"panel",
+		UiThemeHelper.make_panel_style(Color(0.06, 0.086, 0.145, 0.92), GameEnums.rarity_color(eq.rarity), 10, 2, 8)
+	)
 	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
+	hbox.add_theme_constant_override("separation", 10)
 	panel.add_child(hbox)
 
-	var icon_rect: TextureRect = TextureRect.new()
-	icon_rect.custom_minimum_size = Vector2(54, 54)
-	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon_rect.texture = GameState.get_equipment_icon(eq.template_id)
-	hbox.add_child(icon_rect)
+	var slot_preview: Button = UiKit.make_item_slot(
+		GameState.get_equipment_icon(eq.template_id),
+		eq.rarity,
+		GameEnums.rarity_to_string(eq.rarity),
+		eq.locked,
+		72.0
+	)
+	slot_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(slot_preview)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.custom_minimum_size = Vector2(200.0, 0.0)
 	hbox.add_child(vbox)
 
 	var def_for_set: EquipmentDefinition = GameState.get_equipment_definition(eq.template_id)
 	var set_tag: String = " • %s" % def_for_set.set_name if (def_for_set != null and not def_for_set.set_name.is_empty()) else ""
-	var lock_prefix: String = "🔒 " if eq.locked else ""
+	var lock_prefix: String = "[KHÓA] " if eq.locked else ""
 	var header: Label = Label.new()
 	header.text = "%s[%s] %s (%s%s)" % [
 		lock_prefix,
@@ -195,42 +256,50 @@ func _build_item_row(eq: EquipmentInstance) -> PanelContainer:
 		GameEnums.slot_to_vi(eq.slot),
 		set_tag,
 	]
+	header.clip_text = true
+	header.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.add_theme_color_override("font_color", GameEnums.rarity_color(eq.rarity))
-	header.add_theme_font_size_override("font_size", 18)
+	header.add_theme_font_size_override("font_size", 19)
 	vbox.add_child(header)
 
 	var stats_lbl: Label = Label.new()
 	stats_lbl.text = EquipmentDefinition.format_item_stats(eq)
-	stats_lbl.add_theme_font_size_override("font_size", 15)
-	stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats_lbl.clip_text = true
+	stats_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	stats_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+	stats_lbl.add_theme_font_size_override("font_size", 17)
 	vbox.add_child(stats_lbl)
 
 	var status_lbl: Label = Label.new()
+	status_lbl.clip_text = true
+	status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if eq.equipped_hero_id.is_empty():
-		status_lbl.text = "Trạng thái: Chưa mặc"
+		status_lbl.text = "Chưa mặc"
 		status_lbl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.84, 1.0))
 	else:
 		var hdef: HeroDefinition = GameState.get_hero_definition(eq.equipped_hero_id)
 		var hname: String = hdef.name if hdef != null else eq.equipped_hero_id
-		status_lbl.text = "Đang mặc trên: %s" % hname
+		status_lbl.text = "Đang mặc: %s" % hname
 		status_lbl.add_theme_color_override("font_color", Color(0.55, 0.92, 0.68, 1.0))
-	status_lbl.add_theme_font_size_override("font_size", 14)
+	status_lbl.add_theme_font_size_override("font_size", 16)
 	vbox.add_child(status_lbl)
 
 	var uid_copy: String = eq.uid
 
 	var lock_btn: Button = Button.new()
-	lock_btn.custom_minimum_size = Vector2(52, 48)
-	lock_btn.text = "🔒" if eq.locked else "🔓"
+	lock_btn.custom_minimum_size = Vector2(54, 54)
+	lock_btn.icon = AssetContract.get_svg_icon("ic_lock" if eq.locked else "ic_unlock")
+	lock_btn.expand_icon = true
+	lock_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lock_btn.tooltip_text = "Mở khóa" if eq.locked else "Khóa trang bị"
 	UiThemeHelper.apply_bronze_button(lock_btn)
 	lock_btn.pressed.connect(func() -> void: _on_toggle_lock(uid_copy))
 	hbox.add_child(lock_btn)
 
 	var equip_btn: Button = Button.new()
-	equip_btn.custom_minimum_size = Vector2(96, 48)
-	equip_btn.add_theme_font_size_override("font_size", 14)
-	equip_btn.text = "Đổi Tướng" if not eq.equipped_hero_id.is_empty() else "Lắp Tướng"
+	equip_btn.custom_minimum_size = Vector2(104, 54)
+	equip_btn.add_theme_font_size_override("font_size", 17)
+	equip_btn.text = "Đổi / So" if not eq.equipped_hero_id.is_empty() else "Lắp / So"
 	UiThemeHelper.apply_teal_cta(equip_btn)
 	equip_btn.pressed.connect(func() -> void: _open_hero_picker_for_item(uid_copy))
 	hbox.add_child(equip_btn)
@@ -238,8 +307,8 @@ func _build_item_row(eq: EquipmentInstance) -> PanelContainer:
 	var def: EquipmentDefinition = GameState.get_equipment_definition(eq.template_id)
 	var price: int = def.sell_gold if def != null else 100
 	var sell_btn: Button = Button.new()
-	sell_btn.custom_minimum_size = Vector2(114, 48)
-	sell_btn.add_theme_font_size_override("font_size", 14)
+	sell_btn.custom_minimum_size = Vector2(114, 54)
+	sell_btn.add_theme_font_size_override("font_size", 17)
 	if not eq.equipped_hero_id.is_empty():
 		sell_btn.text = "Đang mặc"
 		sell_btn.disabled = true
@@ -249,7 +318,7 @@ func _build_item_row(eq: EquipmentInstance) -> PanelContainer:
 		sell_btn.disabled = true
 		UiThemeHelper.apply_bronze_button(sell_btn)
 	else:
-		sell_btn.text = "Bán +%dV" % price
+		sell_btn.text = "Bán +%sV" % UiFormat.compact_short(price)
 		UiThemeHelper.apply_bronze_button(sell_btn)
 		sell_btn.pressed.connect(func() -> void: _on_sell_pressed(uid_copy))
 	hbox.add_child(sell_btn)
@@ -270,8 +339,8 @@ func _on_sell_pressed(item_uid: String) -> void:
 		var def: EquipmentDefinition = GameState.get_equipment_definition(item.template_id)
 		var price: int = def.sell_gold if def != null else 100
 		_open_confirm(
-			"Xác nhận bán trang bị bậc [%s]?\n%s (+%d Vàng)\nMẹo: Bạn có thể bấm nút 🔒 để khóa trang bị quý." % [
-				GameEnums.rarity_to_string(item.rarity), item.name, price
+			"Xác nhận bán trang bị bậc [%s]?\n%s (+%s Vàng)\nMẹo: Bạn có thể bấm nút Khóa để tránh bán nhầm trang bị quý." % [
+				GameEnums.rarity_to_string(item.rarity), item.name, UiFormat.compact_number(price)
 			],
 			func() -> void:
 				var r: Dictionary = UpgradeSystem.sell_equipment(item_uid)
@@ -463,16 +532,31 @@ func _open_hero_picker_for_item(item_uid: String) -> void:
 		row.add_child(ptex)
 
 		var cur_uid: String = hinst.get_equipped_uid(eq.slot)
+		var cur_eq: EquipmentInstance = GameState.equipments.get(cur_uid, null) as EquipmentInstance if not cur_uid.is_empty() else null
 		var cur_txt: String = "Ô %s: Trống" % GameEnums.slot_to_vi(eq.slot)
-		if not cur_uid.is_empty() and GameState.equipments.has(cur_uid):
-			var cur_eq: EquipmentInstance = GameState.equipments[cur_uid] as EquipmentInstance
-			if cur_eq != null:
-				cur_txt = "Đang mặc: [%s] %s" % [GameEnums.rarity_to_string(cur_eq.rarity), cur_eq.name]
+		var cmp_parts: Array[String] = []
+		var d_hp: int = eq.bonus_hp - (cur_eq.bonus_hp if cur_eq != null else 0)
+		var d_atk: int = eq.bonus_atk - (cur_eq.bonus_atk if cur_eq != null else 0)
+		var d_def: int = eq.bonus_def - (cur_eq.bonus_def if cur_eq != null else 0)
+		var d_spd: int = eq.bonus_spd - (cur_eq.bonus_spd if cur_eq != null else 0)
+		if d_hp != 0:
+			cmp_parts.append("%s HP" % UiFormat.compact_signed(d_hp))
+		if d_atk != 0:
+			cmp_parts.append("%s ATK" % UiFormat.compact_signed(d_atk))
+		if d_def != 0:
+			cmp_parts.append("%s DEF" % UiFormat.compact_signed(d_def))
+		if d_spd != 0:
+			cmp_parts.append("%s SPD" % UiFormat.compact_signed(d_spd))
+		if cur_eq != null:
+			cur_txt = "Đang mặc: [%s] %s" % [GameEnums.rarity_to_string(cur_eq.rarity), cur_eq.name]
+		var cmp_str: String = "  |  So sánh: " + ", ".join(cmp_parts) if not cmp_parts.is_empty() else "  |  Chỉ số tương đương"
 		var form_tag: String = " [Đội hình]" if GameState.formation.has(hid) else ""
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.text = "%s (Lv.%d • LC %d)%s\n%s" % [hdef.name, hinst.level, GameState.get_hero_stats(hid).power, form_tag, cur_txt]
-		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.text = "%s (Lv.%d • LC %s)%s\n%s%s" % [
+			hdef.name, hinst.level, UiFormat.compact_number(GameState.get_hero_stats(hid).power), form_tag, cur_txt, cmp_str
+		]
+		lbl.add_theme_font_size_override("font_size", 17)
 		lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 		row.add_child(lbl)
 

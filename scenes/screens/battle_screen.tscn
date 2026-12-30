@@ -51,22 +51,34 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="SummonerBox" type="VBoxContainer" parent="MainVBox/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(168, 0)
 layout_mode = 2
 theme_override_constants/separation = 3
 alignment = 1
 
 [node name="SummonerLabel" type="Label" parent="MainVBox/HeaderPanel/HeaderRow/SummonerBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
-theme_override_font_sizes/font_size = 14
-text = "Linh Chủ Nộ: 0/100"
+theme_override_colors/font_color = Color(0.949, 0.89, 0.761, 1)
+theme_override_font_sizes/font_size = 16
+text = "Linh Chủ: 0/100"
 
 [node name="SummonerRageBar" type="ProgressBar" parent="MainVBox/HeaderPanel/HeaderRow/SummonerBox"]
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 max_value = 100.0
 show_percentage = false
+
+[node name="SummonerCastBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(106, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Hiệu Triệu"
+
+[node name="SummonerAutoBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Auto: TẮT"
 
 [node name="CenterBox" type="VBoxContainer" parent="MainVBox/HeaderPanel/HeaderRow"]
 layout_mode = 2
@@ -90,34 +102,40 @@ text = "Hiệp 1 / 15"
 horizontal_alignment = 1
 
 [node name="ElemHelpBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(78, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "? Hệ"
-
-[node name="AudioBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(54, 48)
+custom_minimum_size = Vector2(74, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "🔊"
+text = "Hệ"
+
+[node name="AudioBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(56, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = ""
 
 [node name="SpeedBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(76, 48)
+custom_minimum_size = Vector2(72, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 text = "x1"
 
-[node name="SkipBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(92, 48)
+[node name="PauseBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(96, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 17
+text = "Tạm dừng"
+
+[node name="SkipBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(88, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
 text = "Bỏ qua"
 
 [node name="RetreatBtn" type="Button" parent="MainVBox/HeaderPanel/HeaderRow"]
-custom_minimum_size = Vector2(86, 48)
+custom_minimum_size = Vector2(96, 52)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Thoát"
+theme_override_font_sizes/font_size = 17
+text = "Đầu Hàng"
 
 [node name="ArenaArea" type="HBoxContainer" parent="MainVBox"]
 layout_mode = 2
@@ -154,24 +172,35 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="BottomBar" type="PanelContainer" parent="MainVBox"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 66)
 layout_mode = 2
 
 [node name="Row" type="HBoxContainer" parent="MainVBox/BottomBar"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
-[node name="AuraBadgeLabel" type="Label" parent="MainVBox/BottomBar/Row"]
+[node name="TeamStripRow" type="HBoxContainer" parent="MainVBox/BottomBar/Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.96, 0.72, 1)
-theme_override_font_sizes/font_size = 14
-text = "Aura: -"
+theme_override_constants/separation = 8
 
-[node name="LogLabel" type="Label" parent="MainVBox/BottomBar/Row"]
+[node name="MetaCol" type="VBoxContainer" parent="MainVBox/BottomBar/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.92, 0.9, 0.84, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="AuraBadgeLabel" type="Label" parent="MainVBox/BottomBar/Row/MetaCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.96, 0.72, 1)
+theme_override_font_sizes/font_size = 15
+text = "Cộng hưởng: -"
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="LogLabel" type="Label" parent="MainVBox/BottomBar/Row/MetaCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.89, 0.761, 1)
+theme_override_font_sizes/font_size = 16
 text = "Nhật ký chiến đấu..."
 horizontal_alignment = 2
 text_overrun_behavior = 3
@@ -212,7 +241,7 @@ theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 18
-text = "⚔ GIAO CHIẾN ⚔"
+text = "GIAO CHIẾN"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -280,7 +309,7 @@ theme_override_colors/font_color = Color(1, 0.94, 0.52, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.03, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 34
-text = "★ TUYỆT KỸ ★"
+text = "TUYỆT KỸ"
 
 [node name="ElemHelpPopup" type="PanelContainer" parent="."]
 visible = false
@@ -296,7 +325,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.66, 1)
 theme_override_font_sizes/font_size = 17
 text = "VÒNG KHẮC CHẾ 4 NGUYÊN TỐ
-Hỏa  ▶  Phong  ▶  Địa  ▶  Thủy  ▶  Hỏa
+Hỏa  >  Phong  >  Địa  >  Thủy  >  Hỏa
 • Khắc chế: +25% Sát thương & +10% Chí mạng
 • Bị khắc chế: -15% Sát thương"
 horizontal_alignment = 1
@@ -335,7 +364,7 @@ theme_override_colors/font_color = Color(1, 0.92, 0.44, 1)
 theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.02, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 34
-text = "⚡ LINH CHỦ HIỆU TRIỆU ⚡"
+text = "LINH CHỦ HIỆU TRIỆU"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -413,18 +442,32 @@ theme_override_constants/separation = 12
 alignment = 1
 
 [node name="GoHeroesBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/DefeatShortcutRow"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
-text = "⬆ Nâng Tướng"
+theme_override_font_sizes/font_size = 18
+text = "Nâng Tướng"
 
 [node name="GoFormationBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox/DefeatShortcutRow"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
-text = "🛡 Đổi Đội Hình"
+theme_override_font_sizes/font_size = 18
+text = "Đổi Đội Hình"
+
+[node name="StatsToggleBtn" type="Button" parent="ResultOverlay/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Xem Thống Kê Sát Thương"
+
+[node name="DamageStatsPanel" type="PanelContainer" parent="ResultOverlay/Center/Panel/VBox"]
+visible = false
+layout_mode = 2
+
+[node name="StatsVBox" type="VBoxContainer" parent="ResultOverlay/Center/Panel/VBox/DamageStatsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="BtnRow" type="HBoxContainer" parent="ResultOverlay/Center/Panel/VBox"]
 layout_mode = 2

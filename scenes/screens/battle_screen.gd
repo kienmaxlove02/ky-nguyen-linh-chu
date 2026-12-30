@@ -8,6 +8,9 @@ const UNIT_VIEW_SCENE: PackedScene = preload("res://scenes/components/battle_uni
 static var _battle_seq: int = 0
 
 var _speed_mult: float = 1.0
+var _is_paused: bool = false
+var _manual_summoner_triggered: bool = false
+var _waiting_manual_summoner: bool = false
 var _playback_token: int = 0
 var _current_battle_id: String = ""
 var _outcome_committed: bool = false
@@ -17,6 +20,9 @@ var _committed_can_next: bool = false
 var _committed_can_retry: bool = true
 var _surrender_overlay: Control = null
 var _surrender_panel: PanelContainer = null
+var _pause_overlay: Control = null
+var _pause_panel: PanelContainer = null
+var _team_strip_widgets: Dictionary = {} # unit_id -> {card, hp_bar, rage_bar, port}
 var _shake_tween: Tween = null
 var _zoom_tween: Tween = null
 var _flash_tween: Tween = null
@@ -42,11 +48,14 @@ var _is_campaign: bool = true
 @onready var summoner_portrait: TextureRect = $MainVBox/HeaderPanel/HeaderRow/SummonerPortrait
 @onready var summoner_label: Label = $MainVBox/HeaderPanel/HeaderRow/SummonerBox/SummonerLabel
 @onready var summoner_bar: ProgressBar = $MainVBox/HeaderPanel/HeaderRow/SummonerBox/SummonerRageBar
+@onready var summoner_cast_btn: Button = $MainVBox/HeaderPanel/HeaderRow/SummonerCastBtn
+@onready var summoner_auto_btn: Button = $MainVBox/HeaderPanel/HeaderRow/SummonerAutoBtn
 @onready var title_label: Label = $MainVBox/HeaderPanel/HeaderRow/CenterBox/TitleLabel
 @onready var round_label: Label = $MainVBox/HeaderPanel/HeaderRow/CenterBox/RoundLabel
 @onready var elem_help_btn: Button = $MainVBox/HeaderPanel/HeaderRow/ElemHelpBtn
 @onready var audio_btn: Button = $MainVBox/HeaderPanel/HeaderRow/AudioBtn
 @onready var speed_btn: Button = $MainVBox/HeaderPanel/HeaderRow/SpeedBtn
+@onready var pause_btn: Button = $MainVBox/HeaderPanel/HeaderRow/PauseBtn
 @onready var skip_btn: Button = $MainVBox/HeaderPanel/HeaderRow/SkipBtn
 @onready var retreat_btn: Button = $MainVBox/HeaderPanel/HeaderRow/RetreatBtn
 
@@ -60,8 +69,9 @@ var _is_campaign: bool = true
 @onready var enemy_back_col: VBoxContainer = $MainVBox/ArenaArea/EnemyBackCol
 
 @onready var bottom_bar: PanelContainer = $MainVBox/BottomBar
-@onready var aura_badge_label: Label = $MainVBox/BottomBar/Row/AuraBadgeLabel
-@onready var log_label: Label = $MainVBox/BottomBar/Row/LogLabel
+@onready var team_strip_row: HBoxContainer = $MainVBox/BottomBar/Row/TeamStripRow
+@onready var aura_badge_label: Label = $MainVBox/BottomBar/Row/MetaCol/AuraBadgeLabel
+@onready var log_label: Label = $MainVBox/BottomBar/Row/MetaCol/LogLabel
 @onready var skill_dimmer: ColorRect = $SkillDimmer
 @onready var vfx_layer: BattleVfxLayer = $VfxLayer
 
@@ -86,6 +96,9 @@ var _is_campaign: bool = true
 @onready var defeat_shortcut_row: HBoxContainer = $ResultOverlay/Center/Panel/VBox/DefeatShortcutRow
 @onready var go_heroes_btn: Button = $ResultOverlay/Center/Panel/VBox/DefeatShortcutRow/GoHeroesBtn
 @onready var go_formation_btn: Button = $ResultOverlay/Center/Panel/VBox/DefeatShortcutRow/GoFormationBtn
+@onready var stats_toggle_btn: Button = $ResultOverlay/Center/Panel/VBox/StatsToggleBtn
+@onready var damage_stats_panel: PanelContainer = $ResultOverlay/Center/Panel/VBox/DamageStatsPanel
+@onready var damage_stats_vbox: VBoxContainer = $ResultOverlay/Center/Panel/VBox/DamageStatsPanel/StatsVBox
 @onready var next_btn: Button = $ResultOverlay/Center/Panel/VBox/BtnRow/NextBtn
 @onready var retry_btn: Button = $ResultOverlay/Center/Panel/VBox/BtnRow/RetryBtn
 @onready var home_btn: Button = $ResultOverlay/Center/Panel/VBox/BtnRow/HomeBtn
@@ -118,14 +131,27 @@ func _ready() -> void:
 	UiThemeHelper.apply_bronze_button(elem_help_btn)
 	UiThemeHelper.apply_bronze_button(audio_btn)
 	UiThemeHelper.apply_bronze_button(speed_btn)
+	UiThemeHelper.apply_bronze_button(pause_btn)
 	UiThemeHelper.apply_bronze_button(skip_btn)
-	UiThemeHelper.apply_bronze_button(retreat_btn)
+	UiThemeHelper.apply_danger_button(retreat_btn)
+	UiThemeHelper.apply_bronze_button(summoner_cast_btn)
+	UiThemeHelper.apply_bronze_button(summoner_auto_btn)
+	summoner_cast_btn.disabled = true
 
 	UiThemeHelper.apply_parchment_panel(result_panel, 16)
 	UiThemeHelper.apply_dark_hud_panel(reward_panel, 10)
+	UiThemeHelper.apply_dark_hud_panel(damage_stats_panel, 10)
+	UiThemeHelper.apply_heading_font(result_title, 36)
+	UiThemeHelper.apply_heading_font(hero_cast_skill_title, 34)
+	UiThemeHelper.apply_heading_font(cut_in_label, 34)
 	UiThemeHelper.apply_teal_cta(next_btn)
 	UiThemeHelper.apply_bronze_button(retry_btn)
 	UiThemeHelper.apply_bronze_button(home_btn)
+	UiThemeHelper.apply_bronze_button(stats_toggle_btn)
+	go_heroes_btn.icon = AssetContract.get_svg_icon("ic_heroes")
+	go_heroes_btn.expand_icon = true
+	go_formation_btn.icon = AssetContract.get_svg_icon("ic_formation")
+	go_formation_btn.expand_icon = true
 	UiThemeHelper.apply_bronze_button(go_heroes_btn)
 	UiThemeHelper.apply_bronze_button(go_formation_btn)
 
@@ -145,6 +171,10 @@ func _ready() -> void:
 	AudioManager.settings_changed.connect(_sync_battle_audio_btn)
 	_sync_battle_audio_btn()
 	speed_btn.pressed.connect(_on_speed_pressed)
+	pause_btn.pressed.connect(_toggle_pause)
+	summoner_auto_btn.pressed.connect(_on_summoner_auto_toggled)
+	summoner_cast_btn.pressed.connect(_on_summoner_cast_pressed)
+	stats_toggle_btn.pressed.connect(_on_stats_toggle_pressed)
 	skip_btn.pressed.connect(_on_skip_pressed)
 	retreat_btn.text = "Đầu Hàng"
 	retreat_btn.pressed.connect(_on_retreat_pressed)
@@ -152,6 +182,7 @@ func _ready() -> void:
 	retry_btn.pressed.connect(_on_retry_pressed)
 	home_btn.pressed.connect(_on_home_pressed)
 	_build_surrender_dialog()
+	_build_pause_dialog()
 	go_heroes_btn.pressed.connect(func() -> void:
 		_playback_token += 1
 		_clear_overlays_and_vfx()
@@ -184,7 +215,10 @@ func _ready() -> void:
 			defeat_shortcut_row.add_child(eb)
 	result_overlay.visible = false
 	elem_help_popup.visible = false
+	var saved_spd: int = AudioManager.battle_speed_idx
+	_speed_mult = 3.0 if saved_spd >= 2 else (2.0 if saved_spd == 1 else 1.0)
 	_update_speed_button()
+	_sync_summoner_auto_btn()
 	call_deferred("_capture_arena_origin")
 
 
@@ -201,7 +235,38 @@ func _exit_tree() -> void:
 
 func _sync_battle_audio_btn() -> void:
 	if audio_btn != null and is_instance_valid(audio_btn):
-		audio_btn.text = "🔇" if AudioManager.muted else "🔊"
+		audio_btn.text = ""
+		audio_btn.icon = AssetContract.get_svg_icon("ic_sound_off" if AudioManager.muted else "ic_sound_on")
+		audio_btn.expand_icon = true
+		audio_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sync_summoner_auto_btn()
+
+
+func _sync_summoner_auto_btn() -> void:
+	if summoner_auto_btn == null or not is_instance_valid(summoner_auto_btn):
+		return
+	var is_auto: bool = AudioManager.auto_summoner_skill
+	summoner_auto_btn.text = "Auto: BẬT" if is_auto else "Auto: TẮT"
+	if is_auto:
+		UiThemeHelper.apply_teal_cta(summoner_auto_btn)
+	else:
+		UiThemeHelper.apply_bronze_button(summoner_auto_btn)
+
+
+func _on_summoner_auto_toggled() -> void:
+	AudioManager.set_auto_summoner_skill(not AudioManager.auto_summoner_skill)
+	if AudioManager.auto_summoner_skill and _waiting_manual_summoner:
+		_manual_summoner_triggered = true
+
+
+func _on_summoner_cast_pressed() -> void:
+	if _waiting_manual_summoner:
+		_manual_summoner_triggered = true
+
+
+func _on_stats_toggle_pressed() -> void:
+	damage_stats_panel.visible = not damage_stats_panel.visible
+	stats_toggle_btn.text = "Ẩn Thống Kê Sát Thương" if damage_stats_panel.visible else "Xem Thống Kê Sát Thương"
 
 
 func _play_class_attack_sfx(hc: GameEnums.HeroClass) -> void:
@@ -332,12 +397,20 @@ func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_u
 	center_banner.visible = true
 	center_banner.modulate.a = 1.0
 	center_banner.scale = Vector2.ONE
-	skill_banner_label.text = "⚔ GIAO CHIẾN ⚔"
+	skill_banner_label.text = "GIAO CHIẾN"
+	_is_paused = false
+	_waiting_manual_summoner = false
+	_manual_summoner_triggered = false
+	if _pause_overlay != null:
+		_pause_overlay.visible = false
+	summoner_cast_btn.disabled = true
+	summoner_cast_btn.text = "Hiệu Triệu"
+	UiThemeHelper.apply_bronze_button(summoner_cast_btn)
 	summoner_bar.max_value = 100.0
 	summoner_bar.value = 0.0
-	summoner_label.text = "Linh Chủ Nộ: 0/100"
+	summoner_label.text = "Linh Chủ: 0/100"
 	var aura: Dictionary = GameState.get_formation_aura()
-	aura_badge_label.text = "Aura: %s" % str(aura["name"])
+	aura_badge_label.text = "Cộng hưởng: %s" % str(aura["name"])
 
 	var engine: BattleEngine = BattleEngine.new()
 	_battle_result = engine.run_battle(player_units, enemy_units)
@@ -367,13 +440,13 @@ func _commit_battle_outcome_immediately() -> void:
 			var reward: Dictionary = GameState.record_campaign_victory(_current_stage_id)
 			_committed_reward_text = "THƯỞNG VƯỢT LẦN ĐẦU" if bool(reward["is_first_clear"]) else "THƯỞNG ĐÁNH LẠI"
 			if int(reward["gold"]) > 0:
-				_committed_reward_items.append({"icon": "currency_gold", "name": "Vàng", "amount": "+%d" % int(reward["gold"]), "col": Color(0.98, 0.84, 0.36, 1.0)})
+				_committed_reward_items.append({"icon": "currency_gold", "name": "Vàng", "amount": "+%s" % UiFormat.compact_number(int(reward["gold"])), "col": Color(0.98, 0.84, 0.36, 1.0)})
 			if int(reward["exp_stone"]) > 0:
-				_committed_reward_items.append({"icon": "currency_exp", "name": "Đá EXP", "amount": "+%d" % int(reward["exp_stone"]), "col": Color(0.56, 0.94, 0.72, 1.0)})
+				_committed_reward_items.append({"icon": "currency_exp", "name": "Đá EXP", "amount": "+%s" % UiFormat.compact_number(int(reward["exp_stone"])), "col": Color(0.56, 0.94, 0.72, 1.0)})
 			if int(reward["gems"]) > 0:
-				_committed_reward_items.append({"icon": "currency_gem", "name": "Ngọc Linh", "amount": "+%d" % int(reward["gems"]), "col": Color(0.78, 0.66, 1.0, 1.0)})
+				_committed_reward_items.append({"icon": "currency_gem", "name": "Ngọc Linh", "amount": "+%s" % UiFormat.compact_number(int(reward["gems"])), "col": Color(0.78, 0.66, 1.0, 1.0)})
 			if int(reward["tickets"]) > 0:
-				_committed_reward_items.append({"icon": "currency_ticket", "name": "Vé Triệu Hồi", "amount": "+%d" % int(reward["tickets"]), "col": Color(0.98, 0.74, 0.44, 1.0)})
+				_committed_reward_items.append({"icon": "currency_ticket", "name": "Vé Triệu Hồi", "amount": "+%s" % UiFormat.compact_number(int(reward["tickets"])), "col": Color(0.98, 0.74, 0.44, 1.0)})
 			_committed_can_next = _current_stage_id < GameState.get_total_stages()
 		else:
 			_committed_reward_text = _build_defeat_diagnosis()
@@ -437,6 +510,89 @@ func _build_board(initial_snapshots: Array) -> void:
 	var e_back: Array[int] = [2, 3, 4]
 	_populate_col(enemy_front_col, 1, e_front, snap_by_key)
 	_populate_col(enemy_back_col, 1, e_back, snap_by_key)
+	_build_team_strip(initial_snapshots)
+
+
+func _build_team_strip(initial_snapshots: Array) -> void:
+	_team_strip_widgets.clear()
+	for c: Node in team_strip_row.get_children():
+		team_strip_row.remove_child(c)
+		c.queue_free()
+	var hp_bg: StyleBoxFlat = StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.05, 0.07, 0.12, 1.0)
+	hp_bg.set_corner_radius_all(3)
+	var hp_fill: StyleBoxFlat = StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.24, 0.86, 0.48, 1.0)
+	hp_fill.set_corner_radius_all(3)
+	var rg_fill: StyleBoxFlat = StyleBoxFlat.new()
+	rg_fill.bg_color = UiThemeHelper.COL_GOLD_BORDER
+	rg_fill.set_corner_radius_all(3)
+
+	for raw_snap: Variant in initial_snapshots:
+		if not (raw_snap is Dictionary):
+			continue
+		var snap: Dictionary = raw_snap
+		if int(snap.get("team", 1)) != 0:
+			continue
+		var uid: String = str(snap["unit_id"])
+		var hid: String = str(snap.get("hero_id", ""))
+		var el: GameEnums.Element = int(snap["element"]) as GameEnums.Element
+		var card: PanelContainer = PanelContainer.new()
+		card.custom_minimum_size = Vector2(96.0, 52.0)
+		card.add_theme_stylebox_override("panel", UiThemeHelper.make_panel_style(Color(0.06, 0.09, 0.15, 0.94), GameEnums.element_color(el), 8, 2, 4))
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		card.add_child(row)
+
+		var port: TextureRect = TextureRect.new()
+		port.custom_minimum_size = Vector2(36.0, 36.0)
+		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		port.texture = GameState.get_hero_portrait_texture(hid)
+		row.add_child(port)
+
+		var bars: VBoxContainer = VBoxContainer.new()
+		bars.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bars.alignment = BoxContainer.ALIGNMENT_CENTER
+		bars.add_theme_constant_override("separation", 4)
+		row.add_child(bars)
+
+		var hbar: ProgressBar = ProgressBar.new()
+		hbar.custom_minimum_size = Vector2(0.0, 9.0)
+		hbar.max_value = float(maxi(1, int(snap.get("max_hp", 100))))
+		hbar.value = float(int(snap.get("hp", int(snap.get("max_hp", 100)))))
+		hbar.show_percentage = false
+		hbar.add_theme_stylebox_override("background", hp_bg)
+		hbar.add_theme_stylebox_override("fill", hp_fill)
+		bars.add_child(hbar)
+
+		var rbar: ProgressBar = ProgressBar.new()
+		rbar.custom_minimum_size = Vector2(0.0, 8.0)
+		rbar.max_value = 100.0
+		rbar.value = float(int(snap.get("rage", 0)))
+		rbar.show_percentage = false
+		rbar.add_theme_stylebox_override("background", hp_bg)
+		rbar.add_theme_stylebox_override("fill", rg_fill)
+		bars.add_child(rbar)
+
+		team_strip_row.add_child(card)
+		_team_strip_widgets[uid] = {"card": card, "hp_bar": hbar, "rage_bar": rbar, "port": port}
+
+
+func _sync_team_strip_unit(uid: String, hp: int, max_hp: int, rage: int, is_dead: bool = false) -> void:
+	if not _team_strip_widgets.has(uid):
+		return
+	var w: Dictionary = _team_strip_widgets[uid] as Dictionary
+	var hbar: ProgressBar = w["hp_bar"] as ProgressBar
+	var rbar: ProgressBar = w["rage_bar"] as ProgressBar
+	var card: PanelContainer = w["card"] as PanelContainer
+	if is_instance_valid(hbar) and max_hp > 0:
+		hbar.max_value = float(max_hp)
+		hbar.value = float(maxi(0, hp))
+	if is_instance_valid(rbar) and rage >= 0:
+		rbar.value = float(clampi(rage, 0, 100))
+	if is_instance_valid(card):
+		card.modulate = Color(0.45, 0.45, 0.50, 0.72) if is_dead else Color.WHITE
 
 
 func _populate_col(container: VBoxContainer, team_id: int, slots: Array[int], snap_by_key: Dictionary) -> void:
@@ -514,12 +670,18 @@ func _is_melee_class(hc: GameEnums.HeroClass) -> bool:
 func _wait_scaled(sec_at_x1: float, token: int) -> bool:
 	if token != _playback_token or not is_inside_tree():
 		return false
-	if sec_at_x1 <= 0.0:
-		return true
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return false
+	while _is_paused and token == _playback_token and is_inside_tree():
+		await tree.process_frame
+	if token != _playback_token or not is_inside_tree():
+		return false
+	if sec_at_x1 <= 0.0:
+		return true
 	await tree.create_timer(sec_at_x1 / maxf(1.0, _speed_mult)).timeout
+	while _is_paused and token == _playback_token and is_inside_tree():
+		await tree.process_frame
 	return token == _playback_token and is_inside_tree()
 
 
@@ -569,7 +731,7 @@ func _play_unit_turn_group(group: BattleDirector.ActionGroup, token: int) -> boo
 
 	if not group.is_stun_skip():
 		summoner_bar.value = float(lead.summoner_rage)
-		summoner_label.text = "Linh Chủ Nộ: %d/100" % lead.summoner_rage
+		summoner_label.text = "Linh Chủ: %d/100" % lead.summoner_rage
 
 	var actor_view: Control = _unit_views.get(lead.actor_id, null) as Control
 	var actor_el: GameEnums.Element = _get_unit_element(lead.actor_id)
@@ -578,6 +740,7 @@ func _play_unit_turn_group(group: BattleDirector.ActionGroup, token: int) -> boo
 	if actor_view != null and is_instance_valid(actor_view):
 		actor_view.call("update_rage", lead.actor_rage)
 		actor_view.call("set_active_turn", true)
+	_sync_team_strip_unit(lead.actor_id, -1, -1, lead.actor_rage, false)
 	if not lead.log_text.is_empty():
 		_append_log(lead.log_text)
 
@@ -906,9 +1069,31 @@ func _play_summoner_turn_group(group: BattleDirector.ActionGroup, token: int) ->
 	if lead == null:
 		return true
 
+	# Khi tắt Auto Linh Chủ, cho phép người chơi bấm nút Hiệu Triệu (tự kích hoạt sau 2.8s để không kẹt trận)
+	if not AudioManager.auto_summoner_skill and is_inside_tree():
+		summoner_bar.value = 100.0
+		summoner_label.text = "Linh Chủ: SẴN SÀNG!"
+		summoner_cast_btn.disabled = false
+		summoner_cast_btn.text = "TUNG CHIÊU!"
+		UiThemeHelper.apply_teal_cta(summoner_cast_btn)
+		_waiting_manual_summoner = true
+		_manual_summoner_triggered = false
+		var wait_left: float = 2.8
+		var tree: SceneTree = get_tree()
+		while wait_left > 0.0 and not _manual_summoner_triggered and token == _playback_token and is_inside_tree():
+			if not _is_paused:
+				wait_left -= get_process_delta_time()
+			await tree.process_frame
+		_waiting_manual_summoner = false
+		summoner_cast_btn.disabled = true
+		summoner_cast_btn.text = "Hiệu Triệu"
+		UiThemeHelper.apply_bronze_button(summoner_cast_btn)
+		if token != _playback_token or not is_inside_tree():
+			return false
+
 	summoner_bar.value = 0.0
-	summoner_label.text = "Linh Chủ Nộ: 0/100"
-	skill_banner_label.text = "⚡ %s ⚡" % lead.skill_name
+	summoner_label.text = "Linh Chủ: 0/100"
+	skill_banner_label.text = lead.skill_name
 	_pulse_banner(GameEnums.element_color(GameEnums.Element.WATER).lightened(0.32))
 	if not lead.log_text.is_empty():
 		_append_log(lead.log_text)
@@ -939,6 +1124,7 @@ func _apply_single_damage_event(ev: BattleEvent, actor_el: GameEnums.Element) ->
 	var target_pos: Vector2 = _get_unit_vfx_pos(ev.target_id)
 	vfx_layer.play_impact_vfx(target_pos, actor_el, ev.is_crit, ev.is_skill, _speed_mult)
 	target_view.call("update_vitals", ev.target_hp, ev.target_max_hp, ev.target_shield, ev.target_rage, ev.target_status_tags, true)
+	_sync_team_strip_unit(ev.target_id, ev.target_hp, ev.target_max_hp, ev.target_rage, ev.target_hp <= 0)
 	target_view.call("play_hit_flash", ev.is_crit, _speed_mult)
 
 	var txt: String = "-%d" % ev.amount
@@ -960,6 +1146,7 @@ func _apply_single_die_event(die_ev: BattleEvent) -> void:
 		return
 	vfx_layer.play_death_vfx(_get_unit_vfx_pos(die_ev.target_id), _get_unit_element(die_ev.target_id), _speed_mult)
 	dead_view.call("mark_dead", true, _speed_mult)
+	_sync_team_strip_unit(die_ev.target_id, 0, 100, 0, true)
 	if not die_ev.log_text.is_empty():
 		_append_log(die_ev.log_text)
 
@@ -971,6 +1158,7 @@ func _apply_heals_and_statuses(group: BattleDirector.ActionGroup, actor_el: Game
 			continue
 		vfx_layer.play_heal_vfx(_get_unit_vfx_pos(h_ev.target_id), actor_el, _speed_mult)
 		heal_view.call("update_vitals", h_ev.target_hp, h_ev.target_max_hp, h_ev.target_shield, h_ev.target_rage, h_ev.target_status_tags, true)
+		_sync_team_strip_unit(h_ev.target_id, h_ev.target_hp, h_ev.target_max_hp, h_ev.target_rage, false)
 		heal_view.call("spawn_floating_text", "+%d" % h_ev.amount, Color(0.34, 0.96, 0.56, 1.0), false, _speed_mult)
 
 	for st_ev: BattleEvent in group.status_events:
@@ -1093,6 +1281,12 @@ func _show_battle_result() -> void:
 
 	if _surrender_overlay != null:
 		_surrender_overlay.visible = false
+	if _pause_overlay != null:
+		_pause_overlay.visible = false
+	_is_paused = false
+	_populate_damage_stats()
+	damage_stats_panel.visible = false
+	stats_toggle_btn.text = "Xem Thống Kê Sát Thương"
 	UiThemeHelper.pop_in_popup(result_overlay, result_panel)
 
 	if won and is_inside_tree():
@@ -1166,13 +1360,153 @@ func _make_reward_tile(item: Dictionary) -> PanelContainer:
 
 
 func _on_speed_pressed() -> void:
+	var next_idx: int = 0
 	if _speed_mult < 1.5:
 		_speed_mult = 2.0
+		next_idx = 1
 	elif _speed_mult < 2.5:
 		_speed_mult = 3.0
+		next_idx = 2
 	else:
 		_speed_mult = 1.0
+		next_idx = 0
+	AudioManager.set_battle_speed_idx(next_idx)
 	_update_speed_button()
+
+
+func _toggle_pause() -> void:
+	if _result_shown:
+		return
+	_is_paused = not _is_paused
+	if _pause_overlay != null:
+		if _is_paused:
+			UiThemeHelper.pop_in_popup(_pause_overlay, _pause_panel)
+		else:
+			_pause_overlay.visible = false
+
+
+func _build_pause_dialog() -> void:
+	var pop: Dictionary = UiKit.make_popup("TẠM DỪNG TRẬN ĐẤU", Vector2(520.0, 0.0), 96)
+	_pause_overlay = pop["overlay"] as Control
+	_pause_overlay.name = "PauseOverlay"
+	_pause_panel = pop["panel"] as PanelContainer
+	var close_b: Button = pop["close_btn"] as Button
+	close_b.text = "Tiếp Tục"
+	close_b.pressed.connect(func() -> void: _is_paused = false)
+	add_child(_pause_overlay)
+
+	var body: VBoxContainer = pop["body"] as VBoxContainer
+	var resume_b: Button = UiKit.make_button("Tiếp Tục Chiến Đấu", "primary", "", Vector2(0.0, 72.0))
+	resume_b.pressed.connect(func() -> void:
+		_is_paused = false
+		_pause_overlay.visible = false
+	)
+	body.add_child(resume_b)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+
+	var skip_b: Button = UiKit.make_button("Xem Kết Quả", "secondary", "", Vector2(0.0, 64.0))
+	skip_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skip_b.pressed.connect(func() -> void:
+		_is_paused = false
+		_pause_overlay.visible = false
+		_on_skip_pressed()
+	)
+	row.add_child(skip_b)
+
+	var surr_b: Button = UiKit.make_button("Đầu Hàng", "danger", "", Vector2(0.0, 64.0))
+	surr_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	surr_b.pressed.connect(func() -> void:
+		_is_paused = false
+		_pause_overlay.visible = false
+		_on_retreat_pressed()
+	)
+	row.add_child(surr_b)
+
+
+func _populate_damage_stats() -> void:
+	for c: Node in damage_stats_vbox.get_children():
+		damage_stats_vbox.remove_child(c)
+		c.queue_free()
+
+	var dmg_by_uid: Dictionary = {}
+	var heal_by_uid: Dictionary = {}
+	for uid_v: Variant in _unit_meta.keys():
+		var uid: String = str(uid_v)
+		if int((_unit_meta[uid] as Dictionary).get("team", 1)) == 0:
+			dmg_by_uid[uid] = 0
+			heal_by_uid[uid] = 0
+
+	for raw_ev: Variant in _battle_result.get("events", []):
+		var ev: BattleEvent = raw_ev as BattleEvent
+		if ev == null:
+			continue
+		if (ev.type == BattleEvent.Type.DAMAGE or ev.type == BattleEvent.Type.BURN_TICK) and dmg_by_uid.has(ev.actor_id):
+			dmg_by_uid[ev.actor_id] = int(dmg_by_uid[ev.actor_id]) + ev.amount
+		elif ev.type == BattleEvent.Type.HEAL and heal_by_uid.has(ev.actor_id):
+			heal_by_uid[ev.actor_id] = int(heal_by_uid[ev.actor_id]) + ev.amount
+
+	var max_dmg: int = 1
+	var uids: Array[String] = []
+	for u_v: Variant in dmg_by_uid.keys():
+		var uid: String = str(u_v)
+		uids.append(uid)
+		max_dmg = maxi(max_dmg, int(dmg_by_uid[uid]))
+	uids.sort_custom(func(a: String, b: String) -> bool: return int(dmg_by_uid[a]) > int(dmg_by_uid[b]))
+
+	var bar_bg: StyleBoxFlat = StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.06, 0.08, 0.14, 1.0)
+	bar_bg.set_corner_radius_all(4)
+	var bar_fill: StyleBoxFlat = StyleBoxFlat.new()
+	bar_fill.bg_color = UiThemeHelper.COL_GOLD_BORDER
+	bar_fill.set_corner_radius_all(4)
+
+	for uid: String in uids:
+		var meta: Dictionary = _unit_meta[uid] as Dictionary
+		var d_val: int = int(dmg_by_uid[uid])
+		var h_val: int = int(heal_by_uid[uid])
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+
+		var ic: TextureRect = TextureRect.new()
+		ic.custom_minimum_size = Vector2(36.0, 36.0)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture = GameState.get_hero_portrait_texture(str(meta.get("hero_id", "")))
+		row.add_child(ic)
+
+		var nm: Label = Label.new()
+		nm.custom_minimum_size = Vector2(140.0, 0.0)
+		nm.text = str(meta.get("name", uid))
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.add_theme_font_size_override("font_size", 17)
+		nm.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
+		row.add_child(nm)
+
+		var bar: ProgressBar = ProgressBar.new()
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.custom_minimum_size = Vector2(140.0, 14.0)
+		bar.max_value = float(max_dmg)
+		bar.value = float(d_val)
+		bar.show_percentage = false
+		bar.add_theme_stylebox_override("background", bar_bg)
+		bar.add_theme_stylebox_override("fill", bar_fill)
+		row.add_child(bar)
+
+		var val_l: Label = Label.new()
+		val_l.custom_minimum_size = Vector2(145.0, 0.0)
+		val_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var h_str: String = "  +%s HP" % UiFormat.compact_short(h_val) if h_val > 0 else ""
+		val_l.text = "%s ST%s" % [UiFormat.compact_number(d_val), h_str]
+		val_l.add_theme_font_size_override("font_size", 16)
+		val_l.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
+		row.add_child(val_l)
+
+		damage_stats_vbox.add_child(row)
 
 
 func _update_speed_button() -> void:
@@ -1261,6 +1595,10 @@ func _on_retreat_pressed() -> void:
 func request_back_action() -> bool:
 	if elem_help_popup != null and elem_help_popup.visible:
 		elem_help_popup.visible = false
+		return true
+	if _pause_overlay != null and _pause_overlay.visible:
+		_is_paused = false
+		_pause_overlay.visible = false
 		return true
 	if _surrender_overlay != null and _surrender_overlay.visible:
 		_surrender_overlay.visible = false
@@ -1430,7 +1768,7 @@ func _play_hero_cast_cutin(meta: Dictionary, skill_name: String) -> void:
 	hero_cast_portrait.flip_h = int(meta["team"]) == 1
 	hero_cast_hero_title.text = "%s • %s (%s)" % [GameEnums.rarity_to_string(rar), str(meta["name"]).to_upper(), GameEnums.element_to_vi(el)]
 	hero_cast_hero_title.add_theme_color_override("font_color", el_col.lightened(0.35))
-	hero_cast_skill_title.text = "★ %s ★" % skill_name.to_upper()
+	hero_cast_skill_title.text = skill_name.to_upper()
 
 	hero_cast_cut_in.visible = true
 	hero_cast_cut_in.modulate = Color(1, 1, 1, 0)
@@ -1463,7 +1801,7 @@ func _play_summoner_cutin(skill_name: String) -> void:
 		return
 	if _cutin_tween != null and _cutin_tween.is_valid():
 		_cutin_tween.kill()
-	cut_in_label.text = "⚡ %s ⚡" % skill_name.to_upper()
+	cut_in_label.text = skill_name.to_upper()
 	summoner_cut_in.visible = true
 	summoner_cut_in.modulate = Color(1, 1, 1, 0)
 	var dur: float = 0.16 / maxf(1.0, _speed_mult)
