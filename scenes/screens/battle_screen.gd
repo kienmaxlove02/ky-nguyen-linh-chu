@@ -797,7 +797,11 @@ func _play_basic_attack_group(
 			var p_tex: Texture2D = actor_view.call("get_portrait_texture") as Texture2D
 			var is_enemy: bool = int(_unit_meta.get(lead.actor_id, {}).get("team", 0)) == 1
 			vfx_layer.play_dash_afterimages(actor_vfx_pos, _get_unit_vfx_pos(tid), p_tex, is_enemy, actor_el, 0.18 / maxf(1.0, _speed_mult))
-			actor_view.call("play_melee_dash_to", strike_global, false, _speed_mult, impact_cb)
+			if actor_hc == GameEnums.HeroClass.ASSASSIN:
+				vfx_layer.play_cast_aura(actor_vfx_pos, actor_el, _speed_mult * 1.4)
+				actor_view.call("play_assassin_blink_to", strike_global, false, _speed_mult, impact_cb)
+			else:
+				actor_view.call("play_melee_dash_to", strike_global, false, _speed_mult, impact_cb)
 		else:
 			impact_cb.call()
 		return await _wait_scaled(0.54, token)
@@ -854,7 +858,7 @@ func _play_active_skill_group(
 			showed_ssr = true
 
 	if not showed_ssr:
-		skill_banner_label.text = "★ %s ★" % lead.skill_name
+		skill_banner_label.text = lead.skill_name
 		_pulse_banner(GameEnums.element_color(actor_el).lightened(0.28))
 
 	# Tối ưu thời lượng ở x2/x3 để tổng tuyệt kỹ giữ <= 1.2s ở x1

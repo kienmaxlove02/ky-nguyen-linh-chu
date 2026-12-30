@@ -116,6 +116,18 @@ static func has_cast_pose(hero_id: String) -> bool:
 	return _load_optional("res://assets/poses/%s_cast.png" % hero_id) != null
 
 
+static func get_attack_pose_texture(hero_id: String) -> Texture2D:
+	if hero_id.is_empty():
+		return null
+	return _load_optional("res://assets/sprites/%s_attack.png" % hero_id)
+
+
+static func get_hurt_pose_texture(hero_id: String) -> Texture2D:
+	if hero_id.is_empty():
+		return null
+	return _load_optional("res://assets/sprites/%s_hurt.png" % hero_id)
+
+
 static func _generate_vfx_fallback(vfx_name: String) -> ImageTexture:
 	# Vẽ texture 128x128 trắng/xám trên NỀN ĐEN THUẦN khớp 100% hợp đồng additive VFX
 	var sz: int = 128

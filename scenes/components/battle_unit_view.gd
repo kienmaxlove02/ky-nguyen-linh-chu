@@ -318,8 +318,10 @@ func _rebuild_status_icons(status_tags: Array[String], shield: int) -> void:
 	if shield > 0 and not merged_tags.has("Khiên"):
 		merged_tags.append("Khiên")
 
-	# Bật/tắt vòng sao quay trên đầu khi dính Choáng
+	# Bật/tắt vòng sao quay trên đầu khi dính Choáng + hào quang trạng thái trên thân tướng
 	stun_halo.set_stunned(merged_tags.has("Choáng"))
+	if silhouette != null:
+		silhouette.set_status_auras(merged_tags, shield > 0)
 
 	for tag: String in merged_tags:
 		var key: String = AssetContract.status_key_from_tag(tag)
@@ -342,16 +344,16 @@ func _make_status_fallback_chip(tag: String) -> Control:
 	var fg: Color = Color(1.0, 0.98, 0.92, 1.0)
 	match tag:
 		"Choáng":
-			code = "⚡"
+			code = "CHG"
 			bg = Color(0.74, 0.56, 0.10, 0.96)
 		"Đốt":
-			code = "🔥"
+			code = "ĐỐT"
 			bg = Color(0.78, 0.24, 0.14, 0.96)
 		"Độc":
-			code = "☠"
+			code = "ĐỘC"
 			bg = Color(0.36, 0.62, 0.18, 0.96)
 		"Khiên":
-			code = "🛡"
+			code = "KHI"
 			bg = Color(0.18, 0.52, 0.78, 0.96)
 		"DEF-":
 			code = "D-"
@@ -437,20 +439,28 @@ func play_melee_dash_to(
 		silhouette.play_cast_pose((dash_dur + hitstop_dur + return_dur * 0.6))
 		silhouette.set_skill_glow(1.0, GameEnums.element_color(element))
 
-	var strike_scale: Vector2 = Vector2(1.20, 1.08) if is_skill else Vector2(1.12, 1.04)
+	var strike_scale: Vector2 = Vector2(1.22, 1.08) if is_skill else Vector2(1.14, 1.05)
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(silhouette, "position", Vector2(-dir_x * 16.0, 4.0), windup_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(silhouette, "position", Vector2(-dir_x * 18.0, 5.0), windup_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(silhouette, "scale", Vector2(0.94, 1.06), windup_dur)
-	_action_tween.tween_property(silhouette, "rotation", -0.08 * dir_x, windup_dur)
-
-	_action_tween.chain().set_parallel(true)
-	_action_tween.tween_property(silhouette, "position", strike_offset, dash_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_action_tween.tween_property(silhouette, "scale", strike_scale, dash_dur)
-	_action_tween.tween_property(silhouette, "rotation", 0.08 * dir_x, dash_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.0, -0.18, windup_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_squash(v), 0.0, 0.10, windup_dur)
 
 	_action_tween.chain().tween_callback(func() -> void:
+		if not is_skill:
+			silhouette.play_attack_pose((dash_dur + hitstop_dur + return_dur * 0.35))
+	)
+	_action_tween.chain().set_parallel(true)
+	_action_tween.tween_property(silhouette, "position", strike_offset + Vector2(0.0, -10.0), dash_dur * 0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(silhouette, "scale", strike_scale, dash_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), -0.18, 0.24, dash_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_squash(v), 0.10, -0.06, dash_dur)
+	_action_tween.chain().tween_property(silhouette, "position", strike_offset, dash_dur * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+	_action_tween.chain().tween_callback(func() -> void:
+		silhouette.set_squash(0.08)
 		if on_impact_cb.is_valid():
 			on_impact_cb.call()
 	)
@@ -460,6 +470,8 @@ func play_melee_dash_to(
 	_action_tween.tween_property(silhouette, "position", Vector2.ZERO, return_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(silhouette, "scale", Vector2.ONE, return_dur)
 	_action_tween.tween_property(silhouette, "rotation", 0.0, return_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.24, 0.0, return_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_squash(v), 0.08, 0.0, return_dur)
 	if is_skill:
 		_action_tween.tween_method(func(v: float) -> void:
 			if not _is_dead:
@@ -468,6 +480,94 @@ func play_melee_dash_to(
 	_action_tween.chain().tween_callback(func() -> void:
 		z_index = 0
 		silhouette.z_index = 0
+	)
+
+
+func play_assassin_blink_to(
+	target_global_pos: Vector2,
+	is_skill: bool,
+	speed_mult: float,
+	on_impact_cb: Callable
+) -> void:
+	if not is_inside_tree() or _is_dead:
+		if on_impact_cb.is_valid():
+			on_impact_cb.call()
+		return
+	if _action_tween != null and _action_tween.is_valid():
+		_action_tween.kill()
+	if _spotlight_tween != null and _spotlight_tween.is_valid():
+		_spotlight_tween.kill()
+
+	_spotlight_active = false
+	silhouette.position = Vector2.ZERO
+	silhouette.rotation = 0.0
+	silhouette.scale = Vector2.ONE
+	silhouette.pivot_offset = silhouette.size * 0.5
+	z_index = 42
+
+	var dir_x: float = 1.0 if team == 0 else -1.0
+	var origin_global: Vector2 = get_vfx_center_global()
+	var delta_global: Vector2 = target_global_pos - origin_global
+	var dist: float = delta_global.length()
+	var strike_offset: Vector2 = Vector2(dir_x * 46.0, 0.0)
+	if dist > 60.0:
+		strike_offset = delta_global.normalized() * (dist - 54.0)
+
+	var spd: float = maxf(1.0, speed_mult)
+	var crouch_dur: float = 0.06 / spd
+	var blink_dur: float = 0.06 / spd
+	var combo_dur: float = 0.14 / spd
+	var hitstop_dur: float = 0.06 / spd
+	var return_dur: float = 0.14 / spd
+
+	if is_skill:
+		silhouette.set_skill_glow(1.0, GameEnums.element_color(element))
+
+	_action_tween = create_tween()
+	# 1. Nép người + biến mất trong chớp ảnh
+	_action_tween.set_parallel(true)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.0, -0.16, crouch_dur)
+	_action_tween.tween_property(silhouette, "modulate:a", 0.08, crouch_dur)
+	_action_tween.tween_property(silhouette, "scale", Vector2(1.22, 0.84), crouch_dur)
+
+	# 2. Tốc biến xuất hiện ngay sát mục tiêu ở tư thế chém
+	_action_tween.chain().tween_callback(func() -> void:
+		silhouette.position = strike_offset - Vector2(dir_x * 22.0, 0.0)
+		if is_skill:
+			silhouette.play_cast_pose(combo_dur + hitstop_dur + 0.12)
+		else:
+			silhouette.play_attack_pose(combo_dur + hitstop_dur + 0.10)
+		silhouette.set_lean(0.26)
+	)
+	_action_tween.chain().set_parallel(true)
+	_action_tween.tween_property(silhouette, "modulate:a", 1.0, blink_dur)
+	_action_tween.tween_property(silhouette, "position", strike_offset + Vector2(dir_x * 10.0, 0.0), blink_dur + combo_dur * 0.5).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(silhouette, "scale", Vector2(1.18, 1.06) if is_skill else Vector2(1.12, 1.04), blink_dur)
+
+	# 3. Nhát chém liên hoàn + hitstop
+	_action_tween.chain().tween_callback(func() -> void:
+		if on_impact_cb.is_valid():
+			on_impact_cb.call()
+	)
+	_action_tween.chain().tween_property(silhouette, "position", strike_offset - Vector2(dir_x * 8.0, 4.0), combo_dur * 0.5)
+	_action_tween.tween_interval(hitstop_dur)
+
+	# 4. Tốc biến trở về vị trí ban đầu
+	_action_tween.chain().set_parallel(true)
+	_action_tween.tween_property(silhouette, "modulate:a", 0.20, return_dur * 0.45)
+	_action_tween.tween_property(silhouette, "position", Vector2.ZERO, return_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(silhouette, "scale", Vector2.ONE, return_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.26, 0.0, return_dur)
+	_action_tween.chain().tween_property(silhouette, "modulate:a", 1.0, return_dur * 0.35)
+	if is_skill:
+		_action_tween.tween_method(func(v: float) -> void:
+			if not _is_dead:
+				silhouette.set_skill_glow(v, GameEnums.element_color(element))
+		, 1.0, 0.0, return_dur)
+	_action_tween.chain().tween_callback(func() -> void:
+		z_index = 0
+		silhouette.z_index = 0
+		silhouette.modulate.a = 1.0
 	)
 
 
@@ -494,22 +594,28 @@ func play_ranged_cast(is_skill: bool, speed_mult: float) -> void:
 	if is_skill:
 		silhouette.play_cast_pose((windup_dur + release_dur + recover_dur))
 		silhouette.set_skill_glow(1.0, GameEnums.element_color(element))
+	else:
+		silhouette.play_attack_pose((windup_dur + release_dur + recover_dur * 0.6))
+
+	var is_caster: bool = hero_class == GameEnums.HeroClass.MAGE or hero_class == GameEnums.HeroClass.PRIEST
+	var lift_y: float = -16.0 if (is_caster and is_skill) else (-10.0 if is_caster else -2.0)
 
 	_action_tween = create_tween()
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(silhouette, "position", Vector2(-dir_x * 10.0, -3.0), windup_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(silhouette, "scale", Vector2(1.08, 1.14) if is_skill else Vector2(0.96, 1.05), windup_dur)
-	_action_tween.tween_property(silhouette, "rotation", -0.05 * dir_x, windup_dur)
+	_action_tween.tween_property(silhouette, "position", Vector2(-dir_x * 12.0, lift_y * 0.6), windup_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(silhouette, "scale", Vector2(1.08, 1.14) if is_skill else Vector2(0.97, 1.06), windup_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.0, -0.16, windup_dur)
 
 	_action_tween.chain().set_parallel(true)
-	_action_tween.tween_property(silhouette, "position", Vector2(dir_x * 12.0, -8.0 if is_skill else -2.0), release_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(silhouette, "position", Vector2(dir_x * 14.0, lift_y), release_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(silhouette, "scale", Vector2(1.18, 1.12) if is_skill else Vector2(1.08, 1.04), release_dur)
-	_action_tween.tween_property(silhouette, "rotation", 0.04 * dir_x, release_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), -0.16, 0.18, release_dur)
 
 	_action_tween.chain().set_parallel(true)
 	_action_tween.tween_property(silhouette, "position", Vector2.ZERO, recover_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	_action_tween.tween_property(silhouette, "scale", Vector2.ONE, recover_dur)
 	_action_tween.tween_property(silhouette, "rotation", 0.0, recover_dur)
+	_action_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.18, 0.0, recover_dur)
 	if is_skill:
 		_action_tween.tween_method(func(v: float) -> void:
 			if not _is_dead:
@@ -545,11 +651,13 @@ func play_hit_flash(is_crit: bool, speed_mult: float) -> void:
 	var dur: float = 0.10 / maxf(1.0, speed_mult)
 
 	silhouette.set_hit_flash(1.0)
+	silhouette.play_hurt_pose(dur * 1.4)
 	_hit_tween = create_tween()
 	_hit_tween.set_parallel(true)
 	_hit_tween.tween_property(silhouette, "position", Vector2(dir_x * kb, 0.0), dur * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_hit_tween.tween_property(silhouette, "scale", Vector2(0.86, 1.10), dur * 0.45)
-	_hit_tween.tween_property(silhouette, "rotation", dir_x * (0.10 if is_crit else 0.06), dur * 0.45)
+	_hit_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), 0.0, -0.22 if is_crit else -0.14, dur * 0.45)
+	_hit_tween.tween_method(func(v: float) -> void: silhouette.set_squash(v), 0.0, 0.12 if is_crit else 0.07, dur * 0.45)
 	_hit_tween.tween_method(func(v: float) -> void:
 		silhouette.set_hit_flash(v)
 	, 1.0, 0.0, dur * 1.4)
@@ -557,6 +665,8 @@ func play_hit_flash(is_crit: bool, speed_mult: float) -> void:
 	_hit_tween.tween_property(silhouette, "position", Vector2.ZERO, dur).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_hit_tween.tween_property(silhouette, "scale", Vector2.ONE, dur)
 	_hit_tween.tween_property(silhouette, "rotation", 0.0, dur)
+	_hit_tween.tween_method(func(v: float) -> void: silhouette.set_lean(v), -0.22 if is_crit else -0.14, 0.0, dur)
+	_hit_tween.tween_method(func(v: float) -> void: silhouette.set_squash(v), 0.12 if is_crit else 0.07, 0.0, dur)
 
 
 func mark_dead(animated: bool = true, speed_mult: float = 1.0) -> void:
@@ -589,17 +699,19 @@ func mark_dead(animated: bool = true, speed_mult: float = 1.0) -> void:
 
 	if animated and is_inside_tree():
 		silhouette.pivot_offset = Vector2(silhouette.size.x * 0.5, silhouette.size.y * 0.85)
-		var dur: float = 0.28 / maxf(1.0, speed_mult)
+		var dur: float = 0.34 / maxf(1.0, speed_mult)
 		_death_tween = create_tween()
 		_death_tween.set_parallel(true)
 		_death_tween.tween_property(silhouette, "rotation", fall_rot, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_death_tween.tween_property(silhouette, "position", fall_pos, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		_death_tween.tween_property(self, "modulate", Color(0.55, 0.55, 0.60, 0.24), dur)
+		_death_tween.tween_method(func(v: float) -> void: silhouette.set_dissolve(v), 0.0, 0.82, dur)
+		_death_tween.tween_property(self, "modulate", Color(0.55, 0.55, 0.60, 0.18), dur)
 	else:
 		silhouette.rotation = fall_rot
 		silhouette.position = fall_pos
 		silhouette.scale = Vector2.ONE
-		modulate = Color(0.55, 0.55, 0.60, 0.24)
+		silhouette.set_dissolve(0.82)
+		modulate = Color(0.55, 0.55, 0.60, 0.18)
 
 
 func spawn_floating_text(text_val: String, col: Color, is_big: bool, speed_mult: float) -> void:
