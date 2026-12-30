@@ -121,7 +121,7 @@ text = "0"
 custom_minimum_size = Vector2(98, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "💎 Nạp"
+text = "🛒 Shop"
 
 [node name="AudioBtn" type="Button" parent="Layout/TopBar/Row" unique_id=1384225661]
 custom_minimum_size = Vector2(52, 42)
@@ -215,7 +215,7 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="AudioPopup/Center/Panel/VBox" unique_id=1471091402]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "🔊 CÀI ĐẶT ÂM THANH"
+text = "⚙ CÀI ĐẶT"
 horizontal_alignment = 1
 
 [node name="BgmRow" type="HBoxContainer" parent="AudioPopup/Center/Panel/VBox" unique_id=1260036184]

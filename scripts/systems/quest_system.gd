@@ -3,7 +3,7 @@ extends RefCounted
 
 
 static func ensure_daily_reset() -> void:
-	var today: String = Time.get_date_string_from_system()
+	var today: String = GameState.get_trusted_today_date()
 	if GameState.daily_quest_date != today:
 		GameState.daily_quest_date = today
 		GameState.daily_quest_progress.clear()

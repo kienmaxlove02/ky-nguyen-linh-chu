@@ -1,6 +1,8 @@
 class_name ArenaSystem
 extends RefCounted
 
+const DAILY_FREE_ATTEMPTS: int = 5
+
 const AI_NAMES: Array[String] = [
 	"Bắc Hải Linh Sư",
 	"Lôi Đình Kiếm Chủ",
@@ -54,7 +56,39 @@ static func get_rank_info(points: int) -> Dictionary:
 	}
 
 
+static func ensure_daily_reset() -> void:
+	var today: String = GameState.get_trusted_today_date()
+	if GameState.arena_daily_date != today:
+		GameState.arena_daily_date = today
+		GameState.arena_attempts_used = 0
+		GameState.arena_defeated_ids.clear()
+		GameState.call_deferred("emit_signal", "modes_progress_changed")
+
+
+static func get_remaining_attempts() -> int:
+	ensure_daily_reset()
+	return maxi(0, DAILY_FREE_ATTEMPTS - GameState.arena_attempts_used)
+
+
+static func is_opponent_defeated(opp_id: String) -> bool:
+	ensure_daily_reset()
+	return not opp_id.is_empty() and GameState.arena_defeated_ids.has(opp_id)
+
+
+static func can_challenge(opponent: Dictionary) -> Dictionary:
+	ensure_daily_reset()
+	if get_remaining_attempts() <= 0:
+		return {"ok": false, "reason": "Đã hết %d lượt Đấu Trường hôm nay! Hãy quay lại vào ngày mai." % DAILY_FREE_ATTEMPTS}
+	var oid: String = str(opponent.get("id", ""))
+	if is_opponent_defeated(oid):
+		return {"ok": false, "reason": "Bạn đã đánh bại đối thủ này. Hãy bấm 'Làm Mới Đối Thủ' để tìm đối thủ mới."}
+	if GameState.get_formation_power() <= 0:
+		return {"ok": false, "reason": "Đội hình chưa có tướng xuất trận!"}
+	return {"ok": true, "reason": ""}
+
+
 static func generate_ai_opponents() -> Array[Dictionary]:
+	ensure_daily_reset()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 
@@ -83,7 +117,10 @@ static func generate_ai_opponents() -> Array[Dictionary]:
 	if all_ids.is_empty():
 		return opponents
 
+	var now_stamp: int = GameState.get_trusted_now_unix()
+	var opp_idx: int = 0
 	for tier_cfg: Dictionary in tiers:
+		opp_idx += 1
 		var ai_name: String = AI_NAMES[rng.randi_range(0, AI_NAMES.size() - 1)]
 		while used_names.has(ai_name) and used_names.size() < AI_NAMES.size():
 			ai_name = AI_NAMES[rng.randi_range(0, AI_NAMES.size() - 1)]
@@ -118,6 +155,7 @@ static func generate_ai_opponents() -> Array[Dictionary]:
 			ai_power += StatCalculator.compute_power(tmp)
 
 		opponents.append({
+			"id": "opp_%d_%d" % [now_stamp, opp_idx],
 			"name": ai_name,
 			"tier_label": str(tier_cfg["label"]),
 			"points": maxi(800, GameState.arena_points + int(tier_cfg["pt_offset"])),
@@ -152,30 +190,39 @@ static func build_enemy_units_from_roster(roster: Array) -> Array[BattleUnit]:
 
 
 static func record_arena_result(won: bool, opponent: Dictionary) -> String:
+	ensure_daily_reset()
+	GameState.arena_attempts_used += 1
 	var old_rank: Dictionary = get_rank_info(GameState.arena_points)
 	var delta_pts: int = int(opponent.get("win_points", 25)) if won else int(old_rank.get("lose_points", -12))
 	GameState.arena_points = maxi(800, GameState.arena_points + delta_pts)
 	var new_rank: Dictionary = get_rank_info(GameState.arena_points)
 
 	QuestSystem.record_event("q_arena", 1)
-	GameState.modes_progress_changed.emit()
-
 	if won:
+		var oid: String = str(opponent.get("id", ""))
+		if not oid.is_empty() and not GameState.arena_defeated_ids.has(oid):
+			GameState.arena_defeated_ids.append(oid)
 		var g: int = int(old_rank.get("win_gold", 300))
 		var gm: int = int(old_rank.get("win_gems", 25))
 		var promo_txt: String = ""
-		if int(new_rank["index"]) > int(old_rank["index"]):
+		var new_idx: int = int(new_rank["index"])
+		if new_idx > GameState.arena_highest_rank_index:
+			GameState.arena_highest_rank_index = new_idx
 			var bonus_gems: int = 120
 			gm += bonus_gems
-			promo_txt = "\n★ THĂNG HẠNG [%s]! Thưởng thêm +%d Ngọc!" % [str(new_rank["name"]), bonus_gems]
+			promo_txt = "\n★ THĂNG HẠNG LẦN ĐẦU [%s]! Thưởng thêm +%d Ngọc!" % [str(new_rank["name"]), bonus_gems]
 		GameState.add_resources(g, 120, gm, 0)
+		GameState.modes_progress_changed.emit()
 		SaveManager.save_game()
-		return "THẮNG ĐẤU TRƯỜNG! +%d điểm (Hiện: %d • %s)\n+%d Vàng | +120 Đá EXP | +%d Ngọc%s" % [
-			delta_pts, GameState.arena_points, str(new_rank["name"]), g, gm, promo_txt
+		return "THẮNG ĐẤU TRƯỜNG! +%d điểm (Hiện: %d • %s | Còn %d/%d lượt)\n+%d Vàng | +120 Đá EXP | +%d Ngọc%s" % [
+			delta_pts, GameState.arena_points, str(new_rank["name"]),
+			get_remaining_attempts(), DAILY_FREE_ATTEMPTS, g, gm, promo_txt
 		]
 	else:
 		GameState.add_resources(80, 40, 0, 0)
+		GameState.modes_progress_changed.emit()
 		SaveManager.save_game()
-		return "THUA ĐẤU TRƯỜNG (%d điểm • Hiện: %d • %s)\nThưởng khích lệ: +80 Vàng | +40 Đá EXP" % [
-			delta_pts, GameState.arena_points, str(new_rank["name"])
+		return "THUA ĐẤU TRƯỜNG (%d điểm • Hiện: %d • %s | Còn %d/%d lượt)\nThưởng khích lệ: +80 Vàng | +40 Đá EXP" % [
+			delta_pts, GameState.arena_points, str(new_rank["name"]),
+			get_remaining_attempts(), DAILY_FREE_ATTEMPTS
 		]

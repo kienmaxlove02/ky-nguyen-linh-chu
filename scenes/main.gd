@@ -19,6 +19,13 @@ var _prebattle_screen: Control = null
 var _battle_screen: Control = null
 var _tab_tween: Tween = null
 var _fx_overlay: Control = null
+var _reset_confirm_overlay: Control = null
+var _reset_confirm_panel: PanelContainer = null
+var _reset_step_label: Label = null
+var _reset_confirm_btn: Button = null
+var _reset_step: int = 1
+var _exit_confirm_overlay: Control = null
+var _exit_confirm_panel: PanelContainer = null
 
 var _pending_mode: String = "" # "campaign", "tower", "arena"
 var _pending_stage_or_floor: int = 1
@@ -106,12 +113,34 @@ func _ready() -> void:
 
 	_apply_safe_area()
 	get_viewport().size_changed.connect(_apply_safe_area)
+	get_tree().set_auto_accept_quit(false)
 
 	_setup_audio_controls()
+	_build_reset_confirm_dialog()
+	_build_exit_confirm_dialog()
 	AudioManager.play_bgm("bgm_lobby", 0.35)
 
 	_on_state_loaded()
 	switch_tab("home")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_back_request()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		SaveManager.save_game()
+		get_tree().quit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_handle_back_request()
+
+
+func open_settings_popup() -> void:
+	_sync_audio_ui()
+	UiThemeHelper.pop_in_popup(audio_popup, audio_panel)
 
 
 func _setup_audio_controls() -> void:
@@ -127,10 +156,34 @@ func _setup_audio_controls() -> void:
 	bgm_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	sfx_lbl.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 
-	audio_btn.pressed.connect(func() -> void:
-		_sync_audio_ui()
-		UiThemeHelper.pop_in_popup(audio_popup, audio_panel)
-	)
+	# Thêm khu vực Quản Lý Dữ Liệu (Đặt lại dữ liệu với xác nhận 2 bước) ngay trong Cài đặt
+	var settings_vbox: VBoxContainer = audio_panel.get_node("VBox") as VBoxContainer
+	if settings_vbox != null and settings_vbox.get_node_or_null("DangerSection") == null:
+		var sep: HSeparator = HSeparator.new()
+		settings_vbox.add_child(sep)
+		var danger_box: VBoxContainer = VBoxContainer.new()
+		danger_box.name = "DangerSection"
+		danger_box.add_theme_constant_override("separation", 6)
+		var save_info: Label = Label.new()
+		save_info.text = "Dữ liệu game được tự động lưu và sao lưu (.bak) an toàn."
+		save_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		save_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		save_info.add_theme_font_size_override("font_size", 14)
+		save_info.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+		danger_box.add_child(save_info)
+
+		var reset_btn: Button = Button.new()
+		reset_btn.name = "OpenResetConfirmBtn"
+		reset_btn.custom_minimum_size = Vector2(0, 44)
+		reset_btn.text = "⚠ Đặt Lại Dữ Liệu Mới (Xóa Save)..."
+		reset_btn.add_theme_font_size_override("font_size", 15)
+		UiThemeHelper.apply_bronze_button(reset_btn)
+		reset_btn.add_theme_color_override("font_color", Color(1.0, 0.78, 0.76, 1.0))
+		reset_btn.pressed.connect(_open_reset_confirm_step1)
+		danger_box.add_child(reset_btn)
+		settings_vbox.add_child(danger_box)
+
+	audio_btn.pressed.connect(open_settings_popup)
 	close_audio_btn.pressed.connect(func() -> void: audio_popup.visible = false)
 	mute_toggle_btn.pressed.connect(func() -> void: AudioManager.toggle_mute())
 	bgm_slider.value_changed.connect(func(v: float) -> void:
@@ -141,6 +194,221 @@ func _setup_audio_controls() -> void:
 	)
 	AudioManager.settings_changed.connect(_sync_audio_ui)
 	_sync_audio_ui()
+
+
+func _build_reset_confirm_dialog() -> void:
+	_reset_confirm_overlay = Control.new()
+	_reset_confirm_overlay.name = "ResetConfirmOverlay"
+	_reset_confirm_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_reset_confirm_overlay.visible = false
+	_reset_confirm_overlay.z_index = 125
+	add_child(_reset_confirm_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.04, 0.80)
+	_reset_confirm_overlay.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_reset_confirm_overlay.add_child(center)
+
+	_reset_confirm_panel = PanelContainer.new()
+	_reset_confirm_panel.custom_minimum_size = Vector2(520.0, 0.0)
+	UiThemeHelper.apply_parchment_panel(_reset_confirm_panel, 16)
+	center.add_child(_reset_confirm_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	_reset_confirm_panel.add_child(vb)
+
+	var title_l: Label = Label.new()
+	title_l.text = "⚠ XÁC NHẬN ĐẶT LẠI DỮ LIỆU"
+	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_l.add_theme_font_size_override("font_size", 22)
+	title_l.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
+	vb.add_child(title_l)
+
+	_reset_step_label = Label.new()
+	_reset_step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reset_step_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reset_step_label.add_theme_font_size_override("font_size", 16)
+	_reset_step_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	vb.add_child(_reset_step_label)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	vb.add_child(row)
+
+	var cancel_btn: Button = Button.new()
+	cancel_btn.custom_minimum_size = Vector2(0, 48)
+	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel_btn.text = "Hủy Bỏ"
+	UiThemeHelper.apply_bronze_button(cancel_btn)
+	cancel_btn.pressed.connect(func() -> void: _reset_confirm_overlay.visible = false)
+	row.add_child(cancel_btn)
+
+	_reset_confirm_btn = Button.new()
+	_reset_confirm_btn.custom_minimum_size = Vector2(0, 48)
+	_reset_confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiThemeHelper.apply_teal_cta(_reset_confirm_btn)
+	_reset_confirm_btn.pressed.connect(_on_reset_confirm_step_pressed)
+	row.add_child(_reset_confirm_btn)
+
+
+func _open_reset_confirm_step1() -> void:
+	_reset_step = 1
+	_reset_step_label.text = "BƯỚC 1/2: Bạn có chắc muốn xóa toàn bộ tiến độ hiện tại (tướng, cấp độ, trang bị, ải đã vượt) để chơi lại từ đầu?"
+	_reset_confirm_btn.text = "Tiếp Tục (1/2)"
+	UiThemeHelper.pop_in_popup(_reset_confirm_overlay, _reset_confirm_panel)
+
+
+func _on_reset_confirm_step_pressed() -> void:
+	if _reset_step == 1:
+		_reset_step = 2
+		_reset_step_label.text = "BƯỚC 2/2: CẢNH BÁO CUỐI CÙNG!\nToàn bộ file lưu và bản sao lưu (.bak) sẽ bị xóa vĩnh viễn và không thể khôi phục."
+		_reset_confirm_btn.text = "XÓA VĨNH VIỄN"
+		return
+	_reset_confirm_overlay.visible = false
+	audio_popup.visible = false
+	SaveManager.reset_save()
+
+
+func _build_exit_confirm_dialog() -> void:
+	_exit_confirm_overlay = Control.new()
+	_exit_confirm_overlay.name = "ExitConfirmOverlay"
+	_exit_confirm_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_exit_confirm_overlay.visible = false
+	_exit_confirm_overlay.z_index = 130
+	add_child(_exit_confirm_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.04, 0.78)
+	_exit_confirm_overlay.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_exit_confirm_overlay.add_child(center)
+
+	_exit_confirm_panel = PanelContainer.new()
+	_exit_confirm_panel.custom_minimum_size = Vector2(460.0, 0.0)
+	UiThemeHelper.apply_parchment_panel(_exit_confirm_panel, 16)
+	center.add_child(_exit_confirm_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	_exit_confirm_panel.add_child(vb)
+
+	var title_l: Label = Label.new()
+	title_l.text = "THOÁT KỶ NGUYÊN LINH CHỦ?"
+	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_l.add_theme_font_size_override("font_size", 22)
+	title_l.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	vb.add_child(title_l)
+
+	var desc_l: Label = Label.new()
+	desc_l.text = "Tiến độ đã được tự động lưu. Bạn có muốn thoát game không?"
+	desc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_l.add_theme_font_size_override("font_size", 16)
+	desc_l.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
+	vb.add_child(desc_l)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	vb.add_child(row)
+
+	var stay_btn: Button = Button.new()
+	stay_btn.custom_minimum_size = Vector2(0, 48)
+	stay_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stay_btn.text = "Ở Lại"
+	UiThemeHelper.apply_teal_cta(stay_btn)
+	stay_btn.pressed.connect(func() -> void: _exit_confirm_overlay.visible = false)
+	row.add_child(stay_btn)
+
+	var quit_btn: Button = Button.new()
+	quit_btn.custom_minimum_size = Vector2(0, 48)
+	quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quit_btn.text = "Thoát Game"
+	UiThemeHelper.apply_bronze_button(quit_btn)
+	quit_btn.pressed.connect(func() -> void:
+		SaveManager.save_game()
+		get_tree().quit()
+	)
+	row.add_child(quit_btn)
+
+
+func _handle_back_request() -> void:
+	# Ngăn xếp Back Android: Popup tầng cao -> Trận đấu -> Màn phụ -> Popup trong tab -> Tab về Sảnh -> Hỏi thoát
+	if _exit_confirm_overlay != null and _exit_confirm_overlay.visible:
+		_exit_confirm_overlay.visible = false
+		return
+	if _reset_confirm_overlay != null and _reset_confirm_overlay.visible:
+		_reset_confirm_overlay.visible = false
+		return
+	if shop_popup != null and shop_popup.visible:
+		shop_popup.visible = false
+		return
+	if audio_popup != null and audio_popup.visible:
+		audio_popup.visible = false
+		return
+	if _battle_screen != null and is_instance_valid(_battle_screen):
+		if _battle_screen.has_method("request_back_action"):
+			_battle_screen.call("request_back_action")
+		return
+	if _prebattle_screen != null and is_instance_valid(_prebattle_screen):
+		_close_prebattle()
+		return
+	if _mode_screen != null and is_instance_valid(_mode_screen):
+		_close_mode_screen()
+		return
+	if _close_active_tab_popup():
+		return
+	if _current_tab != "home":
+		switch_tab("home")
+		return
+	UiThemeHelper.pop_in_popup(_exit_confirm_overlay, _exit_confirm_panel)
+
+
+func _close_active_tab_popup() -> bool:
+	if _current_screen == null or not is_instance_valid(_current_screen):
+		return false
+	# HomeScreen popups
+	var idle_p: Control = _current_screen.get_node_or_null("IdleRewardPopup") as Control
+	if idle_p != null and idle_p.visible:
+		idle_p.visible = false
+		return true
+	var gift_p: Control = _current_screen.get_node_or_null("GiftCodePopup") as Control
+	if gift_p != null and gift_p.visible:
+		gift_p.visible = false
+		return true
+	# HeroListScreen popups (EquipPicker trước rồi HeroDetailPopup)
+	var detail_p: Control = _current_screen.get_node_or_null("HeroDetailPopup") as Control
+	if detail_p != null and detail_p.visible:
+		var picker_p: Control = detail_p.get_node_or_null("EquipPickerPopup") as Control
+		if picker_p != null and picker_p.visible:
+			picker_p.visible = false
+			return true
+		if detail_p.has_method("_on_close_pressed"):
+			detail_p.call("_on_close_pressed")
+		else:
+			detail_p.visible = false
+		return true
+	# SummonScreen overlays
+	var s_anim: Control = _current_screen.get_node_or_null("SummonAnimOverlay") as Control
+	if s_anim != null and s_anim.visible:
+		if _current_screen.has_method("_on_skip_summon_anim"):
+			_current_screen.call("_on_skip_summon_anim")
+		return true
+	var s_res: Control = _current_screen.get_node_or_null("ResultOverlay") as Control
+	if s_res != null and s_res.visible:
+		if _current_screen.has_method("_on_close_result"):
+			_current_screen.call("_on_close_result")
+		else:
+			s_res.visible = false
+		return true
+	return false
 
 
 func _sync_audio_ui() -> void:
@@ -341,7 +609,7 @@ func _refresh_top_bar_meta() -> void:
 	btn_quest.text = "Nhiệm Vụ"
 	UiThemeHelper.set_red_dot(btn_summon, can_pull_any, 16.0, -4.0, 3.0)
 	UiThemeHelper.set_red_dot(btn_quest, QuestSystem.has_claimable_anything(), 16.0, -4.0, 3.0)
-	var first_rech_ready: bool = not GameState.redeemed_codes.has("SHOP_ONCE_FIRST_RECHARGE")
+	var first_rech_ready: bool = OS.is_debug_build() and not GameState.redeemed_codes.has("SHOP_ONCE_FIRST_RECHARGE")
 	UiThemeHelper.set_red_dot(shop_btn, first_rech_ready, 14.0, -3.0, 3.0)
 
 
@@ -369,6 +637,7 @@ func switch_tab(tab_name: String) -> void:
 			next_screen.connect("tower_requested", open_tower_mode)
 			next_screen.connect("arena_requested", open_arena_mode)
 			next_screen.connect("summon_requested", func() -> void: switch_tab("summon"))
+			next_screen.connect("settings_requested", open_settings_popup)
 		"heroes":
 			next_screen = HERO_LIST_SCREEN_SCENE.instantiate() as Control
 		"formation":
@@ -506,6 +775,9 @@ func open_tower_prebattle(floor_num: int) -> void:
 func open_arena_prebattle(opponent: Dictionary) -> void:
 	if _prebattle_screen != null or _battle_screen != null:
 		return
+	var chk: Dictionary = ArenaSystem.can_challenge(opponent)
+	if not bool(chk["ok"]):
+		return
 	_pending_mode = "arena"
 	_pending_arena_opponent = opponent.duplicate(true)
 	var roster: Array = _pending_arena_opponent.get("roster", [])
@@ -615,6 +887,12 @@ func _restart_tower_battle(floor_num: int) -> void:
 func _start_arena_battle(opponent: Dictionary) -> void:
 	if _battle_screen != null:
 		return
+	var chk: Dictionary = ArenaSystem.can_challenge(opponent)
+	if not bool(chk["ok"]):
+		_sync_layout_visibility()
+		if _mode_screen != null and _mode_screen.has_method("refresh_ui"):
+			_mode_screen.call("refresh_ui")
+		return
 	var battle: Control = BATTLE_SCREEN_SCENE.instantiate() as Control
 	add_child(battle)
 	_battle_screen = battle
@@ -631,6 +909,9 @@ func _start_arena_battle(opponent: Dictionary) -> void:
 		"player_units": BattleEngine.build_player_units_from_state(),
 		"enemy_units": ArenaSystem.build_enemy_units_from_roster(roster),
 		"can_next": false,
+		"can_retry_on_win": false,
+		"can_retry_check": func() -> bool:
+			return ArenaSystem.get_remaining_attempts() > 0 and not ArenaSystem.is_opponent_defeated(str(opp_copy.get("id", ""))),
 		"on_victory": func() -> String:
 			return ArenaSystem.record_arena_result(true, opp_copy),
 		"on_defeat": func() -> String:

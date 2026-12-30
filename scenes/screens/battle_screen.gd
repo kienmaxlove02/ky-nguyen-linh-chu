@@ -5,8 +5,18 @@ signal battle_shortcut_requested(tab_name: String)
 
 const UNIT_VIEW_SCENE: PackedScene = preload("res://scenes/components/battle_unit_view.tscn")
 
+static var _battle_seq: int = 0
+
 var _speed_mult: float = 1.0
 var _playback_token: int = 0
+var _current_battle_id: String = ""
+var _outcome_committed: bool = false
+var _committed_reward_text: String = ""
+var _committed_reward_items: Array[Dictionary] = []
+var _committed_can_next: bool = false
+var _committed_can_retry: bool = true
+var _surrender_overlay: Control = null
+var _surrender_panel: PanelContainer = null
 var _shake_tween: Tween = null
 var _zoom_tween: Tween = null
 var _flash_tween: Tween = null
@@ -136,10 +146,12 @@ func _ready() -> void:
 	_sync_battle_audio_btn()
 	speed_btn.pressed.connect(_on_speed_pressed)
 	skip_btn.pressed.connect(_on_skip_pressed)
-	retreat_btn.pressed.connect(_on_home_pressed)
+	retreat_btn.text = "Đầu Hàng"
+	retreat_btn.pressed.connect(_on_retreat_pressed)
 	next_btn.pressed.connect(_on_next_pressed)
 	retry_btn.pressed.connect(_on_retry_pressed)
 	home_btn.pressed.connect(_on_home_pressed)
+	_build_surrender_dialog()
 	go_heroes_btn.pressed.connect(func() -> void:
 		_playback_token += 1
 		_clear_overlays_and_vfx()
@@ -309,8 +321,58 @@ func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_u
 
 	var engine: BattleEngine = BattleEngine.new()
 	_battle_result = engine.run_battle(player_units, enemy_units)
+	_battle_seq += 1
+	_current_battle_id = "%s_%d_%d" % ["camp" if _is_campaign else "custom", GameState.get_trusted_now_unix(), _battle_seq]
+	_outcome_committed = false
+	_commit_battle_outcome_immediately()
 	_build_board(_battle_result["initial_snapshots"])
 	_play_groups_async(my_token)
+
+
+func _commit_battle_outcome_immediately() -> void:
+	if _outcome_committed:
+		return
+	if not GameState.mark_battle_settled(_current_battle_id):
+		_outcome_committed = true
+		return
+	_outcome_committed = true
+
+	var won: bool = int(_battle_result.get("winner_team", 1)) == 0
+	_committed_reward_items.clear()
+	_committed_can_next = false
+	_committed_can_retry = true
+
+	if _is_campaign:
+		if won:
+			var reward: Dictionary = GameState.record_campaign_victory(_current_stage_id)
+			_committed_reward_text = "THƯỞNG VƯỢT LẦN ĐẦU" if bool(reward["is_first_clear"]) else "THƯỞNG ĐÁNH LẠI"
+			if int(reward["gold"]) > 0:
+				_committed_reward_items.append({"icon": "currency_gold", "name": "Vàng", "amount": "+%d" % int(reward["gold"]), "col": Color(0.98, 0.84, 0.36, 1.0)})
+			if int(reward["exp_stone"]) > 0:
+				_committed_reward_items.append({"icon": "currency_exp", "name": "Đá EXP", "amount": "+%d" % int(reward["exp_stone"]), "col": Color(0.56, 0.94, 0.72, 1.0)})
+			if int(reward["gems"]) > 0:
+				_committed_reward_items.append({"icon": "currency_gem", "name": "Ngọc Linh", "amount": "+%d" % int(reward["gems"]), "col": Color(0.78, 0.66, 1.0, 1.0)})
+			if int(reward["tickets"]) > 0:
+				_committed_reward_items.append({"icon": "currency_ticket", "name": "Vé Triệu Hồi", "amount": "+%d" % int(reward["tickets"]), "col": Color(0.98, 0.74, 0.44, 1.0)})
+			_committed_can_next = _current_stage_id < GameState.get_total_stages()
+		else:
+			_committed_reward_text = "Gợi ý: Hãy nâng cấp tướng, mặc trang bị đủ bộ hoặc đổi đội hình 2-3 / 3-2!"
+			_committed_can_next = false
+	else:
+		if won and _custom_config.has("on_victory"):
+			var cb: Callable = _custom_config["on_victory"]
+			_committed_reward_text = str(cb.call())
+		elif not won and _custom_config.has("on_defeat"):
+			var dcb: Callable = _custom_config["on_defeat"]
+			_committed_reward_text = str(dcb.call())
+		else:
+			_committed_reward_text = "Trận đấu kết thúc."
+		_committed_can_next = won and bool(_custom_config.get("can_next", false))
+		if won and not bool(_custom_config.get("can_retry_on_win", true)):
+			_committed_can_retry = false
+		elif _custom_config.has("can_retry_check"):
+			var rchk: Callable = _custom_config["can_retry_check"]
+			_committed_can_retry = bool(rchk.call())
 
 
 func _build_board(initial_snapshots: Array) -> void:
@@ -984,34 +1046,13 @@ func _show_battle_result() -> void:
 
 	result_detail.text = "Kết thúc sau %d / %d hiệp." % [rounds, BattleEngine.MAX_ROUNDS]
 
-	var reward_items: Array[Dictionary] = []
-	if _is_campaign:
-		if won:
-			var reward: Dictionary = GameState.record_campaign_victory(_current_stage_id)
-			reward_label.text = "THƯỞNG VƯỢT LẦN ĐẦU" if bool(reward["is_first_clear"]) else "THƯỞNG ĐÁNH LẠI"
-			if int(reward["gold"]) > 0:
-				reward_items.append({"icon": "currency_gold", "name": "Vàng", "amount": "+%d" % int(reward["gold"]), "col": Color(0.98, 0.84, 0.36, 1.0)})
-			if int(reward["exp_stone"]) > 0:
-				reward_items.append({"icon": "currency_exp", "name": "Đá EXP", "amount": "+%d" % int(reward["exp_stone"]), "col": Color(0.56, 0.94, 0.72, 1.0)})
-			if int(reward["gems"]) > 0:
-				reward_items.append({"icon": "currency_gem", "name": "Ngọc Linh", "amount": "+%d" % int(reward["gems"]), "col": Color(0.78, 0.66, 1.0, 1.0)})
-			if int(reward["tickets"]) > 0:
-				reward_items.append({"icon": "currency_ticket", "name": "Vé Triệu Hồi", "amount": "+%d" % int(reward["tickets"]), "col": Color(0.98, 0.74, 0.44, 1.0)})
-			next_btn.visible = _current_stage_id < GameState.get_total_stages()
-		else:
-			reward_label.text = "Gợi ý: Hãy nâng cấp tướng, mặc trang bị đủ bộ hoặc đổi đội hình 2-3 / 3-2!"
-			next_btn.visible = false
-	else:
-		if won and _custom_config.has("on_victory"):
-			var cb: Callable = _custom_config["on_victory"]
-			reward_label.text = str(cb.call())
-		elif not won and _custom_config.has("on_defeat"):
-			var dcb: Callable = _custom_config["on_defeat"]
-			reward_label.text = str(dcb.call())
-		else:
-			reward_label.text = "Trận đấu kết thúc."
-		next_btn.visible = won and bool(_custom_config.get("can_next", false))
+	var reward_items: Array[Dictionary] = _committed_reward_items
+	reward_label.text = _committed_reward_text
+	next_btn.visible = _committed_can_next
+	retry_btn.visible = _committed_can_retry
 
+	if _surrender_overlay != null:
+		_surrender_overlay.visible = false
 	UiThemeHelper.pop_in_popup(result_overlay, result_panel)
 
 	if won and is_inside_tree():
@@ -1162,9 +1203,106 @@ func _on_retry_pressed() -> void:
 
 func _on_home_pressed() -> void:
 	_playback_token += 1
+	if _surrender_overlay != null:
+		_surrender_overlay.visible = false
 	_lock_result_buttons()
 	_clear_overlays_and_vfx()
 	battle_closed.emit()
+
+
+func _on_retreat_pressed() -> void:
+	if _result_shown:
+		_on_home_pressed()
+		return
+	if _surrender_overlay != null:
+		UiThemeHelper.pop_in_popup(_surrender_overlay, _surrender_panel)
+
+
+func request_back_action() -> bool:
+	if elem_help_popup != null and elem_help_popup.visible:
+		elem_help_popup.visible = false
+		return true
+	if _surrender_overlay != null and _surrender_overlay.visible:
+		_surrender_overlay.visible = false
+		return true
+	if _result_shown:
+		_on_home_pressed()
+		return true
+	_on_retreat_pressed()
+	return true
+
+
+func _build_surrender_dialog() -> void:
+	_surrender_overlay = Control.new()
+	_surrender_overlay.name = "SurrenderOverlay"
+	_surrender_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_surrender_overlay.visible = false
+	_surrender_overlay.z_index = 95
+	add_child(_surrender_overlay)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.04, 0.78)
+	_surrender_overlay.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_surrender_overlay.add_child(center)
+
+	_surrender_panel = PanelContainer.new()
+	_surrender_panel.custom_minimum_size = Vector2(540.0, 0.0)
+	UiThemeHelper.apply_parchment_panel(_surrender_panel, 16)
+	center.add_child(_surrender_panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	_surrender_panel.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "XÁC NHẬN RỜI TRẬN"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_font_size_override("font_size", 24)
+	ttl.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
+	vb.add_child(ttl)
+
+	var msg: Label = Label.new()
+	msg.text = "Kết quả trận đấu đã được chốt ngay khi khai chiến (không thể thoát để né thua và không mất thưởng nếu thắng).\nBạn muốn làm gì?"
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.add_theme_font_size_override("font_size", 16)
+	msg.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
+	vb.add_child(msg)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	vb.add_child(row)
+
+	var resume_btn: Button = Button.new()
+	resume_btn.custom_minimum_size = Vector2(0, 48)
+	resume_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resume_btn.text = "Tiếp Tục Xem"
+	UiThemeHelper.apply_bronze_button(resume_btn)
+	resume_btn.pressed.connect(func() -> void: _surrender_overlay.visible = false)
+	row.add_child(resume_btn)
+
+	var skip_show_btn: Button = Button.new()
+	skip_show_btn.custom_minimum_size = Vector2(0, 48)
+	skip_show_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skip_show_btn.text = "Xem Kết Quả"
+	UiThemeHelper.apply_teal_cta(skip_show_btn)
+	skip_show_btn.pressed.connect(func() -> void:
+		_surrender_overlay.visible = false
+		_on_skip_pressed()
+	)
+	row.add_child(skip_show_btn)
+
+	var leave_btn: Button = Button.new()
+	leave_btn.custom_minimum_size = Vector2(0, 48)
+	leave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave_btn.text = "Rời Trận Ngay"
+	UiThemeHelper.apply_bronze_button(leave_btn)
+	leave_btn.pressed.connect(_on_home_pressed)
+	row.add_child(leave_btn)
 
 
 func _pulse_banner(col: Color) -> void:

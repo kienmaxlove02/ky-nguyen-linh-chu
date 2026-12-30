@@ -4,6 +4,7 @@ signal campaign_battle_requested(stage_id: int)
 signal tower_requested
 signal arena_requested
 signal summon_requested
+signal settings_requested
 
 @onready var backdrop: FantasyBackdrop = $Backdrop
 
@@ -22,9 +23,7 @@ signal summon_requested
 
 @onready var right_rail: PanelContainer = $MapLayer/RightRailPanel
 @onready var gift_code_btn: Button = $MapLayer/RightRailPanel/VBox/GiftCodeBtn
-@onready var save_btn: Button = $MapLayer/RightRailPanel/VBox/SaveRow/SaveBtn
-@onready var load_btn: Button = $MapLayer/RightRailPanel/VBox/SaveRow/LoadBtn
-@onready var reset_btn: Button = $MapLayer/RightRailPanel/VBox/ResetBtn
+@onready var settings_btn: Button = $MapLayer/RightRailPanel/VBox/SettingsBtn
 @onready var aura_strip_label: Label = $MapLayer/RightRailPanel/VBox/AuraStripLabel
 @onready var feedback_label: Label = $MapLayer/RightRailPanel/VBox/FeedbackLabel
 
@@ -49,9 +48,7 @@ func _ready() -> void:
 	UiThemeHelper.apply_bronze_button(prev_stage_btn)
 	UiThemeHelper.apply_bronze_button(next_stage_btn)
 	UiThemeHelper.apply_teal_cta(gift_code_btn)
-	UiThemeHelper.apply_bronze_button(save_btn)
-	UiThemeHelper.apply_bronze_button(load_btn)
-	UiThemeHelper.apply_bronze_button(reset_btn)
+	UiThemeHelper.apply_bronze_button(settings_btn)
 
 	campaign_header.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	stage_code_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
@@ -66,9 +63,7 @@ func _ready() -> void:
 	next_stage_btn.pressed.connect(_on_next_stage_pressed)
 	fight_btn.pressed.connect(_on_fight_pressed)
 	gift_code_btn.pressed.connect(func() -> void: gift_code_popup.call("open_popup"))
-	save_btn.pressed.connect(func() -> void: SaveManager.save_game())
-	load_btn.pressed.connect(func() -> void: SaveManager.load_game())
-	reset_btn.pressed.connect(func() -> void: SaveManager.reset_save())
+	settings_btn.pressed.connect(func() -> void: settings_requested.emit())
 
 	GameState.state_loaded.connect(_on_progress_synced)
 	GameState.campaign_progress_changed.connect(_on_progress_synced)

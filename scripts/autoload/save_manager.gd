@@ -1,11 +1,13 @@
 extends Node
 
 const SAVE_PATH: String = "user://save_data.json"
+const BACKUP_SAVE_PATH: String = "user://save_data.bak"
 const TEMP_SAVE_PATH: String = "user://save_data.tmp"
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
 
 var last_save_timestamp: int = 0
 var has_loaded_existing_save: bool = false
+var last_load_recovered_from_backup: bool = false
 
 
 func _ready() -> void:
@@ -25,21 +27,119 @@ func has_save_file() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 
+func has_backup_file() -> bool:
+	return FileAccess.file_exists(BACKUP_SAVE_PATH)
+
+
 func load_or_initialize() -> void:
+	last_load_recovered_from_backup = false
 	if has_save_file():
-		var ok: bool = load_game()
-		if ok:
+		if _load_from_path(SAVE_PATH, true):
 			has_loaded_existing_save = true
 			return
+		# File chính bị hỏng: KHÔNG ghi đè ngay! Thử khôi phục từ .bak trước.
+		if has_backup_file() and _load_from_path(BACKUP_SAVE_PATH, true):
+			_quarantine_corrupt_save()
+			save_game()
+			has_loaded_existing_save = true
+			last_load_recovered_from_backup = true
+			GameState.save_feedback.emit("File lưu chính bị lỗi — đã tự khôi phục từ bản sao lưu (.bak)!", true)
+			return
+		# Cả hai đều hỏng (hoặc chưa có .bak): tách file lỗi sang .corrupt để không mất dấu vết.
+		_quarantine_corrupt_save()
+		has_loaded_existing_save = false
+		GameState.init_new_game()
+		save_game()
+		GameState.save_feedback.emit("File lưu bị hỏng (đã tách bản sao lỗi), đã tạo dữ liệu mới.", false)
+		return
+
+	# Chưa có file chính, nhưng nếu còn .bak hợp lệ thì khôi phục luôn
+	if has_backup_file() and _load_from_path(BACKUP_SAVE_PATH, true):
+		save_game()
+		has_loaded_existing_save = true
+		last_load_recovered_from_backup = true
+		return
+
 	has_loaded_existing_save = false
 	GameState.init_new_game()
 	save_game()
 
 
+func _quarantine_corrupt_save() -> void:
+	if not has_save_file():
+		return
+	var abs_save: String = ProjectSettings.globalize_path(SAVE_PATH)
+	var corrupt_path: String = "user://save_data.corrupt.%d.json" % int(Time.get_unix_time_from_system())
+	var abs_corrupt: String = ProjectSettings.globalize_path(corrupt_path)
+	var err: Error = DirAccess.rename_absolute(abs_save, abs_corrupt)
+	if err != OK:
+		var rf: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if rf != null:
+			var raw_txt: String = rf.get_as_text()
+			rf.close()
+			var wf: FileAccess = FileAccess.open(corrupt_path, FileAccess.WRITE)
+			if wf != null:
+				wf.store_string(raw_txt)
+				wf.flush()
+				wf.close()
+		DirAccess.remove_absolute(abs_save)
+
+
+func _read_valid_payload(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var text: String = file.get_as_text()
+	file.close()
+	var json: JSON = JSON.new()
+	if json.parse(text) != OK:
+		return {}
+	var parsed: Variant = json.data
+	if not (parsed is Dictionary):
+		return {}
+	var payload: Dictionary = parsed
+	if not (payload.get("state", null) is Dictionary):
+		return {}
+	return payload
+
+
+func _migrate_payload(payload: Dictionary) -> Dictionary:
+	var ver: int = int(payload.get("schema_version", 1))
+	var state_raw: Variant = payload.get("state", {})
+	var state_data: Dictionary = (state_raw as Dictionary).duplicate(true) if state_raw is Dictionary else {}
+	var saved_unix: int = int(payload.get("saved_at_unix", int(Time.get_unix_time_from_system())))
+
+	if ver < 2:
+		# Migration từ v1 (1.3.0 / 1.3.1) -> v2: giữ nguyên toàn bộ tướng, đồ, tài nguyên, ải
+		if not state_data.has("idle_equip_remainder_sec"):
+			state_data["idle_equip_remainder_sec"] = 0
+		if not state_data.has("max_seen_unix"):
+			state_data["max_seen_unix"] = maxi(saved_unix, int(state_data.get("last_idle_claim_unix", saved_unix)))
+		var q_date: String = str(state_data.get("daily_quest_date", Time.get_date_string_from_system()))
+		if not state_data.has("max_seen_date"):
+			state_data["max_seen_date"] = q_date
+		if not state_data.has("arena_daily_date"):
+			state_data["arena_daily_date"] = q_date
+		if not state_data.has("arena_attempts_used"):
+			state_data["arena_attempts_used"] = 0
+		if not state_data.has("arena_defeated_ids"):
+			state_data["arena_defeated_ids"] = []
+		if not state_data.has("arena_highest_rank_index"):
+			var pts: int = int(state_data.get("arena_points", 1000))
+			state_data["arena_highest_rank_index"] = int(ArenaSystem.get_rank_info(pts).get("index", 0))
+		payload["schema_version"] = 2
+
+	payload["state"] = state_data
+	return payload
+
+
 func save_game() -> bool:
+	var now_u: int = GameState.get_trusted_now_unix()
 	var payload: Dictionary = {
 		"schema_version": SCHEMA_VERSION,
-		"saved_at_unix": int(Time.get_unix_time_from_system()),
+		"saved_at_unix": now_u,
 		"state": GameState.to_save_dict(),
 	}
 	var json_text: String = JSON.stringify(payload, "\t")
@@ -52,11 +152,23 @@ func save_game() -> bool:
 	tmp_file.flush()
 	tmp_file.close()
 
+	# Xoay vòng file lưu hợp lệ hiện tại sang .bak trước khi thay thế
+	if has_save_file() and not _read_valid_payload(SAVE_PATH).is_empty():
+		var rf: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if rf != null:
+			var prev_txt: String = rf.get_as_text()
+			rf.close()
+			var bf: FileAccess = FileAccess.open(BACKUP_SAVE_PATH, FileAccess.WRITE)
+			if bf != null:
+				bf.store_string(prev_txt)
+				bf.flush()
+				bf.close()
+
 	var abs_tmp: String = ProjectSettings.globalize_path(TEMP_SAVE_PATH)
 	var abs_save: String = ProjectSettings.globalize_path(SAVE_PATH)
 	var rename_err: Error = DirAccess.rename_absolute(abs_tmp, abs_save)
 	if rename_err != OK:
-		# Fallback ghi trực tiếp nếu hệ thống không cho rename đè
+		# Trên Windows rename đè có thể thất bại nếu đích tồn tại -> ghi trực tiếp rồi xóa .tmp
 		var direct_file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 		if direct_file == null:
 			GameState.save_feedback.emit("Không thể ghi file lưu game!", false)
@@ -64,46 +176,43 @@ func save_game() -> bool:
 		direct_file.store_string(json_text)
 		direct_file.flush()
 		direct_file.close()
+		if FileAccess.file_exists(TEMP_SAVE_PATH):
+			DirAccess.remove_absolute(abs_tmp)
 
-	last_save_timestamp = int(payload["saved_at_unix"])
+	last_save_timestamp = now_u
 	GameState.save_feedback.emit("Đã lưu game thành công.", true)
 	return true
 
 
 func load_game() -> bool:
-	if not has_save_file():
-		GameState.save_feedback.emit("Chưa có file lưu game.", false)
+	return _load_from_path(SAVE_PATH, false)
+
+
+func _load_from_path(path: String, silent_fail: bool) -> bool:
+	if not FileAccess.file_exists(path):
+		if not silent_fail:
+			GameState.save_feedback.emit("Chưa có file lưu game.", false)
 		return false
 
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		GameState.save_feedback.emit("Không đọc được file lưu game!", false)
-		return false
-	var text: String = file.get_as_text()
-	file.close()
-
-	var parsed: Variant = JSON.parse_string(text)
-	if not (parsed is Dictionary):
-		GameState.save_feedback.emit("File lưu bị hỏng (JSON không hợp lệ).", false)
+	var payload: Dictionary = _read_valid_payload(path)
+	if payload.is_empty():
+		if not silent_fail:
+			GameState.save_feedback.emit("File lưu bị hỏng (JSON không hợp lệ).", false)
 		return false
 
-	var payload: Dictionary = parsed
-	var state_data: Variant = payload.get("state", {})
-	if not (state_data is Dictionary):
-		GameState.save_feedback.emit("File lưu thiếu trường 'state'.", false)
-		return false
-
-	last_save_timestamp = int(payload.get("saved_at_unix", 0))
+	var migrated: Dictionary = _migrate_payload(payload)
+	var state_data: Dictionary = migrated["state"] as Dictionary
+	last_save_timestamp = int(migrated.get("saved_at_unix", 0))
 	GameState.load_from_save_dict(state_data)
 	GameState.save_feedback.emit("Đã nạp dữ liệu lưu thành công.", true)
 	return true
 
 
 func reset_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
-	if FileAccess.file_exists(TEMP_SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP_SAVE_PATH))
+	IdleManager.debug_time_offset_sec = 0
+	for p: String in [SAVE_PATH, BACKUP_SAVE_PATH, TEMP_SAVE_PATH]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	GameState.init_new_game()
 	save_game()
 	GameState.save_feedback.emit("Đã đặt lại toàn bộ dữ liệu mới.", true)

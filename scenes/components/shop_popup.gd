@@ -1,18 +1,18 @@
 extends Control
 
-## Cửa Hàng & Nạp Quà (Offline):
-## - Quà Nạp Đầu (tặng SSR Viêm Long + Ngọc + Vé + Vàng), Gói Tân Thủ, Thẻ Tháng, Gói Nạp Ngọc (mô phỏng offline)
-## - Cửa hàng đổi Ngọc Linh lấy Vé Triệu Hồi, Vàng, Đá EXP, Rương Trang Bị SR/SSR
-## Lưu dấu vết gói 1 lần qua GameState.redeemed_codes ("SHOP_ONCE_*") để không thay đổi định dạng file save.
+## Cửa Hàng Ngọc Linh (Offline):
+## - Bản phát hành: chỉ đổi Ngọc Linh trong game lấy Vé Triệu Hồi, Vàng, Đá EXP, Rương Trang Bị SR/SSR (không có gói nạp vô hạn hay nhãn giá tiền giả).
+## - Bản Debug: mở thêm tab Test Gói một lần phục vụ kiểm thử nội bộ.
 
 const FIRST_RECHARGE_KEY: String = "SHOP_ONCE_FIRST_RECHARGE"
 
-var _tab_mode: String = "recharge" # "recharge" | "exchange"
+var _tab_mode: String = "exchange" # "exchange" | "recharge" (debug-only)
 
 @onready var popup_panel: PanelContainer = $Center/Panel
 @onready var title_label: Label = $Center/Panel/VBox/HeaderRow/TitleLabel
 @onready var balance_label: Label = $Center/Panel/VBox/HeaderRow/BalanceLabel
 @onready var close_btn: Button = $Center/Panel/VBox/HeaderRow/CloseBtn
+@onready var tab_row: HBoxContainer = $Center/Panel/VBox/TabRow
 @onready var recharge_tab_btn: Button = $Center/Panel/VBox/TabRow/RechargeTabBtn
 @onready var exchange_tab_btn: Button = $Center/Panel/VBox/TabRow/ExchangeTabBtn
 @onready var notice_label: Label = $Center/Panel/VBox/NoticeLabel
@@ -29,8 +29,15 @@ func _ready() -> void:
 	balance_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	notice_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_MUTED)
 
+	title_label.text = "CỬA HÀNG NGỌC LINH"
+	recharge_tab_btn.text = "Gói Test (Debug)"
+	exchange_tab_btn.text = "Đổi Ngọc Linh"
+	tab_row.visible = OS.is_debug_build()
+
 	close_btn.pressed.connect(func() -> void: visible = false)
 	recharge_tab_btn.pressed.connect(func() -> void:
+		if not OS.is_debug_build():
+			return
 		_tab_mode = "recharge"
 		refresh()
 	)
@@ -42,10 +49,12 @@ func _ready() -> void:
 
 
 static func has_unclaimed_first_recharge() -> bool:
-	return not GameState.redeemed_codes.has(FIRST_RECHARGE_KEY)
+	return OS.is_debug_build() and not GameState.redeemed_codes.has(FIRST_RECHARGE_KEY)
 
 
 func open_popup() -> void:
+	if not OS.is_debug_build():
+		_tab_mode = "exchange"
 	feedback_label.text = ""
 	refresh()
 	UiThemeHelper.pop_in_popup(self, popup_panel)
@@ -58,33 +67,40 @@ func _refresh_balance() -> void:
 
 func refresh() -> void:
 	_refresh_balance()
+	var is_dbg: bool = OS.is_debug_build()
+	tab_row.visible = is_dbg
+	if not is_dbg:
+		_tab_mode = "exchange"
 	recharge_tab_btn.disabled = _tab_mode == "recharge"
 	exchange_tab_btn.disabled = _tab_mode == "exchange"
 	if _tab_mode == "recharge":
 		UiThemeHelper.apply_teal_cta(recharge_tab_btn)
 		UiThemeHelper.apply_bronze_button(exchange_tab_btn)
-		notice_label.text = "Chế độ offline: các gói nạp là mô phỏng nhận quà ngay (không thu tiền thật) để bạn trải nghiệm đầy đủ tính năng."
+		notice_label.text = "[DEBUG ONLY] Gói nhận 1 lần phục vụ kiểm thử. Tab này tự ẩn hoàn toàn ở bản phát hành."
 	else:
 		UiThemeHelper.apply_bronze_button(recharge_tab_btn)
 		UiThemeHelper.apply_teal_cta(exchange_tab_btn)
-		notice_label.text = "Dùng Ngọc Linh trong game để đổi Vé Triệu Hồi, Vàng, Đá EXP và Rương Trang Bị."
+		notice_label.text = "Dùng Ngọc Linh kiếm được trong game để đổi Vé Triệu Hồi, Vàng, Đá EXP và Rương Trang Bị."
 
 	for child: Node in items_grid.get_children():
 		child.queue_free()
 
-	var catalog: Array[Dictionary] = _get_recharge_catalog() if _tab_mode == "recharge" else _get_exchange_catalog()
+	var catalog: Array[Dictionary] = _get_recharge_catalog() if (_tab_mode == "recharge" and is_dbg) else _get_exchange_catalog()
 	for entry: Dictionary in catalog:
 		items_grid.add_child(_build_offer_card(entry))
 
 
 func _get_recharge_catalog() -> Array[Dictionary]:
+	if not OS.is_debug_build():
+		return []
 	return [
 		{
 			"id": FIRST_RECHARGE_KEY,
 			"once": true,
-			"title": "★ QUÀ NẠP ĐẦU ĐỘC QUYỀN",
-			"desc": "Tặng ngay SSR Viêm Long\n+1.200 Ngọc • +10 Vé • +50.000 Vàng",
-			"price_label": "Nạp đầu (25.000đ • Demo)",
+			"debug_only": true,
+			"title": "★ GÓI TEST TƯỚNG SSR (1 LẦN)",
+			"desc": "Tặng SSR Viêm Long\n+1.200 Ngọc • +10 Vé • +50.000 Vàng",
+			"price_label": "Nhận Test (Debug)",
 			"icon_type": "hero",
 			"icon_key": "hero_viem_long",
 			"accent": Color(0.98, 0.78, 0.24, 1.0),
@@ -96,9 +112,10 @@ func _get_recharge_catalog() -> Array[Dictionary]:
 		{
 			"id": "SHOP_ONCE_STARTER_PACK",
 			"once": true,
-			"title": "GÓI TÂN THỦ LINH CHỦ",
+			"debug_only": true,
+			"title": "GÓI TEST TÂN THỦ (1 LẦN)",
 			"desc": "+600 Ngọc Linh • +5 Vé Triệu Hồi\n+20.000 Đá EXP • +1 Trang bị SR",
-			"price_label": "Gói Ưu Đãi (49.000đ • Demo)",
+			"price_label": "Nhận Test (Debug)",
 			"icon_type": "ui",
 			"icon_key": "currency_ticket",
 			"accent": Color(0.76, 0.48, 0.96, 1.0),
@@ -110,48 +127,16 @@ func _get_recharge_catalog() -> Array[Dictionary]:
 		{
 			"id": "SHOP_ONCE_MONTHLY_CARD",
 			"once": true,
-			"title": "THẺ THÁNG LINH CHỦ",
-			"desc": "+3.000 Ngọc Linh • +15 Vé Triệu Hồi\n+100.000 Vàng tích lũy",
-			"price_label": "Thẻ Tháng (129.000đ • Demo)",
+			"debug_only": true,
+			"title": "GÓI TEST TÀI NGUYÊN (1 LẦN)",
+			"desc": "+3.000 Ngọc Linh • +15 Vé Triệu Hồi\n+100.000 Vàng",
+			"price_label": "Nhận Test (Debug)",
 			"icon_type": "ui",
 			"icon_key": "currency_gem",
 			"accent": Color(0.28, 0.84, 0.78, 1.0),
 			"gems": 3000,
 			"tickets": 15,
 			"gold": 100000,
-		},
-		{
-			"id": "PACK_GEMS_680",
-			"once": false,
-			"title": "TÚI 680 NGỌC LINH",
-			"desc": "Nhận ngay +680 Ngọc Linh\n(Nạp mô phỏng không giới hạn)",
-			"price_label": "29.000đ (Demo)",
-			"icon_type": "ui",
-			"icon_key": "currency_gem",
-			"accent": Color(0.54, 0.74, 0.96, 1.0),
-			"gems": 680,
-		},
-		{
-			"id": "PACK_GEMS_3960",
-			"once": false,
-			"title": "RƯƠNG 3.280 NGỌC (+680)",
-			"desc": "Nhận ngay +3.960 Ngọc Linh\n(Kèm thưởng nạp +20%)",
-			"price_label": "149.000đ (Demo)",
-			"icon_type": "ui",
-			"icon_key": "currency_gem",
-			"accent": Color(0.76, 0.56, 0.98, 1.0),
-			"gems": 3960,
-		},
-		{
-			"id": "PACK_GEMS_8000",
-			"once": false,
-			"title": "KHO BÁU 6.480 NGỌC (+1.520)",
-			"desc": "Nhận ngay +8.000 Ngọc Linh\n(Đủ quay 30+ lượt triệu hồi)",
-			"price_label": "299.000đ (Demo)",
-			"icon_type": "ui",
-			"icon_key": "currency_gem",
-			"accent": Color(0.98, 0.78, 0.24, 1.0),
-			"gems": 8000,
 		},
 	]
 
@@ -286,6 +271,9 @@ func _build_offer_card(entry: Dictionary) -> PanelContainer:
 
 
 func _purchase_offer(entry: Dictionary) -> void:
+	if bool(entry.get("debug_only", false)) and not OS.is_debug_build():
+		_set_feedback("Gói này chỉ khả dụng ở bản Debug.", false)
+		return
 	var oid: String = str(entry["id"])
 	var is_once: bool = bool(entry.get("once", false))
 	if is_once and GameState.redeemed_codes.has(oid):

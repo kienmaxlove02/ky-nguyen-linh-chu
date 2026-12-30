@@ -9,10 +9,15 @@ var debug_time_offset_sec: int = 0
 
 
 func get_now_unix() -> int:
-	return int(Time.get_unix_time_from_system()) + debug_time_offset_sec
+	var base_now: int = GameState.get_trusted_now_unix()
+	if OS.is_debug_build():
+		return base_now + debug_time_offset_sec
+	return base_now
 
 
 func add_debug_time_seconds(seconds: int) -> void:
+	if not OS.is_debug_build():
+		return
 	debug_time_offset_sec += maxi(0, seconds)
 
 
@@ -45,7 +50,9 @@ func preview_rewards() -> Dictionary:
 
 	var gold_amount: int = int(floor(float(rates["gold_per_min"]) * minutes))
 	var exp_amount: int = int(floor(float(rates["exp_per_min"]) * minutes))
-	var equip_rolls: int = int(floor(float(elapsed_sec) / float(EQUIP_ROLL_INTERVAL_SEC)))
+	var total_equip_sec: int = elapsed_sec + GameState.idle_equip_remainder_sec
+	var equip_rolls: int = int(floor(float(total_equip_sec) / float(EQUIP_ROLL_INTERVAL_SEC)))
+	var equip_rem_sec: int = total_equip_sec % EQUIP_ROLL_INTERVAL_SEC
 
 	return {
 		"stage_id": stage_id,
@@ -54,6 +61,7 @@ func preview_rewards() -> Dictionary:
 		"gold": gold_amount,
 		"exp_stone": exp_amount,
 		"equip_rolls": equip_rolls,
+		"equip_remainder_sec": equip_rem_sec,
 		"gold_per_min": int(rates["gold_per_min"]),
 		"exp_per_min": int(rates["exp_per_min"]),
 	}
@@ -65,6 +73,7 @@ func claim_rewards() -> Dictionary:
 	var gold_gain: int = int(summary["gold"])
 	var exp_gain: int = int(summary["exp_stone"])
 	var rolls: int = int(summary["equip_rolls"])
+	var next_rem: int = int(summary["equip_remainder_sec"])
 	var stage_id: int = int(summary["stage_id"])
 
 	if elapsed_sec <= 0 or (gold_gain <= 0 and exp_gain <= 0 and rolls <= 0):
@@ -87,9 +96,10 @@ func claim_rewards() -> Dictionary:
 		GameState.inventory_changed.emit()
 
 	summary["dropped_items"] = dropped_items
-	# Luôn lưu mốc thời gian thực và xóa debug offset để tránh ghi mốc tương lai làm kẹt rương khi mở lại game
+	# Giữ lại phần dư < 30 phút cho lần nhận sau & lưu mốc thời gian tin cậy
+	GameState.idle_equip_remainder_sec = clampi(next_rem, 0, EQUIP_ROLL_INTERVAL_SEC - 1)
 	debug_time_offset_sec = 0
-	GameState.last_idle_claim_unix = int(Time.get_unix_time_from_system())
+	GameState.last_idle_claim_unix = GameState.get_trusted_now_unix()
 	QuestSystem.record_event("q_idle", 1)
 	SaveManager.save_game()
 	idle_claimed.emit(summary)

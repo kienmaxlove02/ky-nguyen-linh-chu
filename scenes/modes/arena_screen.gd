@@ -32,6 +32,7 @@ func _ready() -> void:
 
 
 func _roll_opponents() -> void:
+	GameState.arena_defeated_ids.clear()
 	_opponents = ArenaSystem.generate_ai_opponents()
 	refresh_ui()
 
@@ -40,13 +41,16 @@ func refresh_ui() -> void:
 	var rinfo: Dictionary = ArenaSystem.get_rank_info(GameState.arena_points)
 	var next_pts: int = int(rinfo["next_points"])
 	var next_str: String = "Mốc thăng hạng kế tiếp: %d điểm" % next_pts if next_pts > 0 else "ĐÃ ĐẠT HẠNG CAO NHẤT: HUYỀN THOẠI!"
+	var rem_att: int = ArenaSystem.get_remaining_attempts()
 	rank_label.text = (
-		"Hạng hiện tại: [%s]  •  Điểm: %d\n"
+		"Hạng hiện tại: [%s]  •  Điểm: %d  •  Lượt hôm nay: %d / %d\n"
 		+ "%s\n"
 		+ "Thưởng mỗi trận thắng: +%d Vàng | +%d Ngọc | +120 EXP  (Đội ta: %d LC)"
 	) % [
 		str(rinfo["name"]),
 		GameState.arena_points,
+		rem_att,
+		ArenaSystem.DAILY_FREE_ATTEMPTS,
 		next_str,
 		int(rinfo["win_gold"]),
 		int(rinfo["win_gems"]),
@@ -109,11 +113,22 @@ func _build_opponent_card(opp: Dictionary) -> PanelContainer:
 	var fight_btn: Button = Button.new()
 	fight_btn.custom_minimum_size = Vector2(0, 48)
 	fight_btn.add_theme_font_size_override("font_size", 18)
-	fight_btn.text = "THÁCH ĐẤU %s" % str(opp["name"]).to_upper()
-	fight_btn.disabled = GameState.get_formation_power() <= 0
-	UiThemeHelper.apply_teal_cta(fight_btn)
-	var opp_copy: Dictionary = opp.duplicate(true)
-	fight_btn.pressed.connect(func() -> void: arena_battle_requested.emit(opp_copy))
+	var chk: Dictionary = ArenaSystem.can_challenge(opp)
+	var defeated: bool = ArenaSystem.is_opponent_defeated(str(opp.get("id", "")))
+	if defeated:
+		fight_btn.text = "✓ ĐÃ ĐÁNH BẠI %s" % str(opp["name"]).to_upper()
+		fight_btn.disabled = true
+		UiThemeHelper.apply_bronze_button(fight_btn)
+	elif ArenaSystem.get_remaining_attempts() <= 0:
+		fight_btn.text = "HẾT LƯỢT HÔM NAY (0/%d)" % ArenaSystem.DAILY_FREE_ATTEMPTS
+		fight_btn.disabled = true
+		UiThemeHelper.apply_bronze_button(fight_btn)
+	else:
+		fight_btn.text = "THÁCH ĐẤU %s" % str(opp["name"]).to_upper()
+		fight_btn.disabled = not bool(chk["ok"])
+		UiThemeHelper.apply_teal_cta(fight_btn)
+		var opp_copy: Dictionary = opp.duplicate(true)
+		fight_btn.pressed.connect(func() -> void: arena_battle_requested.emit(opp_copy))
 	vbox.add_child(fight_btn)
 
 	return card

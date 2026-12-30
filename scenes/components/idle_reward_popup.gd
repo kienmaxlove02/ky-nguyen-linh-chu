@@ -8,6 +8,8 @@ extends Control
 @onready var preview_label: Label = $Center/Panel/VBox/PreviewPanel/PreviewLabel
 @onready var claim_btn: Button = $Center/Panel/VBox/ClaimBtn
 @onready var result_label: Label = $Center/Panel/VBox/ResultScroll/ResultLabel
+@onready var test_hint: Label = $Center/Panel/VBox/TestHint
+@onready var test_row: HBoxContainer = $Center/Panel/VBox/TestRow
 @onready var sim_1h_btn: Button = $Center/Panel/VBox/TestRow/Sim1hBtn
 @onready var sim_6h_btn: Button = $Center/Panel/VBox/TestRow/Sim6hBtn
 @onready var sim_12h_btn: Button = $Center/Panel/VBox/TestRow/Sim12hBtn
@@ -24,9 +26,13 @@ func _ready() -> void:
 	UiThemeHelper.apply_bronze_button(sim_12h_btn)
 	close_btn.pressed.connect(func() -> void: visible = false)
 	claim_btn.pressed.connect(_on_claim_pressed)
-	sim_1h_btn.pressed.connect(func() -> void: _simulate_hours(1))
-	sim_6h_btn.pressed.connect(func() -> void: _simulate_hours(6))
-	sim_12h_btn.pressed.connect(func() -> void: _simulate_hours(12))
+	var is_dbg: bool = OS.is_debug_build()
+	test_hint.visible = is_dbg
+	test_row.visible = is_dbg
+	if is_dbg:
+		sim_1h_btn.pressed.connect(func() -> void: _simulate_hours(1))
+		sim_6h_btn.pressed.connect(func() -> void: _simulate_hours(6))
+		sim_12h_btn.pressed.connect(func() -> void: _simulate_hours(12))
 
 
 func _process(delta: float) -> void:
@@ -68,11 +74,12 @@ func refresh() -> void:
 		full_tag,
 	]
 
+	var rem_min: int = int(floor(float(int(p.get("equip_remainder_sec", 0))) / 60.0))
 	preview_label.text = (
 		"PHẦN THƯỞNG ĐANG CHỜ NHẬN\n"
 		+ "Vàng: +%d   |   Đá EXP: +%d\n"
-		+ "Lượt cuộn rơi Trang bị (mỗi 30 phút): %d lượt"
-	) % [gold_val, exp_val, rolls]
+		+ "Lượt cuộn rơi Trang bị (mỗi 30 phút): %d lượt  (Dư tích lũy: %d/30 phút)"
+	) % [gold_val, exp_val, rolls, rem_min]
 
 	claim_btn.disabled = gold_val <= 0 and exp_val <= 0 and rolls <= 0
 
@@ -93,6 +100,8 @@ func _on_claim_pressed() -> void:
 
 
 func _simulate_hours(hours: int) -> void:
+	if not OS.is_debug_build():
+		return
 	IdleManager.add_debug_time_seconds(hours * 3600)
-	result_label.text = "Đã giả lập trôi qua +%d giờ (tối đa tích lũy 12 giờ)." % hours
+	result_label.text = "Đã giả lập trôi qua +%d giờ (chỉ khả dụng ở bản Debug)." % hours
 	refresh()

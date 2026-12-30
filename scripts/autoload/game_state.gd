@@ -60,6 +60,14 @@ var tower_floor: int = 1
 var arena_points: int = 1000
 var pity_counter: int = 0
 var last_idle_claim_unix: int = 0
+var idle_equip_remainder_sec: int = 0
+var max_seen_unix: int = 0
+var max_seen_date: String = ""
+
+var arena_daily_date: String = ""
+var arena_attempts_used: int = 0
+var arena_defeated_ids: Array[String] = []
+var arena_highest_rank_index: int = 0
 
 var daily_quest_date: String = ""
 var daily_quest_progress: Dictionary = {}
@@ -67,6 +75,7 @@ var daily_quest_claimed: Dictionary = {}
 var daily_milestone_claimed: Array[int] = []
 var redeemed_codes: Array[String] = []
 var next_equipment_seq: int = 1
+var _settled_battle_ids: Dictionary = {} # battle_id -> true (chống nhận kết quả trận 2 lần)
 
 
 func _ready() -> void:
@@ -223,14 +232,25 @@ func init_new_game() -> void:
 	tower_floor = 1
 	arena_points = 1000
 	pity_counter = 0
-	last_idle_claim_unix = int(Time.get_unix_time_from_system())
+	var now_u: int = int(Time.get_unix_time_from_system())
+	var today_str: String = Time.get_date_string_from_system()
+	last_idle_claim_unix = now_u
+	idle_equip_remainder_sec = 0
+	max_seen_unix = now_u
+	max_seen_date = today_str
 
-	daily_quest_date = Time.get_date_string_from_system()
+	arena_daily_date = today_str
+	arena_attempts_used = 0
+	arena_defeated_ids.clear()
+	arena_highest_rank_index = int(ArenaSystem.get_rank_info(arena_points).get("index", 0))
+
+	daily_quest_date = today_str
 	daily_quest_progress.clear()
 	daily_quest_claimed.clear()
 	daily_milestone_claimed.clear()
 	redeemed_codes.clear()
 	next_equipment_seq = 1
+	_settled_battle_ids.clear()
 
 	# Đội hình khởi đầu 5 tướng (đủ 5 nghề: 2 hàng trước, 3 hàng sau)
 	var starter_ids: Array[String] = [
@@ -582,6 +602,52 @@ func set_formation_slot(slot_index: int, hero_id: String) -> void:
 	SaveManager.save_game()
 
 
+func get_trusted_now_unix() -> int:
+	# Ngăn tua lùi đồng hồ máy để gian lận thưởng treo máy hoặc nhiệm vụ
+	var sys_now: int = int(Time.get_unix_time_from_system())
+	if max_seen_unix <= 0:
+		max_seen_unix = sys_now
+		return sys_now
+	if sys_now < max_seen_unix:
+		return max_seen_unix
+	max_seen_unix = sys_now
+	return sys_now
+
+
+func get_trusted_today_date() -> String:
+	# Chỉ tiến ngày khi đồng hồ hệ thống không bị tua lùi so với max_seen_unix / max_seen_date
+	var sys_now: int = int(Time.get_unix_time_from_system())
+	var sys_date: String = Time.get_date_string_from_system()
+	if max_seen_date.is_empty():
+		max_seen_date = sys_date
+		if sys_now > max_seen_unix:
+			max_seen_unix = sys_now
+		return max_seen_date
+	if sys_now < max_seen_unix:
+		return max_seen_date
+	max_seen_unix = sys_now
+	if sys_date > max_seen_date:
+		max_seen_date = sys_date
+	return max_seen_date
+
+
+func mark_battle_settled(battle_id: String) -> bool:
+	if battle_id.is_empty():
+		return true
+	if _settled_battle_ids.has(battle_id):
+		return false
+	_settled_battle_ids[battle_id] = true
+	if _settled_battle_ids.size() > 64:
+		var keys: Array = _settled_battle_ids.keys()
+		for i: int in range(keys.size() - 32):
+			_settled_battle_ids.erase(keys[i])
+	return true
+
+
+func is_battle_settled(battle_id: String) -> bool:
+	return not battle_id.is_empty() and _settled_battle_ids.has(battle_id)
+
+
 func to_save_dict() -> Dictionary:
 	var heroes_serialized: Array = []
 	for hid: String in owned_heroes.keys():
@@ -610,6 +676,13 @@ func to_save_dict() -> Dictionary:
 		"arena_points": arena_points,
 		"pity_counter": pity_counter,
 		"last_idle_claim_unix": last_idle_claim_unix,
+		"idle_equip_remainder_sec": idle_equip_remainder_sec,
+		"max_seen_unix": max_seen_unix,
+		"max_seen_date": max_seen_date,
+		"arena_daily_date": arena_daily_date,
+		"arena_attempts_used": arena_attempts_used,
+		"arena_defeated_ids": arena_defeated_ids.duplicate(),
+		"arena_highest_rank_index": arena_highest_rank_index,
 		"daily_quest_date": daily_quest_date,
 		"daily_quest_progress": daily_quest_progress.duplicate(true),
 		"daily_quest_claimed": daily_quest_claimed.duplicate(true),
@@ -665,12 +738,34 @@ func load_from_save_dict(data: Dictionary) -> void:
 	tower_floor = maxi(1, int(data.get("tower_floor", 1)))
 	arena_points = maxi(0, int(data.get("arena_points", 1000)))
 	pity_counter = clampi(int(data.get("pity_counter", 0)), 0, GachaSystem.get_pity_limit())
-	var real_now: int = int(Time.get_unix_time_from_system())
-	last_idle_claim_unix = int(data.get("last_idle_claim_unix", real_now))
-	if last_idle_claim_unix <= 0 or last_idle_claim_unix > real_now:
-		last_idle_claim_unix = real_now
 
-	daily_quest_date = str(data.get("daily_quest_date", Time.get_date_string_from_system()))
+	var real_now: int = int(Time.get_unix_time_from_system())
+	var today_str: String = Time.get_date_string_from_system()
+	max_seen_unix = maxi(real_now, int(data.get("max_seen_unix", real_now)))
+	var saved_max_date: String = str(data.get("max_seen_date", ""))
+	if saved_max_date.is_empty() or today_str > saved_max_date:
+		max_seen_date = today_str
+	else:
+		max_seen_date = saved_max_date
+
+	last_idle_claim_unix = int(data.get("last_idle_claim_unix", real_now))
+	if last_idle_claim_unix <= 0 or last_idle_claim_unix > max_seen_unix:
+		last_idle_claim_unix = max_seen_unix
+	idle_equip_remainder_sec = clampi(int(data.get("idle_equip_remainder_sec", 0)), 0, 1799)
+
+	arena_daily_date = str(data.get("arena_daily_date", max_seen_date))
+	arena_attempts_used = maxi(0, int(data.get("arena_attempts_used", 0)))
+	arena_defeated_ids.clear()
+	var saved_defeated: Variant = data.get("arena_defeated_ids", [])
+	if saved_defeated is Array:
+		for d: Variant in saved_defeated:
+			var ds: String = str(d)
+			if not ds.is_empty() and not arena_defeated_ids.has(ds):
+				arena_defeated_ids.append(ds)
+	var cur_rank_idx: int = int(ArenaSystem.get_rank_info(arena_points).get("index", 0))
+	arena_highest_rank_index = maxi(cur_rank_idx, int(data.get("arena_highest_rank_index", cur_rank_idx)))
+
+	daily_quest_date = str(data.get("daily_quest_date", max_seen_date))
 	var q_prog: Variant = data.get("daily_quest_progress", {})
 	daily_quest_progress = q_prog.duplicate(true) if q_prog is Dictionary else {}
 	var q_claim: Variant = data.get("daily_quest_claimed", {})
@@ -689,6 +784,7 @@ func load_from_save_dict(data: Dictionary) -> void:
 			redeemed_codes.append(str(c).strip_edges().to_upper())
 
 	next_equipment_seq = maxi(maxi(1, max_eq_seq + 1), int(data.get("next_equipment_seq", 1)))
+	_settled_battle_ids.clear()
 
 	# Phòng trường hợp save rỗng tướng
 	if owned_heroes.is_empty():

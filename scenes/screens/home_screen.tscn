@@ -147,34 +147,16 @@ theme_override_constants/separation = 7
 alignment = 1
 
 [node name="GiftCodeBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "🎁 Mã Quà Tặng"
 
-[node name="SaveRow" type="HBoxContainer" parent="MapLayer/RightRailPanel/VBox"]
+[node name="SettingsBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="SaveBtn" type="Button" parent="MapLayer/RightRailPanel/VBox/SaveRow"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-text = "Lưu"
-
-[node name="LoadBtn" type="Button" parent="MapLayer/RightRailPanel/VBox/SaveRow"]
-custom_minimum_size = Vector2(0, 38)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-text = "Nạp"
-
-[node name="ResetBtn" type="Button" parent="MapLayer/RightRailPanel/VBox"]
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Reset Save Mới"
+theme_override_font_sizes/font_size = 16
+text = "⚙ Cài Đặt"
 
 [node name="AuraStripLabel" type="Label" parent="MapLayer/RightRailPanel/VBox"]
 layout_mode = 2
