@@ -1,0 +1,6 @@
+# Audio Assets License — Kỷ Nguyên Linh Chủ
+
+All audio files in `assets/audio/` (`bgm_lobby.ogg`, `bgm_battle.ogg`, `sfx_click.wav`, `sfx_slash.wav`, `sfx_arrow.wav`, `sfx_magic.wav`, `sfx_hit.wav`, `sfx_victory.wav`, `sfx_defeat.wav`, `sfx_summon.wav`) are original procedurally synthesized compositions and sound effects created specifically for **Kỷ Nguyên Linh Chủ**.
+
+- **License:** CC0 1.0 Universal (Public Domain Dedication) — free for commercial and non-commercial distribution on Android / Google Play with no attribution restrictions or third-party copyright claims.
+- **Format:** Ogg Vorbis (`.ogg`) for seamless looping BGM; 16-bit 44.1 kHz PCM WAV (`.wav`) for zero-latency combat & UI SFX.

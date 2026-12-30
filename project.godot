@@ -41,6 +41,12 @@ window/handheld/orientation=0
 
 theme/custom="res://themes/default_theme.tres"
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/locales/strings.vi.translation", "res://data/locales/strings.en.translation")
+locale/fallback="vi"
+locale/test="vi"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

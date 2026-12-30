@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/hero_wind_08.png-3e3f0596096f702346fe64b351c8
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.84
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

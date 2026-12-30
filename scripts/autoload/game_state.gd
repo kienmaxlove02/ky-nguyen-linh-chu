@@ -314,6 +314,8 @@ func init_new_game() -> void:
 	daily_quest_claimed.clear()
 	daily_milestone_claimed.clear()
 	redeemed_codes.clear()
+	saved_formations.clear()
+	summon_history.clear()
 	auto_advance_enabled = false
 	world_boss_date = today_str
 	world_boss_attempts = 0
@@ -346,6 +348,7 @@ func init_new_game() -> void:
 		if hero_defs.has(hid):
 			add_or_dupe_hero(hid, false)
 			formation[i] = hid
+	ensure_saved_formations()
 
 	# Tặng sẵn 2 trang bị khởi đầu & 2 Cổ Ngữ SR khởi đầu
 	create_and_add_equipment("eq_weapon_r", false)

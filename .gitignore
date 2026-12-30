@@ -2,10 +2,17 @@
 .godot/
 *.translation
 
-# Built binaries (APK is distributed via GitHub Releases)
+# Built binaries (APK/AAB are distributed via GitHub Releases)
 builds/
 *.apk
 *.aab
+*.idsig
+
+# Signing keys & local Gradle Android build template
+*.keystore
+*.jks
+export_credentials.cfg
+android/
 
 # OS / Editor temp files
 *.tmp

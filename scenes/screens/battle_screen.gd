@@ -22,7 +22,9 @@ var _surrender_overlay: Control = null
 var _surrender_panel: PanelContainer = null
 var _pause_overlay: Control = null
 var _pause_panel: PanelContainer = null
-var _team_strip_widgets: Dictionary = {} # unit_id -> {card, hp_bar, rage_bar, port}
+var _hud_ctrl: BattleHudController = BattleHudController.new()
+var _result_ctrl: BattleResultController = BattleResultController.new()
+var _max_rounds_current: int = BattleEngine.MAX_ROUNDS
 var _shake_tween: Tween = null
 var _zoom_tween: Tween = null
 var _flash_tween: Tween = null
@@ -31,14 +33,12 @@ var _cutin_tween: Tween = null
 var _hero_cutin_tween: Tween = null
 var _banner_tween: Tween = null
 var _skill_tweens: Array[Tween] = []
-var _result_tweens: Array[Tween] = []
 var _result_shown: bool = false
 var _arena_origin_x: float = 0.0
 var _arena_origin_captured: bool = false
 var _battle_result: Dictionary = {}
 var _unit_views: Dictionary = {} # unit_id -> Control (BattleUnitView)
 var _unit_meta: Dictionary = {} # unit_id -> {hero_id, name, element, hero_class, rarity, team, target_type, effect_type}
-var _log_lines: Array[String] = []
 var _current_stage_id: int = 1
 var _custom_config: Dictionary = {}
 var _is_campaign: bool = true
@@ -215,6 +215,36 @@ func _ready() -> void:
 			defeat_shortcut_row.add_child(eb)
 	result_overlay.visible = false
 	elem_help_popup.visible = false
+	_hud_ctrl.bind({
+		"title_label": title_label,
+		"round_label": round_label,
+		"summoner_bar": summoner_bar,
+		"summoner_label": summoner_label,
+		"summoner_cast_btn": summoner_cast_btn,
+		"summoner_auto_btn": summoner_auto_btn,
+		"speed_btn": speed_btn,
+		"audio_btn": audio_btn,
+		"log_label": log_label,
+		"aura_badge_label": aura_badge_label,
+		"team_strip_row": team_strip_row,
+	})
+	_result_ctrl.bind(self, {
+		"result_overlay": result_overlay,
+		"result_panel": result_panel,
+		"result_title": result_title,
+		"result_detail": result_detail,
+		"reward_label": reward_label,
+		"reward_cards_row": reward_cards_row,
+		"defeat_shortcut_row": defeat_shortcut_row,
+		"damage_stats_panel": damage_stats_panel,
+		"damage_stats_vbox": damage_stats_vbox,
+		"stats_toggle_btn": stats_toggle_btn,
+		"next_btn": next_btn,
+		"retry_btn": retry_btn,
+		"home_btn": home_btn,
+		"go_heroes_btn": go_heroes_btn,
+		"go_formation_btn": go_formation_btn,
+	})
 	var saved_spd: int = AudioManager.battle_speed_idx
 	_speed_mult = 3.0 if saved_spd >= 2 else (2.0 if saved_spd == 1 else 1.0)
 	_update_speed_button()
@@ -234,23 +264,11 @@ func _exit_tree() -> void:
 
 
 func _sync_battle_audio_btn() -> void:
-	if audio_btn != null and is_instance_valid(audio_btn):
-		audio_btn.text = ""
-		audio_btn.icon = AssetContract.get_svg_icon("ic_sound_off" if AudioManager.muted else "ic_sound_on")
-		audio_btn.expand_icon = true
-		audio_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sync_summoner_auto_btn()
+	_hud_ctrl.sync_audio_button()
 
 
 func _sync_summoner_auto_btn() -> void:
-	if summoner_auto_btn == null or not is_instance_valid(summoner_auto_btn):
-		return
-	var is_auto: bool = AudioManager.auto_summoner_skill
-	summoner_auto_btn.text = "Auto: BẬT" if is_auto else "Auto: TẮT"
-	if is_auto:
-		UiThemeHelper.apply_teal_cta(summoner_auto_btn)
-	else:
-		UiThemeHelper.apply_bronze_button(summoner_auto_btn)
+	_hud_ctrl.sync_summoner_auto_button()
 
 
 func _on_summoner_auto_toggled() -> void:
@@ -265,8 +283,7 @@ func _on_summoner_cast_pressed() -> void:
 
 
 func _on_stats_toggle_pressed() -> void:
-	damage_stats_panel.visible = not damage_stats_panel.visible
-	stats_toggle_btn.text = "Ẩn Thống Kê Sát Thương" if damage_stats_panel.visible else "Xem Thống Kê Sát Thương"
+	_result_ctrl.toggle_stats()
 
 
 func _play_class_attack_sfx(hc: GameEnums.HeroClass) -> void:
@@ -316,10 +333,7 @@ func _clear_overlays_and_vfx() -> void:
 		if tw != null and tw.is_valid():
 			tw.kill()
 	_skill_tweens.clear()
-	for rtw: Tween in _result_tweens:
-		if rtw != null and rtw.is_valid():
-			rtw.kill()
-	_result_tweens.clear()
+	_result_ctrl.kill_tweens()
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
 		_banner_tween = null
@@ -382,39 +396,26 @@ func _run_and_play(header_text: String, player_units: Array[BattleUnit], enemy_u
 	_result_shown = false
 
 	_clear_overlays_and_vfx()
-	result_overlay.visible = false
+	_result_ctrl.reset_buttons()
 	elem_help_popup.visible = false
 	skip_btn.disabled = false
-	next_btn.disabled = false
-	retry_btn.disabled = false
-	home_btn.disabled = false
-	go_heroes_btn.disabled = false
-	go_formation_btn.disabled = false
-	_log_lines.clear()
-	log_label.text = "Đang vào trận..."
-	title_label.text = header_text
 	var max_r_override: int = int(_custom_config.get("max_rounds", 0)) if not _is_campaign else 0
 	var is_wb: bool = bool(_custom_config.get("world_boss_mode", false)) if not _is_campaign else false
 	var eff_max_r: int = max_r_override if max_r_override > 0 else BattleEngine.MAX_ROUNDS
-	round_label.text = "Hiệp 1 / %d" % eff_max_r
+	_max_rounds_current = eff_max_r
 	center_banner.visible = true
 	center_banner.modulate.a = 1.0
 	center_banner.scale = Vector2.ONE
-	skill_banner_label.text = "GIAO CHIẾN"
+	skill_banner_label.text = TranslationServer.translate("BATTLE_CLASH")
 	_is_paused = false
 	_waiting_manual_summoner = false
 	_manual_summoner_triggered = false
 	if _pause_overlay != null:
 		_pause_overlay.visible = false
-	summoner_cast_btn.disabled = true
-	summoner_cast_btn.text = "Hiệu Triệu"
-	UiThemeHelper.apply_bronze_button(summoner_cast_btn)
-	summoner_bar.max_value = 100.0
-	summoner_bar.value = 0.0
-	summoner_label.text = "Linh Chủ: 0/100"
 	var aura: Dictionary = GameState.get_formation_aura()
 	var mod_badge: String = str(_custom_config.get("modifier_badge", "")) if not _is_campaign else ""
-	aura_badge_label.text = mod_badge if not mod_badge.is_empty() else ("Cộng hưởng: %s" % str(aura["name"]))
+	var badge_txt: String = mod_badge if not mod_badge.is_empty() else ("Cộng hưởng: %s" % str(aura["name"]))
+	_hud_ctrl.reset_for_battle(header_text, eff_max_r, badge_txt)
 
 	var engine: BattleEngine = BattleEngine.new()
 	_battle_result = engine.run_battle(player_units, enemy_units, 0, max_r_override, is_wb)
@@ -521,85 +522,11 @@ func _build_board(initial_snapshots: Array) -> void:
 
 
 func _build_team_strip(initial_snapshots: Array) -> void:
-	_team_strip_widgets.clear()
-	for c: Node in team_strip_row.get_children():
-		team_strip_row.remove_child(c)
-		c.queue_free()
-	var hp_bg: StyleBoxFlat = StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.05, 0.07, 0.12, 1.0)
-	hp_bg.set_corner_radius_all(3)
-	var hp_fill: StyleBoxFlat = StyleBoxFlat.new()
-	hp_fill.bg_color = Color(0.24, 0.86, 0.48, 1.0)
-	hp_fill.set_corner_radius_all(3)
-	var rg_fill: StyleBoxFlat = StyleBoxFlat.new()
-	rg_fill.bg_color = UiThemeHelper.COL_GOLD_BORDER
-	rg_fill.set_corner_radius_all(3)
-
-	for raw_snap: Variant in initial_snapshots:
-		if not (raw_snap is Dictionary):
-			continue
-		var snap: Dictionary = raw_snap
-		if int(snap.get("team", 1)) != 0:
-			continue
-		var uid: String = str(snap["unit_id"])
-		var hid: String = str(snap.get("hero_id", ""))
-		var el: GameEnums.Element = int(snap["element"]) as GameEnums.Element
-		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(96.0, 52.0)
-		card.add_theme_stylebox_override("panel", UiThemeHelper.make_panel_style(Color(0.06, 0.09, 0.15, 0.94), GameEnums.element_color(el), 8, 2, 4))
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 5)
-		card.add_child(row)
-
-		var port: TextureRect = TextureRect.new()
-		port.custom_minimum_size = Vector2(36.0, 36.0)
-		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		port.texture = GameState.get_hero_portrait_texture(hid)
-		row.add_child(port)
-
-		var bars: VBoxContainer = VBoxContainer.new()
-		bars.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bars.alignment = BoxContainer.ALIGNMENT_CENTER
-		bars.add_theme_constant_override("separation", 4)
-		row.add_child(bars)
-
-		var hbar: ProgressBar = ProgressBar.new()
-		hbar.custom_minimum_size = Vector2(0.0, 9.0)
-		hbar.max_value = float(maxi(1, int(snap.get("max_hp", 100))))
-		hbar.value = float(int(snap.get("hp", int(snap.get("max_hp", 100)))))
-		hbar.show_percentage = false
-		hbar.add_theme_stylebox_override("background", hp_bg)
-		hbar.add_theme_stylebox_override("fill", hp_fill)
-		bars.add_child(hbar)
-
-		var rbar: ProgressBar = ProgressBar.new()
-		rbar.custom_minimum_size = Vector2(0.0, 8.0)
-		rbar.max_value = 100.0
-		rbar.value = float(int(snap.get("rage", 0)))
-		rbar.show_percentage = false
-		rbar.add_theme_stylebox_override("background", hp_bg)
-		rbar.add_theme_stylebox_override("fill", rg_fill)
-		bars.add_child(rbar)
-
-		team_strip_row.add_child(card)
-		_team_strip_widgets[uid] = {"card": card, "hp_bar": hbar, "rage_bar": rbar, "port": port}
+	_hud_ctrl.build_team_strip(initial_snapshots)
 
 
 func _sync_team_strip_unit(uid: String, hp: int, max_hp: int, rage: int, is_dead: bool = false) -> void:
-	if not _team_strip_widgets.has(uid):
-		return
-	var w: Dictionary = _team_strip_widgets[uid] as Dictionary
-	var hbar: ProgressBar = w["hp_bar"] as ProgressBar
-	var rbar: ProgressBar = w["rage_bar"] as ProgressBar
-	var card: PanelContainer = w["card"] as PanelContainer
-	if is_instance_valid(hbar) and max_hp > 0:
-		hbar.max_value = float(max_hp)
-		hbar.value = float(maxi(0, hp))
-	if is_instance_valid(rbar) and rage >= 0:
-		rbar.value = float(clampi(rage, 0, 100))
-	if is_instance_valid(card):
-		card.modulate = Color(0.45, 0.45, 0.50, 0.72) if is_dead else Color.WHITE
+	_hud_ctrl.sync_team_strip_unit(uid, hp, max_hp, rage, is_dead)
 
 
 func _populate_col(container: VBoxContainer, team_id: int, slots: Array[int], snap_by_key: Dictionary) -> void:
@@ -1232,26 +1159,11 @@ func _resolve_burn_ticks(group: BattleDirector.ActionGroup, token: int) -> bool:
 
 
 func _build_defeat_diagnosis() -> String:
-	var filled_slots: int = 0
-	for hid: String in GameState.formation:
-		if not hid.is_empty() and GameState.has_hero(hid):
-			filled_slots += 1
-	if filled_slots < mini(5, GameState.owned_heroes.size()):
-		return "Gợi ý điểm yếu: Đội hình mới xếp %d/5 tướng! Bấm 'Đội Hình' để điền đủ 5 tướng." % filled_slots
-	if GameState.has_better_unequipped_gear():
-		return "Gợi ý điểm yếu: Trong Kho Đồ đang có trang bị mạnh hơn chưa mặc! Bấm 'Kho Đồ' hoặc 'Nâng Tướng' để lắp ngay."
-	if GameState.has_any_hero_actionable_upgrade():
-		return "Gợi ý điểm yếu: Tướng chủ lực đủ tài nguyên Lên cấp / Nâng sao! Bấm 'Nâng Tướng' để tăng Lực Chiến."
-	if GameState.summon_tickets >= 1 or GameState.gems >= GachaSystem.get_single_gem_cost():
-		return "Gợi ý điểm yếu: Hãy thử 'Triệu Hồi' thêm tướng SR/SSR hoặc đổi bố cục 2-3 / 3-2 khắc chế hệ địch."
-	return "Gợi ý: Hãy nhận Rương Treo Máy / Nhiệm Vụ để nâng cấp tướng, hoặc sắp lại hàng trước/sau!"
+	return BattleResultController.build_defeat_diagnosis()
 
 
 func _append_log(line: String) -> void:
-	_log_lines.append(line)
-	if _log_lines.size() > 2:
-		_log_lines.remove_at(0)
-	log_label.text = "  •  ".join(_log_lines)
+	_hud_ctrl.append_log(line)
 
 
 func _show_battle_result() -> void:
@@ -1259,115 +1171,20 @@ func _show_battle_result() -> void:
 		return
 	_result_shown = true
 	skip_btn.disabled = true
-	for rtw: Tween in _result_tweens:
-		if rtw != null and rtw.is_valid():
-			rtw.kill()
-	_result_tweens.clear()
-	result_title.scale = Vector2.ONE
-	result_title.modulate.a = 1.0
-	var won: bool = int(_battle_result.get("winner_team", 1)) == 0
-	var rounds: int = int(_battle_result.get("rounds", 0))
-
-	for child: Node in reward_cards_row.get_children():
-		reward_cards_row.remove_child(child)
-		child.queue_free()
-	reward_cards_row.visible = false
-	defeat_shortcut_row.visible = not won
-
-	if won:
-		result_title.text = "CHIẾN THẮNG!"
-		result_title.add_theme_color_override("font_color", Color(0.76, 0.48, 0.06, 1.0))
-		AudioManager.play_sfx("sfx_victory", 0.0, 1.0)
-	else:
-		result_title.text = "THẤT BẠI"
-		result_title.add_theme_color_override("font_color", Color(0.76, 0.18, 0.16, 1.0))
-		AudioManager.play_sfx("sfx_defeat", 0.0, 0.0)
-
-	result_detail.text = "Kết thúc sau %d / %d hiệp." % [rounds, BattleEngine.MAX_ROUNDS]
-
-	var reward_items: Array[Dictionary] = _committed_reward_items
-	reward_label.text = _committed_reward_text
-	next_btn.visible = _committed_can_next
-	retry_btn.visible = _committed_can_retry
-
 	if _surrender_overlay != null:
 		_surrender_overlay.visible = false
 	if _pause_overlay != null:
 		_pause_overlay.visible = false
 	_is_paused = false
-	_populate_damage_stats()
-	damage_stats_panel.visible = false
-	stats_toggle_btn.text = "Xem Thống Kê Sát Thương"
-	UiThemeHelper.pop_in_popup(result_overlay, result_panel)
-
-	if won and is_inside_tree():
-		# Tiêu đề CHIẾN THẮNG đập vào mạnh mẽ
-		var title_sz: Vector2 = result_title.size
-		if title_sz.x <= 1.0 or title_sz.y <= 1.0:
-			title_sz = result_title.get_combined_minimum_size()
-		result_title.pivot_offset = title_sz * 0.5
-		result_title.scale = Vector2(2.05, 2.05)
-		result_title.modulate.a = 0.0
-		var slam_tw: Tween = create_tween()
-		if slam_tw != null:
-			_result_tweens.append(slam_tw)
-			slam_tw.set_parallel(true)
-			slam_tw.tween_property(result_title, "modulate:a", 1.0, 0.14)
-			slam_tw.tween_property(result_title, "scale", Vector2(0.94, 0.94), 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-			slam_tw.chain().tween_property(result_title, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	if not reward_items.is_empty():
-		reward_cards_row.visible = true
-		for idx: int in range(reward_items.size()):
-			var item: Dictionary = reward_items[idx]
-			var tile: PanelContainer = _make_reward_tile(item)
-			reward_cards_row.add_child(tile)
-			if is_inside_tree():
-				tile.modulate.a = 0.0
-				tile.scale = Vector2(0.6, 0.6)
-				tile.pivot_offset = Vector2(60.0, 44.0)
-				var t_tw: Tween = create_tween()
-				if t_tw != null:
-					_result_tweens.append(t_tw)
-					t_tw.tween_interval(0.18 + float(idx) * 0.09)
-					t_tw.set_parallel(true)
-					t_tw.tween_property(tile, "modulate:a", 1.0, 0.16)
-					t_tw.tween_property(tile, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _make_reward_tile(item: Dictionary) -> PanelContainer:
-	var tile: PanelContainer = PanelContainer.new()
-	tile.custom_minimum_size = Vector2(124.0, 88.0)
-	tile.add_theme_stylebox_override(
-		"panel",
-		UiThemeHelper.make_panel_style(Color(0.16, 0.13, 0.10, 0.96), item["col"] as Color, 10, 2, 8)
+	_result_ctrl.show_result(
+		_battle_result,
+		_unit_meta,
+		_committed_reward_text,
+		_committed_reward_items,
+		_committed_can_next,
+		_committed_can_retry,
+		_max_rounds_current
 	)
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 3)
-	tile.add_child(vb)
-
-	var ic: TextureRect = TextureRect.new()
-	ic.custom_minimum_size = Vector2(34.0, 34.0)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.texture = GameState.get_ui_icon(str(item["icon"]))
-	vb.add_child(ic)
-
-	var amt: Label = Label.new()
-	amt.text = str(item["amount"])
-	amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	amt.add_theme_font_size_override("font_size", 18)
-	amt.add_theme_color_override("font_color", item["col"] as Color)
-	vb.add_child(amt)
-
-	var nm: Label = Label.new()
-	nm.text = str(item["name"])
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.add_theme_font_size_override("font_size", 13)
-	nm.add_theme_color_override("font_color", Color(0.92, 0.88, 0.80, 1.0))
-	vb.add_child(nm)
-	return tile
 
 
 func _on_speed_pressed() -> void:
@@ -1437,91 +1254,8 @@ func _build_pause_dialog() -> void:
 	row.add_child(surr_b)
 
 
-func _populate_damage_stats() -> void:
-	for c: Node in damage_stats_vbox.get_children():
-		damage_stats_vbox.remove_child(c)
-		c.queue_free()
-
-	var dmg_by_uid: Dictionary = {}
-	var heal_by_uid: Dictionary = {}
-	for uid_v: Variant in _unit_meta.keys():
-		var uid: String = str(uid_v)
-		if int((_unit_meta[uid] as Dictionary).get("team", 1)) == 0:
-			dmg_by_uid[uid] = 0
-			heal_by_uid[uid] = 0
-
-	for raw_ev: Variant in _battle_result.get("events", []):
-		var ev: BattleEvent = raw_ev as BattleEvent
-		if ev == null:
-			continue
-		if (ev.type == BattleEvent.Type.DAMAGE or ev.type == BattleEvent.Type.BURN_TICK) and dmg_by_uid.has(ev.actor_id):
-			dmg_by_uid[ev.actor_id] = int(dmg_by_uid[ev.actor_id]) + ev.amount
-		elif ev.type == BattleEvent.Type.HEAL and heal_by_uid.has(ev.actor_id):
-			heal_by_uid[ev.actor_id] = int(heal_by_uid[ev.actor_id]) + ev.amount
-
-	var max_dmg: int = 1
-	var uids: Array[String] = []
-	for u_v: Variant in dmg_by_uid.keys():
-		var uid: String = str(u_v)
-		uids.append(uid)
-		max_dmg = maxi(max_dmg, int(dmg_by_uid[uid]))
-	uids.sort_custom(func(a: String, b: String) -> bool: return int(dmg_by_uid[a]) > int(dmg_by_uid[b]))
-
-	var bar_bg: StyleBoxFlat = StyleBoxFlat.new()
-	bar_bg.bg_color = Color(0.06, 0.08, 0.14, 1.0)
-	bar_bg.set_corner_radius_all(4)
-	var bar_fill: StyleBoxFlat = StyleBoxFlat.new()
-	bar_fill.bg_color = UiThemeHelper.COL_GOLD_BORDER
-	bar_fill.set_corner_radius_all(4)
-
-	for uid: String in uids:
-		var meta: Dictionary = _unit_meta[uid] as Dictionary
-		var d_val: int = int(dmg_by_uid[uid])
-		var h_val: int = int(heal_by_uid[uid])
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-
-		var ic: TextureRect = TextureRect.new()
-		ic.custom_minimum_size = Vector2(36.0, 36.0)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.texture = GameState.get_hero_portrait_texture(str(meta.get("hero_id", "")))
-		row.add_child(ic)
-
-		var nm: Label = Label.new()
-		nm.custom_minimum_size = Vector2(140.0, 0.0)
-		nm.text = str(meta.get("name", uid))
-		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.add_theme_font_size_override("font_size", 17)
-		nm.add_theme_color_override("font_color", UiThemeHelper.COL_PARCHMENT_BG)
-		row.add_child(nm)
-
-		var bar: ProgressBar = ProgressBar.new()
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.custom_minimum_size = Vector2(140.0, 14.0)
-		bar.max_value = float(max_dmg)
-		bar.value = float(d_val)
-		bar.show_percentage = false
-		bar.add_theme_stylebox_override("background", bar_bg)
-		bar.add_theme_stylebox_override("fill", bar_fill)
-		row.add_child(bar)
-
-		var val_l: Label = Label.new()
-		val_l.custom_minimum_size = Vector2(145.0, 0.0)
-		val_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		var h_str: String = "  +%s HP" % UiFormat.compact_short(h_val) if h_val > 0 else ""
-		val_l.text = "%s ST%s" % [UiFormat.compact_number(d_val), h_str]
-		val_l.add_theme_font_size_override("font_size", 16)
-		val_l.add_theme_color_override("font_color", UiThemeHelper.COL_GOLD_BORDER)
-		row.add_child(val_l)
-
-		damage_stats_vbox.add_child(row)
-
-
 func _update_speed_button() -> void:
-	speed_btn.text = "x3" if _speed_mult >= 2.5 else ("x2" if _speed_mult >= 1.5 else "x1")
+	_hud_ctrl.update_speed_button(_speed_mult)
 
 
 func _on_skip_pressed() -> void:
@@ -1535,17 +1269,15 @@ func _on_skip_pressed() -> void:
 		if ev == null:
 			continue
 		if ev.type == BattleEvent.Type.ROUND_START:
-			round_label.text = "Hiệp %d / %d" % [ev.round_num, BattleEngine.MAX_ROUNDS]
+			_hud_ctrl.update_round(ev.round_num)
 		elif ev.type == BattleEvent.Type.UNIT_ACTION:
 			if ev.status_type != GameEnums.StatusType.STUN:
-				summoner_bar.value = float(ev.summoner_rage)
-				summoner_label.text = "Linh Chủ Nộ: %d/100" % ev.summoner_rage
+				_hud_ctrl.update_summoner_rage(ev.summoner_rage)
 			var av: Control = _unit_views.get(ev.actor_id, null) as Control
 			if av != null and is_instance_valid(av):
 				av.call("update_rage", ev.actor_rage)
 		elif ev.type == BattleEvent.Type.SUMMONER_SKILL:
-			summoner_bar.value = 0.0
-			summoner_label.text = "Linh Chủ Nộ: 0/100"
+			_hud_ctrl.update_summoner_rage(0)
 		elif ev.type == BattleEvent.Type.DAMAGE or ev.type == BattleEvent.Type.HEAL or ev.type == BattleEvent.Type.STATUS_APPLY or ev.type == BattleEvent.Type.STATUS_EXPIRE or ev.type == BattleEvent.Type.BURN_TICK:
 			var v: Control = _unit_views.get(ev.target_id, null) as Control
 			if v != null and is_instance_valid(v):
@@ -1558,12 +1290,7 @@ func _on_skip_pressed() -> void:
 
 
 func _lock_result_buttons() -> void:
-	result_overlay.visible = false
-	next_btn.disabled = true
-	retry_btn.disabled = true
-	home_btn.disabled = true
-	go_heroes_btn.disabled = true
-	go_formation_btn.disabled = true
+	_result_ctrl.lock_buttons()
 
 
 func _on_next_pressed() -> void:

@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/hero_water_07.png-23de9c0adbd92af304c5aa398fc
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.84
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

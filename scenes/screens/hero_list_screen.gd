@@ -8,6 +8,7 @@ var _class_filter: int = -1
 var _rarity_filter: int = -1
 var _sort_mode: int = 0 # 0 = LC, 1 = Cấp, 2 = Bậc
 var _visible_hero_ids: Array[String] = []
+var _card_pool: Dictionary = {} # hero_id -> PanelContainer (tái sử dụng node, không queue_free toàn lưới)
 
 @onready var root_hbox: HBoxContainer = $RootHBox
 @onready var main_panel: PanelContainer = $RootHBox/MainParchment
@@ -161,9 +162,6 @@ func refresh_list() -> void:
 		else:
 			UiThemeHelper.apply_bronze_button(b)
 
-	for child: Node in hero_grid.get_children():
-		child.queue_free()
-
 	var filtered: Array[HeroDefinition] = []
 	for def: HeroDefinition in GameState.get_all_hero_definitions():
 		var inst: HeroInstance = GameState.get_hero_instance(def.id)
@@ -195,15 +193,32 @@ func refresh_list() -> void:
 		return GameState.get_hero_stats(a.id).power > GameState.get_hero_stats(b.id).power
 	)
 
+	# Tái sử dụng HeroCard trong _card_pool để giữ 60 FPS khi nâng cấp liên tục hoặc lọc
+	var visible_set: Dictionary = {}
 	_visible_hero_ids.clear()
+	var slot_order: int = 0
 	for def: HeroDefinition in filtered:
 		_visible_hero_ids.append(def.id)
+		visible_set[def.id] = true
+		var card: PanelContainer = _card_pool.get(def.id, null) as PanelContainer
+		if card == null or not is_instance_valid(card):
+			card = HERO_CARD_SCENE.instantiate() as PanelContainer
+			hero_grid.add_child(card)
+			card.connect("card_pressed", _on_hero_card_pressed)
+			_card_pool[def.id] = card
+		card.visible = true
+		hero_grid.move_child(card, slot_order)
+		slot_order += 1
 		var inst: HeroInstance = GameState.get_hero_instance(def.id)
-		var card: PanelContainer = HERO_CARD_SCENE.instantiate() as PanelContainer
-		hero_grid.add_child(card)
 		var stats: StatCalculator.HeroStats = GameState.get_hero_stats(def.id)
 		card.call("setup", def, inst, stats)
-		card.connect("card_pressed", _on_hero_card_pressed)
+
+	for pooled_id_v: Variant in _card_pool.keys():
+		var pid: String = str(pooled_id_v)
+		if not visible_set.has(pid):
+			var pc: PanelContainer = _card_pool[pid] as PanelContainer
+			if pc != null and is_instance_valid(pc):
+				pc.visible = false
 
 	count_label.text = "LINH TƯỚNG (%d/%d)" % [filtered.size(), total_c]
 

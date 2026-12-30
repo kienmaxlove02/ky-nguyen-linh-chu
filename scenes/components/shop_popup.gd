@@ -25,9 +25,9 @@ func _ready() -> void:
 	z_index = 115
 	UiThemeHelper.apply_parchment_panel(popup_panel, 14)
 	UiThemeHelper.apply_heading_font(title_label, 30)
-	close_btn.icon = AssetContract.get_svg_icon("ic_back")
-	close_btn.expand_icon = true
-	close_btn.custom_minimum_size = Vector2(110.0, 52.0)
+	close_btn.icon = null
+	close_btn.text = "Đóng"
+	close_btn.custom_minimum_size = Vector2(124.0, 52.0)
 	UiThemeHelper.apply_bronze_button(close_btn)
 	title_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
 	balance_label.add_theme_color_override("font_color", UiThemeHelper.COL_INK_DARK)
@@ -109,7 +109,7 @@ func _get_recharge_catalog() -> Array[Dictionary]:
 			"id": FIRST_RECHARGE_KEY,
 			"once": true,
 			"debug_only": true,
-			"title": "★ GÓI TEST TƯỚNG SSR (1 LẦN)",
+			"title": "GÓI TEST TƯỚNG SSR (1 LẦN)",
 			"desc": "Tặng SSR Viêm Long\n+1.200 Ngọc • +10 Vé • +50.000 Vàng",
 			"price_label": "Nhận Test (Debug)",
 			"icon_type": "hero",
@@ -322,7 +322,7 @@ func _build_offer_card(entry: Dictionary) -> PanelContainer:
 	var is_once: bool = bool(entry.get("once", false))
 	var already_claimed: bool = is_once and GameState.redeemed_codes.has(str(entry["id"]))
 	if already_claimed:
-		btn.text = "✓ Đã Nhận"
+		btn.text = "Đã Nhận"
 		btn.disabled = true
 		UiThemeHelper.apply_bronze_button(btn)
 	else:
